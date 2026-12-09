@@ -1,15 +1,15 @@
 const $=s=>document.querySelector(s);
 const icon=name=>'<i aria-hidden="true" data-icon="'+name+'"></i>';
 const escapeHTML=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const apps={exam:['Web試験','recruit.madorica.local/exam'],chat:['メッセージ','talk.local/group/friends'],search:['検索','search.local'],mail:['メール','mail.local/inbox']};
+const apps={exam:['Web試験','recruit.madorica.local/exam'],chat:['メッセージ','talk.local/group/friends'],search:['検索','search.local'],mail:['メール','mail.local/inbox'],final:['大謎','recruit.madorica.local/final']};
 const state={active:'exam',phase:'intro',answers:[],messages:[['ユイ','試験、今日だったよね？ わからない問題があったら聞いて！'],['レン','問題番号でもキーワードでも大丈夫だよ。']],draft:'',query:'',searched:null,company:false,mail:false,read:false,letter:false};
 const historyList=['exam'];let position=0;
 const scrollPositions={};
 const page=$('#page'),viewport=$('#viewport'),dialog=$('#call');
-function label(id){return icon(id)+apps[id][0]+(id==='mail'&&state.mail&&!state.read?'<b class="badge">1</b>':'');}
+function label(id){return icon(id==='final'?'house':id)+apps[id][0]+(id==='mail'&&state.mail&&!state.read?'<b class="badge">1</b>':'');}
 function nav(){
   $('#dock').innerHTML=Object.keys(apps).map(id=>'<button class="dockbtn '+(state.active===id?'active':'')+'" aria-current="'+(state.active===id?'page':'false')+'" data-tab="'+id+'">'+label(id)+'</button>').join('');
-  $('#shortcuts').innerHTML=Object.keys(apps).map(id=>'<button class="shortcut" data-tab="'+id+'">'+icon(id)+apps[id][0]+'</button>').join('');
+  $('#shortcuts').innerHTML=Object.keys(apps).filter(id=>id!=='final').map(id=>'<button class="shortcut" data-tab="'+id+'">'+icon(id)+apps[id][0]+'</button>').join('');
 }
 function mast(){return '<div class="mast"><div class="brand">'+icon('house')+'マドリカ不動産</div><small>RECRUITMENT PORTAL</small></div>';}
 function exam(){
@@ -27,7 +27,9 @@ function mail(){return '<div class="apphead">'+icon('mail')+' Madorica Mail</div
 function progress(){if($('#progress'))$('#progress').textContent='回答済み '+state.answers.filter(Number.isInteger).length+' / '+game.questions.length;}
 function render(){
  nav();$('#url').textContent='https://'+(state.active==='search'&&state.company?'www.madorica.local/company':apps[state.active][1]);
- page.innerHTML=({exam,chat,search,mail})[state.active]();
+ finalPuzzle.unmount();
+ if(state.active==='final')finalPuzzle.mount(page);
+ else page.innerHTML=({exam,chat,search,mail})[state.active]();
  document.querySelectorAll('[data-icon]').forEach(drawIcon);
  document.querySelectorAll('.illustration').forEach(drawOffice);
  $('#back').disabled=position===0;$('#forward').disabled=position===historyList.length-1;
