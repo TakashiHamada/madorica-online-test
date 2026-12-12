@@ -9,10 +9,16 @@ const floorplans = (() => {
   const directions = { N:[0,-1], E:[1,0], S:[0,1], W:[-1,0] };
   const opposite = { N:'S', E:'W', S:'N', W:'E' };
   const settings = {
-    maxExpansion:1/15, swipeDistance:120, mobileFrameGrowth:.18, snapRadius:.5,
-    maxCell:42, desktopTrayMaxCell:48, boardMargin:1.4, panelGap:8, trayWidthRatio:.8, trayTileInset:12, mobileLabelSpace:30
+    minZoom:.55, maxZoom:2.2, wheelStep:1.12, revealZoom:.96, snapRadius:.5,
+    boardMargin:1.4, maxCell:70, trayMaxCell:42, trayTileInset:16, mobileLabelSpace:32,
+    order:['D','C','G','B','H','A','F','E']
   };
   const designs = [
+    {
+      map:['AACC','AACC','GGEE','GGEE'],
+      doors:[[1,0,'E'],[0,1,'S'],[3,1,'S']],
+      entrance:[0,3,'S']
+    },
     {
       map:['AAABBBCC ', 'AABBBCCC ', ' DDDEEEFF', ' DDEEEFFF', ' GG    HH', ' GG    HH'],
       doors:[[2,0,'E'],[5,0,'E'],[1,1,'S'],[3,2,'E'],[5,3,'E'],[1,3,'S'],[8,3,'S']],
@@ -37,6 +43,7 @@ const floorplans = (() => {
       map.forEach((line,y)=>Array.from(line).forEach((cell,x)=>{
         if(cell===id){coords.push([x,y]);occupied.add(key(x,y));}
       }));
+      if(!coords.length)continue;
       const xs=coords.map(([x])=>x), ys=coords.map(([,y])=>y);
       const left=Math.min(...xs), top=Math.min(...ys);
       plans[id]={name,tint,furniture,width:Math.max(...xs)-left+1,height:Math.max(...ys)-top+1,
@@ -85,5 +92,12 @@ const floorplans = (() => {
     }
     return true;
   }
-  return {levels:designs.map(build),fits,connected,settings};
+  function solved(level,placed) {
+    if(!Object.keys(level.plans).every(id=>placed.has(id)))return false;
+    for(const [id,[col,row]] of placed){
+      if(!fits(level,placed,id,col,row))return false;
+    }
+    return connected(level,placed);
+  }
+  return {levels:designs.map(build),fits,connected,solved,settings};
 })();

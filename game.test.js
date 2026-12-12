@@ -1,0 +1,93 @@
+// 実行方法: node --test game.test.js
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { runInNewContext } = require('node:vm');
+const sources = ['content.js', 'chat.js', 'final-floorplans.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
+const { game, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans } =
+  runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans})');
+
+test('筆記は全5問4択。初回と問5の順番違いは不合格', () => {
+  assert.equal(game.questions.length, 5);
+  for (const [, options] of game.questions) assert.equal(options.length, 4);
+  const answers = [2, 2, 3, 4, 3];
+  const order = [1, 3, 4, 2, 3];
+  assert.deepEqual([...gradeWritten(answers, order, true)], [5]);
+  assert.deepEqual([...gradeWritten(answers, order, false)], []);
+  assert.deepEqual([...gradeWritten(answers, [2,...order], false)], []);
+  for (const wrong of [[3], [1,4,3,2,3], [1,3,4,2], [...order,2,3]]) {
+    assert.deepEqual([...gradeWritten(answers, wrong, false)], [5]);
+  }
+  for (let i = 0; i < answers.length; i++) {
+    assert.deepEqual([...gradeWritten(answers.with(i, 1), order, false)], [i+1]);
+  }
+});
+
+test('友達4人と100パターンの会話。各パターンの先頭の語に対応する', () => {
+  const patterns = [...smallTalk, ...topics, ...questionHints];
+  assert.equal(patterns.length, 100);
+  assert.equal(new Set(patterns.map(([,name]) => name)).size, 4);
+  for (const [words, name, text] of patterns) {
+    assert.deepEqual([...chatReplies(words.split('|')[0] + '！')[0]], [name, text], words);
+  }
+  for (const [i, word] of ['企業', '社員', '残業', '瑕疵'].entries()) {
+    const text = questionHints[i][2];
+    assert.equal(chatReplies(word + 'の意味を教えて')[0][1], text);
+    assert.equal(chatReplies('第' + (i+1) + '問')[0][1], text);
+  }
+  assert.equal(chatReplies('問５')[0][1], questionHints[4][2]);
+});
+
+test('筆記と実技の魔法文章を区別して全文翻訳する', () => {
+  const reply = chatReplies(game.magic.written.replaceAll(' ', '\n'));
+  assert.match(reply[1][1], /1番 → 3番 → 4番 → 2番.*3番/);
+  for (const [device, text] of [['wheel', 'ホイールで拡大縮小'], ['pinch', 'ピンチで拡大縮小']]) {
+    const [spell] = game.magic.zoom[device];
+    const replies = chatReplies('これ読める？ ' + spell);
+    assert.ok(replies[0][1].includes(text));
+    assert.equal(replies.length, 2);
+  }
+  assert.notEqual(chatReplies(game.magic.written.slice(0, -1))[0][1], reply[0][1]);
+});
+
+const solutions = [
+  {A:[0,0], C:[2,0], G:[0,2], E:[2,2]},
+  {A:[0,0], B:[2,0], C:[5,0], D:[1,2], E:[3,2], F:[6,2], G:[1,4], H:[7,4]},
+  {A:[0,0], B:[3,0], C:[6,0], G:[0,3], H:[7,3], D:[0,6], E:[3,8], F:[6,6]}
+];
+const {levels, solved, connected, fits, settings} = floorplans;
+test('実技3問とも全パーツを配置でき、外に通じる玄関が1つ。欠落や重なりは不合格', () => {
+  assert.equal(levels.length, 3);
+
+  levels.forEach((level, index) => {
+    const placed = new Map();
+    for (const id of settings.order) {
+      if (!level.plans[id]) continue;
+      const position = solutions[index][id];
+      assert.ok(fits(level, placed, id, ...position), '実技' + (index+1) + ' ' + id);
+      placed.set(id, position);
+    }
+    assert.ok(solved(level, placed), '実技' + (index+1));
+    const edges = Object.values(level.plans).flatMap(plan => plan.edges);
+    assert.equal(edges.filter(edge => edge.type === 'entry').length, 1);
+    placed.delete('G');
+    assert.ok(!solved(level, placed));
+    placed.set('G', [0,0]);
+    assert.ok(!solved(level, placed));
+  });
+});
+test('実技1・2は枠に収まってもドアが合わなければ不合格', () => {
+  const first = new Map(Object.entries(solutions[0]));
+  first.set('C', [0,0]).set('A', [2,0]);
+  assert.ok(!solved(levels[0], first));
+  const second = new Map(Object.entries(solutions[1]));
+  second.set('B', [3,2]).set('E', [2,0]);
+  assert.ok(!connected(levels[1], second));
+  assert.ok(!solved(levels[1], second));
+});
+test('実技3だけ黒い中庭よりパーツが多く、外枠に全パーツが収まる', () => {
+  assert.ok(settings.minZoom < settings.revealZoom && settings.revealZoom < 1);
+  assert.deepEqual(Array.from(levels, level => level.courtyard.size), [0,0,39]);
+  assert.equal(levels[2].occupied.size, 42);
+  assert.equal(levels[2].allCells.size, 81);
+});

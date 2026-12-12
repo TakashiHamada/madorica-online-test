@@ -1,87 +1,280 @@
-const $=s=>document.querySelector(s);
-const icon=name=>'<i aria-hidden="true" data-icon="'+name+'"></i>';
-const escapeHTML=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const apps={exam:['Web試験','recruit.madorica.local/exam'],chat:['メッセージ','talk.local/group/friends'],search:['検索','search.local'],mail:['メール','mail.local/inbox'],final:['大謎','recruit.madorica.local/final']};
-const state={active:'exam',phase:'intro',answers:[],messages:[['ユイ','試験、今日だったよね？ わからない問題があったら聞いて！'],['レン','問題番号でもキーワードでも大丈夫だよ。']],draft:'',query:'',searched:null,company:false,mail:false,read:false,letter:false};
-const historyList=['exam'];let position=0;
-const scrollPositions={};
-const page=$('#page'),viewport=$('#viewport'),dialog=$('#call');
-function label(id){return icon(id==='final'?'house':id)+apps[id][0]+(id==='mail'&&state.mail&&!state.read?'<b class="badge">1</b>':'');}
-function nav(){
-  $('#dock').innerHTML=Object.keys(apps).map(id=>'<button class="dockbtn '+(state.active===id?'active':'')+'" aria-current="'+(state.active===id?'page':'false')+'" data-tab="'+id+'">'+label(id)+'</button>').join('');
-  $('#shortcuts').innerHTML=Object.keys(apps).filter(id=>id!=='final').map(id=>'<button class="shortcut" data-tab="'+id+'">'+icon(id)+apps[id][0]+'</button>').join('');
+const $ = selector => document.querySelector(selector);
+const page = $('#page');
+const viewport = $('#viewport');
+const mobile = matchMedia('(max-width:760px), (pointer:coarse) and (max-height:540px)');
+const state = {
+  phase: 'home', answers: [], history: [], attempts: 0, wrong: [],
+  front: 'browser', unread: 0, reviewingHome: false, examScroll: 0
+};
+const icon = name => `<i aria-hidden="true" data-icon="${name}"></i>`;
+const mast = `<div class="mast"><div class="brand">${icon('house')}マドリカ不動産</div><small>MADORICA REAL ESTATE</small></div>`;
+
+function homepage() {
+  return mast + `<div class="home">
+    <section class="hero">
+      <div><span class="micro">ABOUT US</span><h1>オバケのいない<br>お部屋探し。</h1>
+      <p>物件探しからオバケ退治まで。<br>魔法のある暮らしをお手伝いします。</p></div>
+      <canvas class="illustration" role="img" aria-label="ピンクの瓦屋根のマドリカ不動産"></canvas>
+    </section>
+    <section class="guide">
+      <div class="guide-title">${icon('paper')}会社案内</div>
+      <div class="guide-body">
+        <p>マドリカ不動産は、オバケの出るこの町で、安心して暮らせる物件をご紹介しています。物件の調査、間取り図の作成、魔法によるオバケ退治まで、すべて私たちにお任せください。</p>
+        <h2>企業理念</h2>
+        <p>企業とは、従業員個人の生活および人生そのもの。社員一人ひとりが経営方針と事業の執行に責任を負います。</p>
+      </div>
+    </section>
+    <section class="recruit"><div><small class="micro">RECRUIT</small><h2>採用情報</h2>
+      <p>物件担当者を募集中です。選択式のWeb試験（全5問）と実技試験（全3問）で選考します。制限時間はありません。</p></div>
+      <button class="primary" data-action="start">${state.reviewingHome ? '試験に戻る' : 'Web試験を受ける'}　→</button>
+    </section>
+  </div>`;
 }
-function mast(){return '<div class="mast"><div class="brand">'+icon('house')+'マドリカ不動産</div><small>RECRUITMENT PORTAL</small></div>';}
-function exam(){
- if(state.phase==='intro')return mast()+'<div class="home"><section class="hero"><div><span class="micro">RECRUITMENT EXAM</span><h1>Web採用試験</h1><p>マドリカ不動産の採用試験へようこそ。<br>受験案内を確認し、試験を開始してください。</p></div><canvas class="illustration" aria-label="ピンクの瓦屋根と縞模様のひさしがあるマドリカ不動産の店舗" role="img"></canvas></section><section class="guide"><div class="guide-title">'+icon('paper')+'受験案内</div><div class="guide-body"><p>企業理解や働き方に関する問題にお答えください。<br>各問の選択肢から1つずつ選び、すべての回答を送信してください。</p><div class="facts"><span>'+icon('exam')+'<em>出題数</em><b>全5問</b></span><span>'+icon('clock')+'<em>制限時間</em><b>なし</b></span><span>'+icon('paper')+'<em>回答形式</em><b>選択式</b></span></div></div></section><div class="cta-row"><button class="primary" data-action="start">試験を開始する<span>→</span></button></div></div>';
- if(state.phase==='exam')return mast()+'<div class="inner"><small class="micro">RECRUITMENT EXAM</small><h2>Web採用試験</h2><p class="muted" id="progress"></p><form id="examform">'+game.questions.map(([q,options],i)=>'<fieldset class="question"><legend>問 '+(i+1)+'</legend><p>'+q+'</p>'+options.map((v,j)=>'<label class="option"><input type="radio" required name="q'+i+'" data-question="'+i+'" value="'+j+'" '+(state.answers[i]===j?'checked':'')+'><b>'+String.fromCharCode(65+j)+'</b>'+v+'</label>').join('')+'</fieldset>').join('')+'<button class="primary">回答を送信する →</button></form></div>';
- return mast()+'<div class="inner"><small class="micro">RECRUITMENT EXAM</small><h2>回答を受け付けました</h2><p>受験結果をメールでお送りしました。</p><button class="primary" data-tab="mail">メールを確認する →</button></div>';
+
+function magicText(text) {
+  return `<span class="magic">${text}</span>`;
 }
-function chat(){return '<section class="chatwrap"><div class="apphead chathead">'+icon('chat')+'友だちグループ <small>（3人）</small></div><div class="messages" role="log">'+state.messages.map(([who,msg])=>'<div class="msg '+(who==='あなた'?'mine':'')+'"><b>'+who+'</b><p>'+escapeHTML(msg)+'</p></div>').join('')+'</div><form class="compose" id="chatform"><input id="chatinput" aria-label="友だちへの質問" placeholder="友だちに質問する…" value="'+escapeHTML(state.draft)+'" required><button class="primary">送信</button></form></section>';}
-function search(){
- if(state.company)return mast()+'<div class="inner"><canvas class="illustration company" role="img" aria-label="マドリカ不動産の店舗"></canvas><small class="micro">COMPANY PROFILE</small><h2>会社案内</h2><p class="letter">物件探しからオバケ退治まで。<br>マドリカ不動産は、魔法のある暮らしをお手伝いします。</p><h3>企業理念</h3><p class="letter">企業とは、従業員個人の生活および人生そのもの。社員一人ひとりが経営方針と事業の執行に責任を負います。</p><button class="plain" data-action="results">← 検索結果へ</button></div>';
- const match=state.searched?.normalize('NFKC').replace(/\s/g,'').includes('マドリカ不動産');
- return '<div class="searchbox"><h2>'+icon('search')+' Web Search</h2><form id="searchform" class="searchform"><input id="searchinput" aria-label="検索キーワード" placeholder="キーワードを入力" value="'+escapeHTML(state.query)+'" required><button class="primary">検索</button></form>'+(state.searched===null?'':match?'<p class="muted">検索結果　1件</p><button class="result" data-action="company"><small>www.madorica.local</small><strong>マドリカ不動産｜公式ホームページ</strong>会社案内・企業理念をご紹介します。</button>':'<p class="muted">一致するページはありません。「マドリカ不動産」で検索してみましょう。</p>')+'</div>';
+
+function writtenExam() {
+  const questions = game.questions.map(([prompt, options], index) => {
+    const choices = options.map((text, i) => `<label class="option">
+      <input type="radio" required name="q${index}" data-question="${index}" value="${i+1}" ${state.answers[index] === i+1 ? 'checked' : ''}>
+      <b>${i+1}</b> ${text}</label>`).join('');
+    return `<fieldset class="question"><legend>問 ${index+1}</legend>
+      ${prompt ? `<p>${prompt}</p>` : magicText(game.magic.written)}
+      ${choices}
+    </fieldset>`;
+  }).join('');
+  return mast + `<div class="inner"><small class="micro">RECRUITMENT EXAM</small>
+    <h2>Web採用試験</h2><p class="muted">各問につき1つ選んでください。　<span id="progress"></span></p>
+    <form id="examform">${questions}<button class="primary">回答を送信する　→</button></form></div>`;
 }
-function mail(){return '<div class="apphead">'+icon('mail')+' Madorica Mail</div><div class="inner">'+(state.letter?'<button class="plain" data-action="inbox">← 受信トレイ</button><h2>採用試験 合格のお知らせ</h2><small>差出人　マドリカ不動産 採用担当</small><p class="letter">おめでとうございます。全5問正解、高得点での合格です。<br>社長から直接メッセージがございます。そのままお待ちください。</p>':'<h2>受信トレイ</h2>'+(state.mail?'<button class="mailrow" data-action="letter"><small>'+(!state.read?'● 未読　':'')+'マドリカ不動産 採用担当</small><strong>採用試験 合格のお知らせ</strong>おめでとうございます。全5問正解、高得点での合格です。</button>':'<p class="muted">受信したメールはありません。</p>'))+'</div>';}
-function progress(){if($('#progress'))$('#progress').textContent='回答済み '+state.answers.filter(Number.isInteger).length+' / '+game.questions.length;}
-function render(){
- nav();$('#url').textContent='https://'+(state.active==='search'&&state.company?'www.madorica.local/company':apps[state.active][1]);
- finalPuzzle.unmount();
- if(state.active==='final')finalPuzzle.mount(page);
- else page.innerHTML=({exam,chat,search,mail})[state.active]();
- document.querySelectorAll('[data-icon]').forEach(drawIcon);
- document.querySelectorAll('.illustration').forEach(drawOffice);
- $('#back').disabled=position===0;$('#forward').disabled=position===historyList.length-1;
- progress();viewport.scrollTop=scrollPositions[state.active]||0;
- if($('.messages'))$('.messages').scrollTop=$('.messages').scrollHeight;
+
+function result(label, heading, text, next) {
+  return mast + `<section class="result"><small class="micro">${label}</small>
+    <h2>${heading}</h2><p>${text}</p>${next || ''}</section>`;
 }
-function route(key,record=true){
- scrollPositions[state.active]=viewport.scrollTop;
- if(record&&historyList[position]!==key){historyList.splice(position+1);historyList.push(key);position++;}
- state.active=key==='company'?'search':key; if(state.active==='search')state.company=key==='company';
- render();
+function render() {
+  finalPuzzle.unmount();
+  const phase = state.reviewingHome ? 'home' : state.phase;
+  $('#back').disabled = phase !== 'written';
+  $('#forward').disabled = !state.reviewingHome;
+  $('#url').textContent = 'https://www.madorica.local/' + (phase === 'home' ? '' : 'recruit/' + phase);
+  viewport.scrollTop = 0;
+  switch (phase) {
+    case 'home': page.innerHTML = homepage(); break;
+    case 'written': page.innerHTML = writtenExam(); progress(); viewport.scrollTop = state.examScroll; break;
+    case 'failed':
+      page.innerHTML = result('WEB EXAM', '不合格',
+        state.attempts === 1 ? '残念ながら、今回は採用基準に達しませんでした。' :
+          'もう一度、' + state.wrong.map(n => '問' + n).join('・') + 'をご確認ください。',
+        '<button class="primary" data-action="retry">もう一度受験する　→</button>');
+      break;
+    case 'practical':
+      finalPuzzle.mount(page, passed => {
+        state.phase = passed ? 'hired' : 'retry';
+        render();
+        if (passed) setTimeout(startCall, game.timing.hired);
+      });
+      break;
+    case 'retry':
+      page.innerHTML = result('PRACTICAL EXAM', '実技試験　不合格', '今回の試験は終了しました。Web試験の合格は有効です。',
+        '<button class="primary" data-action="practice">実技の第1問から再挑戦　→</button>');
+      break;
+    case 'hired':
+      page.innerHTML = result('WELCOME', '見事採用です。', 'これから社長からご連絡があります。');
+      break;
+  }
+  page.querySelectorAll('[data-icon]').forEach(drawIcon);
+  page.querySelectorAll('.illustration').forEach(drawOffice);
 }
-$('#back').onclick=()=>{if(position>0)route(historyList[--position],false);};
-$('#forward').onclick=()=>{if(position<historyList.length-1)route(historyList[++position],false);};
-document.addEventListener('input',e=>{
- if(e.target.id==='chatinput')state.draft=e.target.value;
- if(e.target.id==='searchinput')state.query=e.target.value;
- if(e.target.matches('[data-question]')){state.answers[Number(e.target.dataset.question)]=Number(e.target.value);progress();}
+
+function progress() {
+  $('#progress').textContent = '回答済み ' + state.answers.filter(Boolean).length + ' / ' + game.questions.length;
+}
+function startExam() {
+  state.phase = 'written';
+  state.reviewingHome = false;
+  render();
+}
+$('#back').onclick = () => {
+  state.examScroll = viewport.scrollTop;
+  state.reviewingHome = true;
+  render();
+};
+$('#forward').onclick = startExam;
+page.addEventListener('change', event => {
+  const index = Number(event.target.dataset.question);
+  if (!Number.isInteger(index)) return;
+  state.answers[index] = Number(event.target.value);
+  if (index === game.questions.length - 1) state.history.push(state.answers[index]);
+  progress();
 });
-document.addEventListener('click',e=>{
- const btn=e.target.closest('button');if(!btn)return;
- if(btn.dataset.tab){const id=btn.dataset.tab;route(id==='search'&&state.company?'company':id);return;}
- switch(btn.dataset.action){
- case 'start':state.phase='exam';scrollPositions.exam=0;render();break;
- case 'company':route('company');break;
- case 'results':route('search');break;
- case 'letter':state.letter=true;state.read=true;render();break;
- case 'inbox':state.letter=false;render();break;
- case 'answer':answerCall();break;
- case 'finish':dialog.close();break;
- }
+page.addEventListener('click', event => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+  switch (button.dataset.action) {
+    case 'start': startExam(); break;
+    case 'retry':
+      state.answers = [];
+      state.history = [];
+      state.examScroll = 0;
+      startExam();
+      break;
+    case 'practice':
+      state.phase = 'practical';
+      render();
+      break;
+  }
 });
-document.addEventListener('submit',e=>{
- e.preventDefault();
- if(e.target.id==='examform'&&state.phase==='exam'&&state.answers.filter(Number.isInteger).length===game.questions.length){
-   state.phase='submitted';state.mail=true;scrollPositions.exam=0;render();$('#notice').textContent='採用担当からメールが届きました。';setTimeout(incomingCall,game.callDelay);
- }else if(e.target.id==='searchform'&&state.query.trim()){state.searched=state.query.trim();render();}
- else if(e.target.id==='chatform'&&state.draft.trim()){
-   const message=state.draft.trim(),hint=game.hints.find(([pattern])=>pattern.test(message.normalize('NFKC')));
-   state.messages.push(['あなた',message]);state.draft='';render();$('#chatinput').focus();
-   setTimeout(()=>{state.messages.push(hint?hint.slice(1):['レン','何問目で困ってる？ 「問1」みたいに教えて。会社のことなら「マドリカ不動産」で検索してみて！']);if(state.active==='chat'){const focused=document.activeElement?.id==='chatinput';render();if(focused)$('#chatinput').focus();}},game.replyDelay);
- }
+page.addEventListener('submit', event => {
+  if (event.target.id !== 'examform') return;
+  event.preventDefault();
+  state.wrong = gradeWritten(state.answers, state.history, state.attempts === 0);
+  state.attempts++;
+  state.phase = state.wrong.length ? 'failed' : 'practical';
+  render();
+  if (state.attempts === 1) unlockChat();
 });
-function phone(title,body){dialog.innerHTML='<div class="titlebar"><span>Madorica Phone</span></div><div class="phonebody"><div class="avatar">'+icon('house')+'</div><h2 id="phone-title">'+title+'</h2>'+body+'</div>';dialog.setAttribute('aria-labelledby','phone-title');drawIcon(dialog.querySelector('[data-icon]'));}
-function incomingCall(){phone('社長からの着信','<p>マドリカ不動産<br>スマートフォンから転送中…</p><button class="primary" data-action="answer">通話に応答する</button>');dialog.showModal();}
-dialog.addEventListener('cancel',e=>{if(state.phase!=='cleared')e.preventDefault();});
-const voice=new Audio('assets/president.mp3');
-function clearGame(){state.phase='cleared';phone('ゲームクリア','<p>マドリカ不動産の採用試験に合格しました。</p><button class="primary" data-action="finish">デスクトップに戻る</button>');}
-voice.addEventListener('ended',clearGame);
-function answerCall(){
- phone('社長と通話中','<p>'+game.callText+'</p>');
- voice.play().catch(()=>{dialog.querySelector('.phonebody').insertAdjacentHTML('beforeend','<p>音声を再生できませんでした。</p><button class="primary" id="endcall">通話を終える</button>');$('#endcall').onclick=clearGame;});
+
+// ウィンドウの切り替えではブラウザやチャットを描き直さず、入力と配置を保つ。
+function bringForward(id) {
+  state.front = id;
+  const chatActive = id === 'chat';
+  $('#browser').classList.toggle('front', !chatActive);
+  $('#chat').classList.toggle('front', chatActive);
+  $('#chat').hidden = !state.attempts || (mobile.matches && !chatActive);
+  $('#browser').inert = mobile.matches && chatActive;
+  $('#close-chat').hidden = !chatActive;
+  $('#open-chat').setAttribute('aria-expanded', String(chatActive));
+  if (chatActive) {
+    if (state.unread) scrollMessages();
+    state.unread = 0;
+    showUnread();
+  } else if ($('#chat').contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
 }
-function clock(){const d=new Date();$('#clock').textContent=d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});}
-clock();setInterval(clock,10000);render();
+for (const frame of document.querySelectorAll('.window')) {
+  for (const event of ['pointerdown', 'focusin']) {
+    frame.addEventListener(event, () => {
+      if (frame.id !== state.front) bringForward(frame.id);
+    });
+  }
+}
+document.querySelectorAll('[data-front]').forEach(button => {
+  button.onclick = () => bringForward(button.dataset.front);
+});
+$('#open-chat').onclick = () => bringForward('chat');
+$('#close-chat').onclick = () => bringForward('browser');
+mobile.addEventListener('change', () => bringForward(state.front));
+
+function showUnread() {
+  document.querySelectorAll('.unread').forEach(el => { el.textContent = state.unread || ''; });
+}
+function scrollMessages() {
+  const log = $('.messages');
+  log.scrollTop = log.scrollHeight;
+}
+function appendMessage([sender, text]) {
+  const entry = document.createElement('div');
+  entry.className = sender === 'あなた' ? 'msg mine' : 'msg';
+  const name = document.createElement('b');
+  name.textContent = sender;
+  const body = document.createElement('p');
+  body.textContent = text;
+  entry.append(name, body);
+  $('.messages').append(entry);
+  if (state.front !== 'chat') {
+    state.unread++;
+    showUnread();
+  }
+  scrollMessages();
+}
+function playChime() {
+  const AudioEngine = window.AudioContext || window.webkitAudioContext;
+  if (!AudioEngine) return;
+  const audio = new AudioEngine();
+  const {notes, interval, volume, duration} = game.chime;
+  notes.forEach((frequency, i) => {
+    const tone = audio.createOscillator();
+    const gain = audio.createGain();
+    const start = audio.currentTime + i * interval;
+    tone.frequency.value = frequency;
+    gain.gain.setValueAtTime(volume, start);
+    gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+    tone.connect(gain).connect(audio.destination);
+    if (i === notes.length - 1) tone.onended = () => audio.close();
+    tone.start(start);
+    tone.stop(start + duration);
+  });
+}
+function unlockChat() {
+  $('[data-front="chat"]').hidden = $('#open-chat').hidden = false;
+  bringForward(mobile.matches ? 'browser' : 'chat');
+  greeting.forEach((line, i) => setTimeout(() => appendMessage(line), i * game.timing.conversation));
+  playChime();
+}
+$('#chatform').onsubmit = event => {
+  event.preventDefault();
+  const input = $('#chatinput');
+  const message = input.value.trim();
+  if (!message) return;
+  appendMessage(['あなた', message]);
+  input.value = '';
+  input.focus();
+  chatReplies(message).forEach((line, i) => setTimeout(() => appendMessage(line), (i+1) * game.timing.reply));
+};
+
+// 社長の電話は字幕だけで進行する。
+const call = $('#call');
+call.oncancel = event => event.preventDefault();
+function blackout(next) {
+  call.innerHTML = '';
+  setTimeout(next, game.timing.blackout);
+}
+function phone(status, text, answers, next) {
+  call.innerHTML = `<section class="phonebody">
+    <small class="micro">${status}</small><div class="avatar">${icon('house')}</div>
+    <h2>マドリカ社長</h2><p>${text}</p>
+    <div class="responses">${answers.map(answer => `<button>${answer}</button>`).join('')}</div>
+  </section>`;
+  drawIcon(call.querySelector('[data-icon]'));
+  call.querySelectorAll('button').forEach(button => { button.onclick = next; });
+}
+function startCall() {
+  call.showModal();
+  blackout(() => phone('着信中', 'マドリカ不動産', ['応答する'], () => ask(0)));
+}
+function ask(index) {
+  if (index < game.callQuestions.length) {
+    phone('通話中', game.callQuestions[index], game.callChoices, () => ask(index + 1));
+    return;
+  }
+  phone('通話中', 'あなたは合格ですよ、待ってますね。', []);
+  setTimeout(() => blackout(() => {
+    call.innerHTML = '<p class="months">あれから数ヶ月が経った…</p>';
+    setTimeout(ending, game.timing.months);
+  }), game.timing.goodbye);
+}
+function ending() {
+  call.innerHTML = `<section class="ending">
+    <small class="micro">MADORICA REAL ESTATE</small>
+    <canvas class="illustration" role="img" aria-label="マドリカ不動産の店舗"></canvas>
+    <p>今日も、退勤したはずの私が<br>会社の玄関に立っている。</p>
+    <h1>マドリカ不動産の出口</h1>
+    <p>続きはニンテンドーeショップで<br>『マドリカ不動産の出口』を検索</p>
+    <a class="primary" href="${game.storeUrl}" target="_blank" rel="noopener noreferrer">任天堂公式ストアで探す　↗</a>
+    <button class="restart">最初から遊ぶ</button>
+  </section>`;
+  drawOffice(call.querySelector('canvas'));
+  call.querySelector('button').onclick = () => location.reload();
+}
+
+function clock() {
+  $('#clock').textContent = new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'});
+}
+clock();
+setInterval(clock, 10000);
+document.querySelectorAll('[data-icon]').forEach(drawIcon);
+render();
