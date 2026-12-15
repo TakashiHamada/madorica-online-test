@@ -78,6 +78,8 @@ const finalPuzzle = (() => {
     board.classList.toggle('revealed', revealed);
   }
   function measure() {
+    // 別のタブを見ていて盤面が隠れている間は測らない。大きさ0で測ると移動した位置が中央に戻る。
+    if (!board.clientWidth) return;
     const plans = Object.values(level.plans);
     const maxRows = Math.max(...plans.map(plan => plan.height));
     const maxCols = Math.max(...plans.map(plan => plan.width));

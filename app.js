@@ -4,7 +4,7 @@ const viewport = $('#viewport');
 const mobile = matchMedia('(max-width:760px), (pointer:coarse) and (max-height:540px)');
 const state = {
   phase: 'home', answers: [], history: [], attempts: 0, wrong: [],
-  front: 'browser', unread: 0, reviewingHome: false, examScroll: 0
+  front: 'browser', unread: 0, reviewingHome: false, examScroll: 0, tab: 'madorica'
 };
 const icon = name => `<i aria-hidden="true" data-icon="${name}"></i>`;
 const mast = `<div class="mast"><div class="brand">${icon('house')}マドリカ不動産</div><small>MADORICA REAL ESTATE</small></div>`;
@@ -31,6 +31,27 @@ function homepage() {
   </div>`;
 }
 
+// 友達が送るリンクの先。マドリカ不動産とは別のサイトとして描く。
+function jobsitePage() {
+  const site = game.jobsite;
+  return `<div class="jobsite">
+    <header class="js-mast"><div class="js-brand">${icon('hat')}${site.name}</div><small>${site.tagline}</small></header>
+    <div class="js-body">
+      <section class="js-company">
+        <small class="micro">COMPANY</small>
+        <h1>${site.company}</h1>
+        <p>${site.summary}</p>
+        <h2>選考の流れ</h2>
+        <p class="js-flow">${site.flow.join('　→　')}</p>
+      </section>
+      <section class="js-voices">
+        <h2>先輩たちの体験談</h2>
+        ${site.voices.map(([author, text]) => `<article class="voice"><b>${author}</b><p>${text}</p></article>`).join('')}
+      </section>
+    </div>
+  </div>`;
+}
+
 function magicText(text) {
   return `<span class="magic">${text}</span>`;
 }
@@ -54,12 +75,20 @@ function result(label, heading, text, next) {
   return mast + `<section class="result"><small class="micro">${label}</small>
     <h2>${heading}</h2><p>${text}</p>${next || ''}</section>`;
 }
+// URL欄と←→は、表示中のタブに合わせる。
+function updateAddress() {
+  const onMadorica = state.tab === 'madorica';
+  const phase = state.reviewingHome ? 'home' : state.phase;
+  $('#back').disabled = !onMadorica || phase !== 'written';
+  $('#forward').disabled = !onMadorica || !state.reviewingHome;
+  $('#url').textContent = onMadorica
+    ? 'https://www.madorica.local/' + (phase === 'home' ? '' : 'recruit/' + phase)
+    : game.jobsite.url;
+}
 function render() {
   finalPuzzle.unmount();
   const phase = state.reviewingHome ? 'home' : state.phase;
-  $('#back').disabled = phase !== 'written';
-  $('#forward').disabled = !state.reviewingHome;
-  $('#url').textContent = 'https://www.madorica.local/' + (phase === 'home' ? '' : 'recruit/' + phase);
+  updateAddress();
   viewport.scrollTop = 0;
   switch (phase) {
     case 'home': page.innerHTML = homepage(); break;
@@ -137,6 +166,39 @@ page.addEventListener('submit', event => {
   if (state.attempts === 1) unlockChat();
 });
 
+// タブごとにスクロール領域を分け、切り替えでは隠すだけにする。
+// render() で描き直すと、実技の途中の配置や筆記のスクロール位置が失われるため。
+const tabViews = { madorica: viewport, jobsite: $('#jobsite-view') };
+const tabPages = { jobsite: jobsitePage };
+const tabScroll = {};
+function showTab(id) {
+  if (id === state.tab) return;
+  tabScroll[state.tab] = tabViews[state.tab].scrollTop;
+  state.tab = id;
+  for (const [name, view] of Object.entries(tabViews)) {
+    view.hidden = name !== id;
+    $('.tab[data-tab="' + name + '"]').setAttribute('aria-selected', String(name === id));
+  }
+  $('#browser').dataset.activeTab = id;
+  tabViews[id].scrollTop = tabScroll[id] || 0;
+  updateAddress();
+}
+// 2つ目のタブが開くまでタブ行は出さない。スマホの実技で縦幅を使うため。
+function openTab(id) {
+  const view = tabViews[id];
+  if (!view.firstElementChild) {
+    view.innerHTML = tabPages[id]();
+    view.querySelectorAll('[data-icon]').forEach(drawIcon);
+    $('.tabs').hidden = false;
+  }
+  showTab(id);
+  bringForward('browser');
+}
+$('.tab[data-tab="jobsite"] span').textContent = game.jobsite.name;
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => showTab(tab.dataset.tab);
+});
+
 // ウィンドウの切り替えではブラウザやチャットを描き直さず、入力と配置を保つ。
 function bringForward(id) {
   state.front = id;
@@ -148,7 +210,8 @@ function bringForward(id) {
   $('#close-chat').hidden = !chatActive;
   $('#open-chat').setAttribute('aria-expanded', String(chatActive));
   if (chatActive) {
-    if (state.unread) scrollMessages();
+    // スマホでは閉じると非表示になり位置が失われるため、開くたびに最新の発言へ送る。
+    if (state.unread || mobile.matches) scrollMessages();
     state.unread = 0;
     showUnread();
   } else if ($('#chat').contains(document.activeElement)) {
@@ -176,13 +239,16 @@ function scrollMessages() {
   const log = $('.messages');
   log.scrollTop = log.scrollHeight;
 }
+// 話し手は呼び名で受け取り、魔法文字の名前で表示する。
 function appendMessage([sender, text]) {
   const entry = document.createElement('div');
-  entry.className = sender === 'あなた' ? 'msg mine' : 'msg';
+  const mine = sender === 'あなた';
+  entry.className = mine ? 'msg mine' : 'msg';
   const name = document.createElement('b');
-  name.textContent = sender;
+  name.textContent = mine ? sender : (game.group.members[sender] ?? sender);
   const body = document.createElement('p');
-  body.textContent = text;
+  if (typeof text === 'string') body.textContent = text;
+  else body.append(chatLink(text.opens));
   entry.append(name, body);
   $('.messages').append(entry);
   if (state.front !== 'chat') {
@@ -209,12 +275,63 @@ function playChime() {
     tone.stop(start + duration);
   });
 }
+// 架空のURLへ実際に移動しないよう、リンクはボタンにしてゲーム内ブラウザのタブで開く。
+function chatLink(tab) {
+  const link = document.createElement('button');
+  link.type = 'button';
+  link.className = 'chatlink';
+  link.textContent = game[tab].url;
+  link.onclick = () => openTab(tab);
+  return link;
+}
+// 台本の最中は自由入力を止め、自由入力への返事が台本に割り込まないようにする。
+// 選択肢があるときだけ入力欄と入れ替える。
+function setCompose(mode) {
+  const form = $('#chatform');
+  $('.choices').hidden = mode !== 'choices';
+  form.hidden = mode === 'choices';
+  for (const control of form.elements) control.disabled = mode !== 'free';
+}
+function offerChoices(choices, onChoose) {
+  $('.choices').replaceChildren(...choices.map(([label, ...replies]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.onclick = () => {
+      setCompose('waiting');
+      appendMessage(['あなた', label]);
+      onChoose(replies);
+    };
+    return button;
+  }));
+  setCompose('choices');
+  scrollMessages();
+}
+// 台本を1行ずつ流す。選択肢では答えを待ち、選んだ答えへの返事を挟んで続きを流す。
+function playScript(lines, delay) {
+  const [line, ...rest] = lines;
+  if (!line) {
+    setCompose('free');
+    return;
+  }
+  if (line.choices) {
+    setTimeout(() => offerChoices(line.choices, replies => playScript([...replies, ...rest], game.timing.reply)), game.timing.reply);
+    return;
+  }
+  setTimeout(() => {
+    appendMessage(line);
+    playScript(rest, game.timing.conversation);
+  }, delay);
+}
 function unlockChat() {
   $('[data-front="chat"]').hidden = $('#open-chat').hidden = false;
   bringForward(mobile.matches ? 'browser' : 'chat');
-  greeting.forEach((line, i) => setTimeout(() => appendMessage(line), i * game.timing.conversation));
+  setCompose('waiting');
+  playScript(game.opening, 0);
   playChime();
 }
+$('#group-title').textContent = game.group.title;
+$('#group-members').textContent = [...Object.values(game.group.members), 'あなた'].join('・');
 $('#chatform').onsubmit = event => {
   event.preventDefault();
   const input = $('#chatinput');
@@ -257,18 +374,70 @@ function ask(index) {
     setTimeout(ending, game.timing.months);
   }), game.timing.goodbye);
 }
+// クリア画面。下に余白を足して必ずスクロールさせ、一番下に着いたら後日談へ進む。
+// ストアへの案内は後日談の最後にまとめる。
 function ending() {
-  call.innerHTML = `<section class="ending">
-    <small class="micro">MADORICA REAL ESTATE</small>
-    <canvas class="illustration" role="img" aria-label="マドリカ不動産の店舗"></canvas>
-    <p>今日も、退勤したはずの私が<br>会社の玄関に立っている。</p>
-    <h1>マドリカ不動産の出口</h1>
-    <p>続きはニンテンドーeショップで<br>『マドリカ不動産の出口』を検索</p>
-    <a class="primary" href="${game.storeUrl}" target="_blank" rel="noopener noreferrer">任天堂公式ストアで探す　↗</a>
-    <button class="restart">最初から遊ぶ</button>
-  </section>`;
+  call.innerHTML = `<section class="ending" tabindex="-1">
+    <div class="ending-card">
+      <small class="micro">MADORICA REAL ESTATE</small>
+      <canvas class="illustration" role="img" aria-label="マドリカ不動産の店舗"></canvas>
+      <p>今日も、退勤したはずの私が<br>会社の玄関に立っている。</p>
+      <h1>マドリカ不動産の出口</h1>
+      <p>続きはニンテンドーeショップで<br>『マドリカ不動産の出口』を検索</p>
+    </div>
+    <button class="scroll-cue" aria-label="続きを見る">▼</button>
+  </section>
+  <div class="ending-tail"></div>`;
   drawOffice(call.querySelector('canvas'));
-  call.querySelector('button').onclick = () => location.reload();
+  call.scrollTop = 0;
+  call.querySelector('.ending').focus({preventScroll: true});
+  // 端数のスクロール量でも一番下とみなす。
+  const atBottom = () => call.scrollTop + call.clientHeight >= call.scrollHeight - 4;
+  const reachBottom = () => {
+    call.onscroll = null;
+    epilogue();
+  };
+  call.onscroll = () => { if (atBottom()) reachBottom(); };
+  call.querySelector('.scroll-cue').onclick = () => {
+    if (atBottom()) reachBottom();
+    else call.scrollTo({top: call.scrollHeight, behavior: 'smooth'});
+  };
+}
+// 暗転してトイレの個室に移り、同窓会の招待状を前にした心の声を字幕で流す。
+function epilogue() {
+  const {invitation, lines} = game.epilogue;
+  const {epilogueFirstLine, epilogueLine} = game.timing;
+  blackout(() => {
+    call.innerHTML = `<section class="epilogue">
+      <canvas class="toilet" role="img" aria-label="トイレの個室"></canvas>
+      <div class="invitation">${icon('mail')}<small class="micro">INVITATION</small><strong>${invitation}</strong></div>
+      <p class="subtitle" aria-live="polite"></p>
+    </section>`;
+    drawToilet(call.querySelector('.toilet'));
+    drawIcon(call.querySelector('[data-icon]'));
+    const subtitle = call.querySelector('.subtitle');
+    lines.forEach((line, i) => setTimeout(() => {
+      const words = document.createElement('span');
+      words.textContent = line;
+      subtitle.replaceChildren(words);
+    }, epilogueFirstLine + i * epilogueLine));
+    setTimeout(narrate, epilogueFirstLine + lines.length * epilogueLine);
+  });
+}
+// ナレーションの後、同じタブでストアのページを開く。
+// 時間がたった後の window.open はポップアップとして止められるため。
+function narrate() {
+  const {narration} = game.epilogue;
+  blackout(() => {
+    call.innerHTML = '<section class="narration"></section>';
+    const box = call.querySelector('.narration');
+    narration.forEach((text, i) => setTimeout(() => {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = text;
+      box.append(paragraph);
+    }, i * game.timing.narration));
+    setTimeout(() => location.assign(game.storeUrl), (narration.length - 1) * game.timing.narration + game.timing.toStore);
+  });
 }
 
 function clock() {

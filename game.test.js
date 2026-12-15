@@ -23,10 +23,47 @@ test('筆記は全5問4択。初回と問5の順番違いは不合格', () => {
   }
 });
 
+test('グループは魔法文字の名前の4人とあなた。名前を送っても魔法文字の途中とは扱わない', () => {
+  const names = Object.values(game.group.members);
+  assert.equal(new Set(names).size, 4);
+  assert.ok(game.group.title.endsWith('（' + (names.length + 1) + '）'));
+  const partialMagic = chatReplies('∴')[0][1];
+  for (const [id, name] of Object.entries(game.group.members)) {
+    assert.equal(name, name.trim());
+    const [reply] = chatReplies(name);
+    assert.equal(reply[0], id);
+    assert.notEqual(reply[1], partialMagic, name);
+  }
+});
+
+test('初回送信の台本は選択肢が3つと2つで、どれにも返事がある。話し手は全員グループのメンバー', () => {
+  const choicePoints = game.opening.filter(line => line.choices);
+  assert.deepEqual([...choicePoints.map(({choices}) => choices.length)], [3, 2]);
+  for (const {choices} of choicePoints) {
+    for (const [label, ...replies] of choices) assert.ok(replies.length > 0, label);
+  }
+  const lines = game.opening.flatMap(line => line.choices ? line.choices.flatMap(([, ...replies]) => replies) : [line]);
+  for (const [speaker] of lines) assert.ok(speaker in game.group.members, speaker);
+  const links = lines.filter(([, text]) => typeof text !== 'string');
+  assert.deepEqual([...links.map(([, text]) => text.opens)], ['jobsite']);
+  assert.match(game.jobsite.url, /^https:\/\/[^/]+\.local\//);
+  assert.equal(typeof game.opening.at(-1)[1], 'string');
+});
+
+test('問1〜4の問題文を貼り付けると、選択肢ごと貼ってもその問題のヒントが返る', () => {
+  game.questions.slice(0, 4).forEach(([prompt, options], i) => {
+    const hint = questionHints[i][2];
+    assert.equal(chatReplies(prompt)[0][1], hint, '問' + (i+1));
+    assert.equal(chatReplies([prompt, ...options].join('\n'))[0][1], hint, '問' + (i+1) + '（選択肢込み）');
+    assert.equal(chatReplies('問 ' + (i+1) + '\n' + prompt)[0][1], hint, '問' + (i+1) + '（見出し込み）');
+  });
+});
+
 test('友達4人と100パターンの会話。各パターンの先頭の語に対応する', () => {
   const patterns = [...smallTalk, ...topics, ...questionHints];
   assert.equal(patterns.length, 100);
   assert.equal(new Set(patterns.map(([,name]) => name)).size, 4);
+  for (const [, name] of patterns) assert.ok(name in game.group.members, name);
   for (const [words, name, text] of patterns) {
     assert.deepEqual([...chatReplies(words.split('|')[0] + '！')[0]], [name, text], words);
   }

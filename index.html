@@ -25,12 +25,17 @@
   </aside>
   <main class="window front" id="browser" aria-label="ブラウザ">
     <header class="titlebar"><span><i data-icon="browser"></i>Madorica Browser</span></header>
+    <div class="tabs" role="tablist" aria-label="タブ" hidden>
+      <button class="tab" role="tab" data-tab="madorica" aria-controls="viewport" aria-selected="true"><i data-icon="house"></i><span>マドリカ不動産</span></button>
+      <button class="tab" role="tab" data-tab="jobsite" aria-controls="jobsite-view" aria-selected="false"><i data-icon="hat"></i><span></span></button>
+    </div>
     <div class="toolbar">
       <button id="back" aria-label="会社案内に戻る">←</button>
       <button id="forward" aria-label="試験に戻る">→</button>
       <div class="address"><i data-icon="lock"></i><span id="url"></span></div>
     </div>
     <div class="viewport" id="viewport"><div id="page"></div></div>
+    <div class="viewport" id="jobsite-view" hidden></div>
     <footer class="status">
       <span class="connection"><b class="dot"></b> 接続済み</span>
       <span class="zoom-hint" hidden></span>
@@ -39,11 +44,12 @@
   </main>
   <aside class="window" id="chat" aria-label="メッセージ" hidden>
     <header class="titlebar"><span><i data-icon="chat"></i>Messages</span><span class="unread"></span></header>
-    <div class="group"><strong>いつものメンバー</strong><small>ユイ・レン・ミオ・ソラ・あなた</small></div>
+    <div class="group"><strong id="group-title"></strong><small id="group-members"></small></div>
     <div class="messages" role="log" aria-label="グループチャット"></div>
+    <div class="choices" role="group" aria-label="返信を選ぶ" hidden></div>
     <form class="compose" id="chatform">
-      <input id="chatinput" aria-label="メッセージ" placeholder="メッセージを入力…" autocomplete="off" required>
-      <button class="primary">送信</button>
+      <input id="chatinput" aria-label="メッセージ" placeholder="メッセージを入力…" autocomplete="off" required disabled>
+      <button class="primary" disabled>送信</button>
     </form>
   </aside>
   <button id="open-chat" aria-controls="chat" aria-label="メッセージを開く" hidden><i data-icon="chat"></i><span class="unread"></span></button>
