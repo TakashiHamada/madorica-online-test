@@ -7,19 +7,19 @@ const sources = ['content.js', 'chat.js', 'final-floorplans.js'].map(path => rea
 const { game, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans } =
   runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans})');
 
-test('筆記は全5問4択。初回と問5の順番違いは不合格', () => {
+test('筆記は問1〜4が4択、問5が5択。初回と問5の順番違いは不合格', () => {
   assert.equal(game.questions.length, 5);
-  for (const [, options] of game.questions) assert.equal(options.length, 4);
-  const answers = [2, 2, 3, 4, 3];
-  const order = [1, 3, 4, 2, 3];
+  assert.deepEqual(Array.from(game.questions, ([, options]) => options.length), [4,4,4,4,5]);
+  const answers = [4, 3, 4, 1, 3];
+  const order = [5, 2, 4, 1, 4, 2, 3];
   assert.deepEqual([...gradeWritten(answers, order, true)], [5]);
   assert.deepEqual([...gradeWritten(answers, order, false)], []);
   assert.deepEqual([...gradeWritten(answers, [2,...order], false)], []);
-  for (const wrong of [[3], [1,4,3,2,3], [1,3,4,2], [...order,2,3]]) {
+  for (const wrong of [[3], [5,2,4,1,2,4,3], order.slice(0,-1), [5,2,4,1,4,2,2,3], [...order,2,3]]) {
     assert.deepEqual([...gradeWritten(answers, wrong, false)], [5]);
   }
   for (let i = 0; i < answers.length; i++) {
-    assert.deepEqual([...gradeWritten(answers.with(i, 1), order, false)], [i+1]);
+    assert.deepEqual([...gradeWritten(answers.with(i, 2), order, false)], [i+1]);
   }
 });
 
@@ -67,7 +67,7 @@ test('友達4人と100パターンの会話。各パターンの先頭の語に�
   for (const [words, name, text] of patterns) {
     assert.deepEqual([...chatReplies(words.split('|')[0] + '！')[0]], [name, text], words);
   }
-  for (const [i, word] of ['企業', '社員', '残業', '瑕疵'].entries()) {
+  for (const [i, word] of ['心構え', '後輩', '風邪', '事故物件'].entries()) {
     const text = questionHints[i][2];
     assert.equal(chatReplies(word + 'の意味を教えて')[0][1], text);
     assert.equal(chatReplies('第' + (i+1) + '問')[0][1], text);
@@ -77,14 +77,36 @@ test('友達4人と100パターンの会話。各パターンの先頭の語に�
 
 test('筆記と実技の魔法文章を区別して全文翻訳する', () => {
   const reply = chatReplies(game.magic.written.replaceAll(' ', '\n'));
-  assert.match(reply[1][1], /1番 → 3番 → 4番 → 2番.*3番/);
+  assert.equal(reply[2][1], '“トイレに行ったら、クローゼットで着替えて、車で出社。どの順番？”');
   for (const [device, text] of [['wheel', 'ホイールで拡大縮小'], ['pinch', 'ピンチで拡大縮小']]) {
     const [spell] = game.magic.zoom[device];
     const replies = chatReplies('これ読める？ ' + spell);
     assert.ok(replies[0][1].includes(text));
     assert.equal(replies.length, 2);
   }
-  assert.notEqual(chatReplies(game.magic.written.slice(0, -1))[0][1], reply[0][1]);
+  assert.notEqual(chatReplies(game.magic.written.slice(0, -2))[0][1], reply[0][1]);
+});
+
+test('問５の会話は３回の返信を待ち、最後にだけ正答の順番を伝える', () => {
+  const script = chatReplies('問５．　' + game.magic.written);
+  const prompts = [];
+  const answers = [];
+  script.forEach((line, i) => {
+    if (line.choices) {
+      assert.equal(line.choices.length, 1);
+      prompts.push([i, line.choices[0][0]]);
+    } else {
+      assert.ok(line[0] in game.group.members);
+      if (line[1].includes('→')) answers.push(i);
+    }
+  });
+  assert.deepEqual(prompts, [
+    [7, 'しかも、答えを選択できない……'],
+    [10, 'どういうこと？'],
+    [12, 'もう答えを教えて！']
+  ]);
+  assert.deepEqual(answers, [script.length - 1]);
+  assert.equal(script.at(-1)[1], '５→２→４→１→４→２→３の順番に、選択肢を選べばいいはずだ！');
 });
 
 const solutions = [

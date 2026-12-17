@@ -58,16 +58,21 @@ function magicText(text) {
 
 function writtenExam() {
   const questions = game.questions.map(([prompt, options], index) => {
-    const choices = options.map((text, i) => `<label class="option">
+    const choices = options.map((text, i) => prompt === null
+      ? `<button type="button" class="option spell" data-spell="${i+1}" aria-pressed="${state.answers[index] === i+1}"><b>${i+1}</b> ${text}</button>`
+      : `<label class="option">
       <input type="radio" required name="q${index}" data-question="${index}" value="${i+1}" ${state.answers[index] === i+1 ? 'checked' : ''}>
       <b>${i+1}</b> ${text}</label>`).join('');
     return `<fieldset class="question"><legend>問 ${index+1}</legend>
-      ${prompt ? `<p>${prompt}</p>` : magicText(game.magic.written)}
+      <p class="prompt${prompt ? '' : ' magic'}">${prompt ?? game.magic.written}</p>
+      ${index === 3 ? writtenPlan() : ''}
       ${choices}
     </fieldset>`;
   }).join('');
   return mast + `<div class="inner"><small class="micro">RECRUITMENT EXAM</small>
-    <h2>Web採用試験</h2><p class="muted">各問につき1つ選んでください。　<span id="progress"></span></p>
+    <h2>これより、マドリカ不動産適性検査を行います。</h2>
+    <p class="muted">あなたの考えに最も近いものを正直に答えてください。</p>
+    <span id="progress"></span>
     <form id="examform">${questions}<button class="primary">回答を送信する　→</button></form></div>`;
 }
 
@@ -136,10 +141,36 @@ page.addEventListener('change', event => {
   const index = Number(event.target.dataset.question);
   if (!Number.isInteger(index)) return;
   state.answers[index] = Number(event.target.value);
-  if (index === game.questions.length - 1) state.history.push(state.answers[index]);
   progress();
 });
+let spellTimer;
 page.addEventListener('click', event => {
+  const prompt = event.target.closest('.prompt');
+  if (prompt) {
+    window.getSelection().selectAllChildren(prompt);
+    return;
+  }
+  const zoom = event.target.closest('[data-zoom]');
+  if (zoom) return zoomWrittenPlan(zoom);
+  const spell = event.target.closest('[data-spell]');
+  if (spell) {
+    const value = Number(spell.dataset.spell);
+    state.history.push(value);
+    state.history = state.history.slice(-game.sequence.length);
+    const solved = magicSolved(state.history);
+    state.answers[game.questions.length - 1] = solved ? value : null;
+    for (const option of page.querySelectorAll('.spell')) {
+      option.setAttribute('aria-pressed', String(solved && option === spell));
+      option.classList.remove('flash');
+    }
+    clearTimeout(spellTimer);
+    if (!solved) {
+      spell.classList.add('flash');
+      spellTimer = setTimeout(() => spell.classList.remove('flash'), game.flashMs);
+    }
+    progress();
+    return;
+  }
   const button = event.target.closest('[data-action]');
   if (!button) return;
   switch (button.dataset.action) {
@@ -339,8 +370,14 @@ $('#chatform').onsubmit = event => {
   if (!message) return;
   appendMessage(['あなた', message]);
   input.value = '';
+  const replies = chatReplies(message);
+  if (replies.some(line => line.choices)) {
+    setCompose('waiting');
+    playScript(replies, game.timing.reply);
+    return;
+  }
   input.focus();
-  chatReplies(message).forEach((line, i) => setTimeout(() => appendMessage(line), (i+1) * game.timing.reply));
+  replies.forEach((line, i) => setTimeout(() => appendMessage(line), (i+1) * game.timing.reply));
 };
 
 // 社長の電話は字幕だけで進行する。

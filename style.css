@@ -72,7 +72,6 @@ button canvas{pointer-events:none}
 .question p{white-space:pre-line;margin:0 0 13px;font-weight:bold;line-height:1.8;font-size:14px}
 .option{display:flex;align-items:baseline;gap:8px;line-height:1.7;font-size:13px;margin:5px 0;padding:6px;cursor:pointer}
 .option:has(input:checked){background:#f8e1e5}
-.option input{accent-color:#9b566e}
 
 .messages{flex:1;overflow:auto;padding:16px 4%;background:#eff2e9}
 .msg{margin:6px 0 12px;font-size:11px}
@@ -136,7 +135,6 @@ body{
 .recruit p{font-size:13px;line-height:1.8;margin:0}
 .recruit .primary{flex:none}
 .question{min-inline-size:0}
-.option input{flex:none;width:16px;height:16px;margin:0;align-self:flex-start;margin-top:3px}
 .option:hover{background-color:#f8ece7}
 .result{padding:clamp(32px,12vh,120px) 6%;text-align:center}
 .result h2{margin:12px auto}
@@ -299,3 +297,20 @@ body{
   .choices{padding:8px 12px;gap:6px}
   .choices button{padding:7px 12px}
 }
+
+.question .prompt{cursor:text;-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}
+.question .magic,.spell{font-family:var(--symbol-font)}
+.spell{border:none;background:transparent;width:100%;text-align:left;font-size:17px}
+.option input,.spell::before{
+  appearance:none;content:"";flex:none;width:16px;height:16px;border:2px solid #000;
+  border-radius:50%;background:white;align-self:flex-start;margin:3px 0 0
+}
+.spell::before{box-sizing:border-box;margin-top:6px}
+.option input:checked,.spell[aria-pressed=true]::before,.spell.flash::before{background:black}
+.spell[aria-pressed=true]{background:#f8e1e5}
+.plan-controls{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px}
+.plan-controls button{background:white;border:1px solid var(--line);border-radius:5px;width:40px;height:36px;font-size:20px}
+.plan-controls button:disabled{opacity:.4}
+.plan-controls output{font:14px var(--mono);width:5ch;text-align:center}
+.written-plan{overflow:auto;aspect-ratio:1040/890;width:100%;margin-bottom:12px;user-select:none}
+.written-plan img{display:block;width:100%;height:auto}
