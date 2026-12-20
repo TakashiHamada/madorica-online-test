@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="final-puzzle.css">
   <link rel="stylesheet" href="spell-effect.css">
+  <link rel="stylesheet" href="progress-bar.css">
   <script defer src="art.js"></script>
   <script defer src="content.js"></script>
   <script defer src="chat.js"></script>
@@ -42,7 +43,7 @@
     <footer class="status">
       <span class="connection"><b class="dot"></b> 接続済み</span>
       <span class="zoom-hint" hidden></span>
-      <span class="network">MADORICA NETWORK ▥</span>
+      <span class="frame-status" hidden></span>
     </footer>
   </main>
   <aside class="window" id="chat" aria-label="メッセージ" hidden>
@@ -51,9 +52,6 @@
     <div class="messages" role="log" aria-label="グループチャット"></div>
     <div class="choices" role="group" aria-label="返信を選ぶ" hidden></div>
     <form class="compose" id="chatform">
-      <select id="past-question" aria-label="筆記の問題文を入力" hidden>
-        <option value="">問題文</option>
-      </select>
       <input id="chatinput" aria-label="メッセージ" placeholder="メッセージを入力…" autocomplete="off" required disabled>
       <button class="primary" disabled>送信</button>
     </form>
@@ -76,5 +74,14 @@
     </div>
   </dialog>
   <dialog id="call" aria-label="マドリカ社長からの電話"></dialog>
+  <!-- 第1作のフッターと同じく、物語の外側（メタ情報）として進行度を出す。通話中は #call の中へ移す。 -->
+  <footer class="progress-bar" id="progress-bar">
+    <form class="progress-debug" id="progress-debug" hidden>
+      <label for="progress-start">デバッグ</label>
+      <select id="progress-start"></select>
+      <button type="submit">ここから開始</button>
+    </form>
+    <span class="page-number" id="progress-number"></span>
+  </footer>
 </body>
 </html>

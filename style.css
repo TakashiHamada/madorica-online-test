@@ -37,7 +37,6 @@ button canvas{pointer-events:none}
 
 .status{height:25px;padding:0 12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font:10px var(--mono);letter-spacing:.6px}
 .dot{display:inline-block;width:7px;height:7px;background:#83aa82;border:1px solid #58685b}
-.status b:last-child{margin-left:5px}
 
 
 .mast{height:63px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c5bfc0;padding:0 5%;background:#fffcf4}
@@ -91,7 +90,7 @@ to{opacity:1;transform:none}
 
 [hidden]{display:none!important}
 body{
-  margin:0; overflow:hidden; height:100dvh; isolation:isolate;
+  margin:0; overflow:hidden; position:relative; height:var(--screen-height); isolation:isolate;
   background-color:#dcd8ec;
   background-image:linear-gradient(#bfbacf55 1px,transparent 1px),linear-gradient(90deg,#bfbacf55 1px,transparent 1px);
   background-size:24px 24px;
@@ -123,7 +122,7 @@ body{
 .titlebar:after{content:'';flex:1;height:10px;margin-left:16px;background:repeating-linear-gradient(#38334260 0 1px,transparent 1px 3px)}
 #browser{
   width:var(--browser-width);left:var(--browser-left);
-  height:min(86dvh,880px,calc(100dvh - 65px));top:calc(50% + 17px);translate:0 -50%;
+  height:min(86dvh,880px,calc(var(--screen-height) - 65px));top:calc(50% + 17px);translate:0 -50%;
 }
 .viewport{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;background:var(--paper)}
 .hero{padding-bottom:18px}
@@ -146,7 +145,7 @@ body{
 }
 #chat{
   right:max(1.5vw,calc(100vw - var(--browser-left) - var(--browser-width) - var(--chat-width) * .6));
-  top:calc(50% + 32px);translate:0 -50%;width:var(--chat-width);height:min(76dvh,740px,calc(100dvh - 96px));
+  top:calc(50% + 32px);translate:0 -50%;width:var(--chat-width);height:min(76dvh,740px,calc(var(--screen-height) - 96px));
 }
 #chat .titlebar{background-color:#aed3ae}
 #chat .titlebar:after{order:-1;margin-left:0;margin-right:12px}
@@ -194,7 +193,7 @@ body{
 
 /* 暗転中はダイアログの黒背景だけを残す。 */
 #call{
-  width:100%;height:100dvh;max-width:none;max-height:none;margin:0;
+  width:100%;height:var(--screen-height);max-width:none;max-height:none;margin:0;
   color:#fffaf0;background:#09090f;border:none;box-shadow:none;overflow:auto;
 }
 #call[open]{display:grid;place-items:center}
@@ -214,7 +213,7 @@ body{
 .responses button:hover{background:white}
 .months{font:20px serif;letter-spacing:.1em}
 /* クリア画面は画面の高さ＋下の余白にして、どの画面サイズでも一番下までのスクロールを要る形にする。 */
-.ending{display:flex;flex-direction:column;align-items:center;width:100%;min-height:100dvh;padding:32px 14px 8px}
+.ending{display:flex;flex-direction:column;align-items:center;width:100%;min-height:var(--screen-height);padding:32px 14px 8px}
 .ending:focus{outline:none}
 .ending-card{width:100%;margin:auto 0}
 .ending .illustration{display:block;margin:18px auto 0;filter:grayscale(.45)}
@@ -246,7 +245,7 @@ body{
 
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
   .osbar,.cloud,#shortcuts,#browser .titlebar,.status,#chat .titlebar{display:none}
-  #browser{inset:0;width:100%;height:100dvh;translate:none;border:0;border-radius:0;animation:none}
+  #browser{inset:0;width:100%;height:var(--screen-height);translate:none;border:0;border-radius:0;animation:none}
   .tabs{padding:4px 8px 0}
   .tab{padding:4px 10px;font-size:11px}
   .toolbar{padding:5px 10px;height:40px}
@@ -273,7 +272,7 @@ body{
   .js-mast small{display:none}
   .js-body{padding:16px 4% 22px}
   #open-chat,#close-chat{
-    display:grid;place-items:center;position:fixed;z-index:4;bottom:calc(12px + env(safe-area-inset-bottom));
+    display:grid;place-items:center;position:fixed;z-index:4;bottom:calc(12px + var(--progress-bar-height) + env(safe-area-inset-bottom));
     border:2px solid var(--ink);border-radius:28px;box-shadow:2px 3px var(--ink);
   }
   #open-chat{right:14px;width:54px;height:54px;background:#d3efc9}
@@ -281,14 +280,14 @@ body{
   #open-chat .unread{position:absolute;top:-4px;right:-3px}
   #close-chat{left:14px;height:46px;padding:0 18px;background:var(--paper);font-weight:bold}
   #chat{
-    position:fixed;inset:auto 3% calc(80px + env(safe-area-inset-bottom));
-    width:auto;height:min(82dvh,calc(100dvh - 98px - env(safe-area-inset-bottom)));
+    position:fixed;inset:auto 3% calc(80px + var(--progress-bar-height) + env(safe-area-inset-bottom));
+    width:auto;height:min(82dvh,calc(var(--screen-height) - 98px - env(safe-area-inset-bottom)));
     translate:none;overflow:visible;border-radius:22px;z-index:3;
   }
   #chat:after{content:'';position:absolute;bottom:-12px;right:22px;width:20px;height:20px;transform:rotate(45deg);background:#f7f4ec;border:solid var(--ink);border-width:0 2px 2px 0}
   .group{border-radius:20px 20px 0 0}
   .compose,.choices{border-radius:0 0 20px 20px}
-  .phonebody{min-height:100dvh;width:100%;border-radius:0;border:0}
+  .phonebody{min-height:var(--screen-height);width:100%;border-radius:0;border:0}
 }
 @media(prefers-reduced-motion:reduce){.window,.phonebody,.ending,.months,.scroll-cue,.epilogue,.subtitle span,.narration p{animation:none}}
 /* ソフトキーボードで表示領域が狭い場合は会話と入力欄を優先する。 */
@@ -316,8 +315,6 @@ body{
 .written-plan{overflow:auto;aspect-ratio:1040/890;width:100%;margin-bottom:12px;user-select:none}
 .written-plan svg{display:block;width:100%;height:auto;font:17px var(--symbol-font)}
 
-#past-question{border:1px solid var(--line);background:#fffdf8;color:var(--ink);font-size:13px;border-radius:4px}
-.compose:has(#past-question:not([hidden])){gap:6px;padding:10px 8px}
 .cast,.consult{padding:7px 16px;border:1px solid var(--ink);border-radius:18px;background:#624687;color:white;font-size:14px;font-weight:bold}
 .cast:hover,.consult:hover{background:#49336b}
 .rescue-action button{font:700 16px/1.6 sans-serif;padding:12px 24px;color:var(--ink);background:var(--paper);border-radius:30px}

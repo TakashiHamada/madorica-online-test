@@ -143,6 +143,7 @@ function chatReplies(message) {
   if (text.includes(normalizeChat(game.magic.written))) {
     return game.writtenHelp;
   }
+  if (text.includes(normalizeChat(game.magic.expand[0]))) return game.expandHelp;
   const question = game.questions.findIndex(([prompt]) => prompt && text.includes(normalizeChat(prompt)));
   if (question !== -1) return game.promptReplies[question];
   const zoomHint = Object.values(game.magic.zoom).find(([magic]) => text.includes(normalizeChat(magic)));

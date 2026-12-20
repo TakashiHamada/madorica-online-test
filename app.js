@@ -4,7 +4,7 @@ const viewport = $('#viewport');
 const mobile = matchMedia('(max-width:760px), (pointer:coarse) and (max-height:540px)');
 const state = {
   phase: 'home', answers: [], history: [], attempts: 0, wrong: [],
-  front: 'browser', unread: 0, reviewingHome: false, examScroll: 0, tab: 'madorica'
+  front: 'browser', unread: 0, reviewingHome: false, examScroll: 0, tab: 'madorica', practicalStep: 0
 };
 const icon = name => `<i aria-hidden="true" data-icon="${name}"></i>`;
 const mast = `<div class="mast"><div class="brand">${icon('house')}マドリカ不動産</div><small>MADORICA REAL ESTATE</small></div>`;
@@ -72,6 +72,7 @@ function render() {
   finalPuzzle.unmount();
   const phase = state.reviewingHome ? 'home' : state.phase;
   updateAddress();
+  showProgress(currentProgress());
   viewport.scrollTop = 0;
   switch (phase) {
     case 'home': page.innerHTML = homepage(); break;
@@ -83,11 +84,13 @@ function render() {
         '<button class="primary" data-action="retry">もう一度受験する　→</button>');
       break;
     case 'practical':
-      $('#past-question').hidden = false;
       finalPuzzle.mount(page, passed => {
         state.phase = passed ? 'hired' : 'retry';
         render();
         if (passed) setTimeout(startCall, game.timing.hired);
+      }, state.practicalStep, step => {
+        state.practicalStep = step;
+        showProgress(currentProgress());
       });
       break;
     case 'retry':
@@ -148,6 +151,7 @@ page.addEventListener('click', event => {
       break;
     case 'practice':
       state.phase = 'practical';
+      state.practicalStep = 0;
       render();
       break;
   }
@@ -253,7 +257,7 @@ $('#visit-jobsite').onclick = () => {
 function showSpellEffect(id) {
   const onJobsite = id === 'translate' || id === 'unlock';
   if (onJobsite && tabViews.jobsite.firstElementChild) renderJobsite();
-  if (id === 'expand') finalPuzzle.updateAction();
+  if (id === 'expand') finalPuzzle.updateAction();  // 右下の欄もズーム率に替わる
   if (id === 'rescue' && $('.rescue-action')) showRescueAction();
 
   const emblem = spellDialog.querySelector('.spell-seal i');
@@ -276,6 +280,8 @@ function learnSpell(id, entry) {
   notice.textContent = game.spells[id] + 'が使えるようになりました';
   entry.append(notice);
   notice.scrollIntoView({block:'nearest'});
+  // 筆記の進行度は、口コミを読む魔法を覚えた数で進む。
+  if (!state.reviewingHome && (state.phase === 'written' || state.phase === 'failed')) showProgress(currentProgress());
   showSpellEffect(id);
 }
 function friendText(body, text, entry) {
@@ -296,7 +302,8 @@ function friendText(body, text, entry) {
   body.append(before, button, after);
 }
 // 話し手は呼び名で受け取り、魔法文字の名前で表示する。
-function appendMessage([sender, text]) {
+// quiet は途中開始で会話を一度に並べるとき用。音と未読数を出さない。
+function appendMessage([sender, text], quiet = false) {
   const entry = document.createElement('div');
   const mine = sender === 'あなた';
   entry.className = mine ? 'msg mine' : 'msg';
@@ -308,6 +315,7 @@ function appendMessage([sender, text]) {
   else body.append(chatLink(text.opens));
   entry.append(name, body);
   $('.messages').append(entry);
+  if (quiet) return;
   if (mine) playChime(game.sendChime);
   else playMessagePop();
   if (state.front !== 'chat') {
@@ -315,6 +323,12 @@ function appendMessage([sender, text]) {
     showUnread();
   }
   scrollMessages();
+}
+// 実技の最終問題と後日談の「同期に相談する」。まだ覚えていない魔法の名前を同期が出す。
+function consultFriends(id) {
+  bringForward('chat');
+  if (learnedSpells.has(id)) return;
+  game.consultReplies[id].forEach((line, i) => afterMessageDelay(() => appendMessage(line), (i + 1) * game.timing.reply));
 }
 // 初回の回答送信時に音声を有効にし、以後は同じ再生環境を使う。
 let audio;
@@ -424,17 +438,6 @@ function unlockChat() {
 }
 $('#group-title').textContent = game.group.title;
 $('#group-members').textContent = [...Object.values(game.group.members), 'あなた'].join('・');
-// 実技に進んでからでも、取り逃した魔法の会話をもう一度聞ける。
-const pastQuestion = $('#past-question');
-game.questions.forEach(([prompt], i) => {
-  pastQuestion.add(new Option('問' + (i + 1), prompt ?? game.magic.written));
-});
-pastQuestion.onchange = () => {
-  if (!pastQuestion.value) return;
-  $('#chatinput').value = pastQuestion.value;
-  pastQuestion.selectedIndex = 0;
-  $('#chatinput').focus();
-};
 $('#chatform').onsubmit = event => {
   event.preventDefault();
   const input = $('#chatinput');
@@ -466,10 +469,11 @@ function phone(status, text, answers, next) {
     <div class="responses">${answers.map(answer => `<button>${answer}</button>`).join('')}</div>
   </section>`;
   drawIcon(call.querySelector('[data-icon]'));
-  call.querySelectorAll('button').forEach(button => { button.onclick = next; });
+  // 通話中は進行度バーも #call の中にあるため、応答ボタンだけを対象にする。
+  call.querySelectorAll('.responses button').forEach(button => { button.onclick = next; });
 }
 function startCall() {
-  call.showModal();
+  openCall();
   blackout(() => phone('着信中', 'マドリカ不動産', ['応答する'], () => ask(0)));
 }
 function ask(index) {
@@ -486,6 +490,7 @@ function ask(index) {
 // クリア画面。下に余白を足して必ずスクロールさせ、一番下に着いたら後日談へ進む。
 // ストアへの案内は後日談の最後にまとめる。
 function ending() {
+  showProgress(stageIndex('ending'));
   call.innerHTML = `<section class="ending" tabindex="-1">
     <div class="ending-card">
       <small class="micro">MADORICA REAL ESTATE</small>
@@ -515,6 +520,7 @@ function ending() {
 function epilogue() {
   const {invitation, lines} = game.epilogue;
   const {epilogueFirstLine, epilogueLine} = game.timing;
+  showProgress(stageIndex('epilogue'));
   blackout(() => {
     call.innerHTML = `<section class="epilogue">
       <canvas class="toilet" role="img" aria-label="トイレの個室"></canvas>
@@ -565,11 +571,98 @@ function showRescueAction() {
   action.querySelector('button').onclick = () => {
     call.close();
     showTab('madorica');
-    page.innerHTML = result('MESSAGES', '同期の力を借りよう', 'メッセージの「問題文」から問２を選んで送れます。',
+    page.innerHTML = result('MESSAGES', '同期の力を借りよう', 'メッセージで同期に相談してみましょう。',
       '<button class="primary">後日談に戻る</button>');
-    page.querySelector('button').onclick = () => call.showModal();
-    bringForward('chat');
+    page.querySelector('button').onclick = openCall;
+    consultFriends('rescue');
   };
+}
+
+// 画面下部の進行度バー。番号は content.js の progress.stages の並び順。
+const progressBar = $('#progress-bar');
+const progressStages = game.progress.stages;
+const progressStart = $('#progress-start');
+const stageIndex = id => progressStages.findIndex(stage => stage.id === id);
+const currentProgress = () => progressIndex(state.reviewingHome ? 'home' : state.phase,
+  { practicalStep: state.practicalStep, attempts: state.attempts, learned: learnedSpells });
+function showProgress(index) {
+  if (index < 0) return;
+  const number = $('#progress-number');
+  number.innerHTML = `${index + 1}<span> / </span>${progressStages.length}`;
+  number.setAttribute('aria-label', `進行度 全${progressStages.length}中${index + 1}`);
+  progressStart.value = index;
+}
+// 通話・クリア画面・後日談はモーダルの #call が画面を覆うため、開いている間はバーを #call の中に置く。
+// #call は innerHTML で描き直されるので、そのたびに入れ直す。
+function openCall() {
+  call.showModal();
+  call.append(progressBar);
+}
+new MutationObserver(() => {
+  if (call.open && progressBar.parentElement !== call) call.append(progressBar);
+}).observe(call, {childList: true});
+call.addEventListener('close', () => document.body.append(progressBar));
+
+// デバッグ用の途中開始。?debug（または progress.debug）でメニューを出し、?start=番号 で読み込み直して始める。
+// その場で切り替えると、会話や通話のタイマーが新しい場面に割り込むため、必ず読み込み直す。
+const urlParams = new URLSearchParams(location.search);
+const debugMode = game.progress.debug || urlParams.has('debug');
+if (debugMode) {
+  progressStart.replaceChildren(...progressStages.map((stage, i) => new Option((i + 1) + '. ' + stage.label, i)));
+  $('#progress-debug').hidden = false;
+  $('#progress-debug').onsubmit = event => {
+    event.preventDefault();
+    urlParams.set('start', Number(progressStart.value) + 1);
+    location.search = urlParams.toString();
+  };
+}
+function requestedStart() {
+  const number = Number(urlParams.get('start'));
+  return debugMode && Number.isInteger(number) && number >= 1 && number <= progressStages.length ? number - 1 : 0;
+}
+// 筆記の初回送信より後の場面では、初回の会話を最初の選択肢で済ませた状態でメッセージを開く。
+function restoreChat() {
+  $('[data-front="chat"]').hidden = $('#open-chat').hidden = false;
+  for (const line of game.opening) {
+    if (!line.choices) {
+      appendMessage(line, true);
+      continue;
+    }
+    const [label, ...replies] = line.choices[0];
+    appendMessage(['あなた', label], true);
+    replies.forEach(reply => appendMessage(reply, true));
+  }
+  setCompose('free');
+  bringForward('browser');
+}
+function startAt(index) {
+  const stage = progressStages[index];
+  if (index <= 0) return render();
+  (stage.spells ?? []).forEach(id => learnedSpells.add(id));
+  if (index > stageIndex('written')) {
+    state.attempts = 1;
+    restoreChat();
+  }
+  // 筆記の途中の段階は、不合格画面ではなく回答前の筆記から始める。
+  if (index >= stageIndex('practical1')) {
+    state.answers = game.questions.map(([, , correct]) => correct ?? game.sequence.at(-1));
+    state.history = [...game.sequence];
+  }
+  if (index < stageIndex('practical1')) state.phase = 'written';
+  else if (stage.id.startsWith('practical')) {
+    state.phase = 'practical';
+    state.practicalStep = index - stageIndex('practical1');
+  } else state.phase = 'hired';
+  render();
+  if (stage.id === 'hired') setTimeout(startCall, game.timing.hired);
+  if (stage.id === 'ending') {
+    openCall();
+    ending();
+  }
+  if (stage.id === 'epilogue') {
+    openCall();
+    epilogue();
+  }
 }
 
 function clock() {
@@ -578,4 +671,4 @@ function clock() {
 clock();
 setInterval(clock, 10000);
 document.querySelectorAll('[data-icon]').forEach(drawIcon);
-render();
+startAt(requestedStart());

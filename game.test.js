@@ -5,8 +5,8 @@ const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 const sources = ['content.js', 'chat.js', 'spells.js', 'final-floorplans.js', 'written-plan.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
 const { game, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
-  writtenPlan, planLabels, learnedSpells, messageSpell, spellEffect, jobsitePage } =
-  runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,planLabels,learnedSpells,messageSpell,spellEffect,jobsitePage})', { icon: () => '' });
+  writtenPlan, planLabels, learnedSpells, messageSpell, spellEffect, jobsitePage, progressIndex } =
+  runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,planLabels,learnedSpells,messageSpell,spellEffect,jobsitePage,progressIndex})', { icon: () => '' });
 
 test('筆記は問1〜4が4択、問5が5択。初回から正解可能で問5の順番違いは不合格', () => {
   assert.equal(game.questions.length, 5);
@@ -217,4 +217,49 @@ test('実技3だけ黒い中庭よりパーツが多く、外枠に全パーツ�
   assert.deepEqual(Array.from(levels, level => level.courtyard.size), [0,0,39]);
   assert.equal(levels[2].occupied.size, 42);
   assert.equal(levels[2].allCells.size, 81);
+});
+
+test('進行度は全11段階。筆記は初回送信と口コミの魔法の数で進み、実技の各問もそれぞれ順番どおりの番号に対応する', () => {
+  const {stages} = game.progress;
+  const at = id => stages.findIndex(stage => stage.id === id);
+  assert.equal(stages.length, 11);
+  assert.equal(game.progress.debug, false, '?debug なしでデバッグメニューを常に出す設定は公開時に切っておく');
+  assert.equal(new Set(stages.map(({id}) => id)).size, stages.length);
+  for (const {id, label, note, spells = []} of stages) {
+    assert.ok(label && note, id);
+    for (const spell of spells) assert.ok(spell in game.spells, id + ':' + spell);
+  }
+  assert.deepEqual([...stages.map(({id}) => id)], ['home', 'written', 'consult', 'jobsite1', 'jobsite2',
+    'practical1', 'practical2', 'practical3', 'hired', 'ending', 'epilogue']);
+  assert.equal(progressIndex('home'), 0);
+  for (const phase of ['written', 'failed']) {
+    assert.equal(progressIndex(phase), at('written'));
+    assert.equal(progressIndex(phase, {attempts: 1}), at('consult'));
+    // どちらの魔法を先に覚えても同じ番号に進む。
+    assert.equal(progressIndex(phase, {attempts: 1, learned: new Set(['translate'])}), at('jobsite1'));
+    assert.equal(progressIndex(phase, {attempts: 2, learned: new Set(['unlock', 'expand'])}), at('jobsite1'));
+    assert.equal(progressIndex(phase, {attempts: 1, learned: new Set(['unlock', 'translate'])}), at('jobsite2'));
+  }
+  const practical = floorplans.levels.map((_, practicalStep) => progressIndex('practical', {practicalStep}));
+  assert.deepEqual([...practical], [at('practical1'), at('practical2'), at('practical3')]);
+  floorplans.levels.forEach((_, practicalStep) => assert.equal(progressIndex('retry', {practicalStep}), practical[practicalStep]));
+  assert.equal(progressIndex('hired', {attempts: 1, learned: new Set(['translate'])}), at('hired'));
+  // 途中開始で覚えている魔法は、その段階の番号と食い違わない。
+  for (const id of ['jobsite1', 'jobsite2'])
+    assert.equal(progressIndex('written', {attempts: 1, learned: new Set(stages[at(id)].spells)}), at(id));
+});
+
+test('後日談で同期に相談するとタスケール、実技の最終問題の右下の魔法文字を送るとトビダースの名前が返事に出る', () => {
+  const teaches = (lines, id) => lines.some(([sender, text]) => sender in game.group.members && messageSpell(text) === id);
+  assert.ok(teaches(game.consultReplies.rescue, 'rescue'));
+  // 実技の最終問題の相談では魔法を直接教えず、右下の魔法文字を送るよう促す。
+  assert.ok(!teaches(game.consultReplies.expand, 'expand'));
+  const replies = chatReplies('これ読める？\n' + game.magic.expand[0].replaceAll(' ', '\n'));
+  assert.ok(teaches(replies, 'expand'));
+  assert.ok(replies[0][1].includes(game.magic.expand[1]));
+  // 途中までしか送らなかったときは、全文を送るよう案内する。
+  assert.ok(!teaches(chatReplies(game.magic.expand[0].slice(0, -3)), 'expand'));
+  const normalize = text => text.replace(/\s/g, '');
+  for (const other of [game.magic.written, ...Object.values(game.magic.zoom).map(([magic]) => magic)])
+    assert.ok(!normalize(other).includes(normalize(game.magic.expand[0])) && !normalize(game.magic.expand[0]).includes(normalize(other)));
 });

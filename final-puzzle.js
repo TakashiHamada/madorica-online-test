@@ -2,7 +2,7 @@ const finalPuzzle = (() => {
   const {levels, settings, fits, solved} = floorplans;
   const placed = new Map();
   const pointers = new Map();
-  let root, board, layer, tray, observer, finish;
+  let root, board, layer, tray, observer, finish, stepChanged;
   let step, level, zoom, zoomEnabled, revealed, drag, pinch, pan;
   let offsetX = 0, offsetY = 0;
 
@@ -96,7 +96,7 @@ const finalPuzzle = (() => {
     // 一度見つけた外枠は拡大し直しても使える。
     if (level.courtyard.size) {
       if (zoom <= settings.revealZoom) revealed = true;
-      root.querySelector('.frame-action output').value = Math.round(zoom * 100) + '%';
+      updateFrameStatus();
     }
     drawBoard();
   }
@@ -183,6 +183,14 @@ const finalPuzzle = (() => {
     if (!passed || step === levels.length - 1) finish(passed);
     else paint(step + 1);
   }
+  // 右下の欄。トビダースを覚えるまでは同期に送る魔法文字、覚えた後はズーム率を出す。
+  function updateFrameStatus() {
+    const status = document.querySelector('.frame-status');
+    status.hidden = !root || !level.courtyard.size;
+    if (status.hidden) status.replaceChildren();
+    else if (!learnedSpells.has('expand')) status.innerHTML = magicText(game.magic.expand[0]);
+    else status.textContent = Math.round(zoom * 100) + '%';
+  }
   function updateZoomHint() {
     const hint = document.querySelector('.zoom-hint');
     hint.hidden = !level.courtyard.size || !zoomEnabled;
@@ -192,23 +200,19 @@ const finalPuzzle = (() => {
   function updateAction() {
     if (!root || !level.courtyard.size) return;
     const action = root.querySelector('.frame-action');
-    if (zoomEnabled) {
-      action.innerHTML = `<button class="plain" aria-label="枠を縮小">−</button>
-        <output>100%</output>
-        <button class="plain" aria-label="枠を拡大">＋</button>`;
-      action.firstElementChild.onclick = () => zoomTo(zoom / settings.wheelStep);
-      action.lastElementChild.onclick = () => zoomTo(zoom * settings.wheelStep);
-    } else if (learnedSpells.has('expand')) {
-      action.innerHTML = castButton('expand');
-      action.firstElementChild.onclick = () => {
-        zoomEnabled = true;
-        updateAction();
-        updateZoomHint();
-        measure();
-      };
+    updateFrameStatus();
+    // トビダースは覚えた時点で効く。使うボタンや−／＋は出さず、ホイールとピンチだけで拡大縮小する。
+    const learned = learnedSpells.has('expand');
+    action.hidden = learned;
+    if (learned) {
+      if (zoomEnabled) return;
+      zoomEnabled = true;
+      action.replaceChildren();
+      updateZoomHint();
+      measure();
     } else {
       action.innerHTML = '<button class="plain">同期に相談する</button>';
-      action.firstElementChild.onclick = () => bringForward('chat');
+      action.firstElementChild.onclick = () => consultFriends('expand');
     }
   }
   function paint(index) {
@@ -217,10 +221,13 @@ const finalPuzzle = (() => {
     placed.clear();
     step = index;
     level = levels[step];
-    zoomEnabled = !level.courtyard.size;
+    stepChanged?.(step);
+    // ホイールとピンチでの拡大縮小は、問３でトビダースを覚えてからだけ（覚えると updateAction で有効になる）。問１・２は常に等倍。
+    zoomEnabled = false;
     updateZoomHint();
     zoom = 1;
     offsetX = offsetY = 0;
+    updateFrameStatus();
     revealed = false;
     root.innerHTML = `<section class="puzzle">
       <header class="puzzle-heading">
@@ -276,9 +283,11 @@ const finalPuzzle = (() => {
     observer.observe(tray);
     measure();
   }
-  function mount(page, onFinish) {
+  // startStep は途中開始用（0始まり）。onStep は問が切り替わるたびに番号を受け取る。
+  function mount(page, onFinish, startStep = 0, onStep) {
     root = page;
     finish = onFinish;
+    stepChanged = onStep;
     observer = new ResizeObserver(measure);
     root.onpointerdown = down;
     root.onpointermove = move;
@@ -287,16 +296,18 @@ const finalPuzzle = (() => {
       if (pointers.has(event.pointerId)) resetPointers();
     };
     mobile.addEventListener('change', updateZoomHint);
-    paint(0);
+    paint(startStep);
   }
   function unmount() {
     if (!root) return;
     mobile.removeEventListener('change', updateZoomHint);
     document.querySelector('.zoom-hint').hidden = true;
     resetPointers();
+    root = null;
+    updateFrameStatus();
     observer.disconnect();
     root.onpointerdown = root.onpointermove = root.onpointerup = root.onpointercancel = root.onlostpointercapture = null;
-    root = board = tray = layer = null;
+    root = board = tray = layer = stepChanged = null;
   }
   return {mount, unmount, updateAction};
 })();

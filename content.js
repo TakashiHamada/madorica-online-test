@@ -12,12 +12,35 @@ const game = {
   sendChime: { notes: [740, 1109], interval: .065, duration: .14, volume: .028 },
   spellChime: { notes: [523, 659, 784, 1047, 1568], interval: .09, duration: .72, volume: .045 },
   storeUrl: 'https://store-jp.nintendo.com/item/software/D70010000137715',
+  // 画面下部の進行度バー。第1作（三栖田えれ(β)）のページ番号と同じく、今いる画面の番号を「N / 全体」で出す。
+  // 途中開始のメニューは URL に ?debug を付けると出る（公開サイトでも有効）。
+  // debug を true にすると ?debug なしでも常に出す。公開時は false に戻す。
+  // spells は途中開始したときに覚えている魔法。通常プレイでその場面までに覚えている想定で、
+  // 取り逃したときの「同期に相談する」を試せるよう、その場面で使う魔法は入れていない。
+  progress: {
+    debug: false,
+    stages: [
+      { id: 'home', label: '会社案内', note: 'マドリカ不動産のトップページ。ゲーム開始時の画面。' },
+      { id: 'written', label: 'Web試験（筆記）', note: '筆記の全5問。初めて「回答を送信する」を押すまで。' },
+      { id: 'consult', label: 'Web試験・同期に相談', note: '初回の送信で不合格になり、メッセージで同期との会話が始まる。魔法就職の口コミは魔法文字で読めない。' },
+      { id: 'jobsite1', label: 'Web試験・口コミを読む', note: 'ホンヤークかカギアケールの片方を覚えた。想定順ではホンヤークで口コミが日本語になる（問５の問題文を送ると覚える）。', spells: ['translate'] },
+      { id: 'jobsite2', label: 'Web試験・口コミの続きを読む', note: '両方を覚え、口コミの続きまで読める（問４の問題文を送ると覚える）。ここから筆記に合格するまで。', spells: ['translate', 'unlock'] },
+      { id: 'practical1', label: '実技試験 1 / 3', note: '間取りパズル第1問。', spells: ['translate', 'unlock'] },
+      { id: 'practical2', label: '実技試験 2 / 3', note: '間取りパズル第2問。', spells: ['translate', 'unlock'] },
+      { id: 'practical3', label: '実技試験 3 / 3', note: '間取りパズル最終問。枠の拡大縮小にトビダースが要る。', spells: ['translate', 'unlock'] },
+      { id: 'hired', label: '採用・社長からの電話', note: '採用画面のあと、社長からの電話（字幕）が始まる。', spells: ['translate', 'unlock', 'expand'] },
+      { id: 'ending', label: 'クリア画面', note: '「マドリカ不動産の出口」。一番下までスクロールすると後日談へ進む。', spells: ['translate', 'unlock', 'expand'] },
+      { id: 'epilogue', label: '後日談', note: 'トイレの個室と同窓会の招待状。最後に同期を助けに行く選択肢が出る（タスケールが要る）。', spells: ['translate', 'unlock', 'expand'] }
+    ]
+  },
   callQuestions: ['これからあなたは私たちの下僕になりますか？', '無限に働きますか？'],
   callChoices: ['はい', '喜んで', 'もちろん'],
   sequence: writtenSequence,
   planZoom: { step: 1.5, max: 4 },
   magic: {
     written: '◒⋀⇄ ⊸⏁ ⋈⧗、 ◆⊖ϟ ⨂⌘ ⊕、◎⊖⊗⋎ △⟡ ⌇⏣。⏢⦾ ⌥⨷ ⋕⟘ ◫⊡？',
+    // 実技の最終問題で、トビダースを覚えるまでブラウザの右下に出る魔法文字と、その意味（仮原稿）。
+    expand: ['∵ ◫⊡⋕ ⟘⨷ ⏢⦾⋎ ∴', '枠の外へ飛び出せ'],
     zoom: {
       wheel: ['∴ ⊕⋈◇ ⋄ ∇⊗△ ∵', 'ホイールで拡大縮小'],
       pinch: ['∴ ∩⊙∩ ⋄ ∇⊗△ ∵', 'ピンチで拡大縮小']
@@ -87,7 +110,7 @@ const game = {
     translateLast: '「魔法就職」の口コミが、鍵を開けた続きまで日本語で読めるようになりました。',
     unlock: '「魔法就職」の鍵が開きました。４件すべての続きを読めます。',
     unlockFirst: '「魔法就職」の鍵が開きました。続きも魔法文字です。問５の問題文を同期に送ってみましょう。',
-    expand: '実技試験の最終問題で使うと、間取りの枠を拡大・縮小できます。',
+    expand: '実技試験の最終問題で、間取りの枠を拡大・縮小できるようになります。',
     rescue: 'ゲームクリア後、同期を助けに行くときに使えます。'
   },
   // 問１〜４は問題文を貼り付けたときだけこの台詞を返す。
@@ -98,6 +121,17 @@ const game = {
     [['レン', '４番の選択肢ヤバいだろ'],
      ['ソラ', 'でもマドリカってこういうところだよなー']],
     [['レン', '俺ならまずは物件を見に行くかな。カギアケールを使えばいつでも中に入れるし']]
+  ],
+  // 実技の最終問題と後日談で、魔法を覚えていないまま「同期に相談する」を押したときの返事。
+  // 筆記で問１・問２の問題文を送らずに進んだ人も、ここで魔法の名前を押せば覚えられる。（仮原稿）
+  consultReplies: {
+    expand: [['ソラ', 'ブラウザの右下に魔法文字が出てない？　コピーして送ってみてよ']],
+    rescue: [['レン', 'あいつを助けに行くなら、タスケールだろ。俺たちも一緒に行くぞ']]
+  },
+  // 実技の最終問題の右下の魔法文字を送ったときの会話。最後の台詞の魔法の名前を押すとトビダースを覚える。（仮原稿）
+  expandHelp: [
+    ['ミオ', '「枠の外へ飛び出せ」って書いてあるよ'],
+    ['ユイ', '飛び出すなら、トビダースだね！']
   ],
   // 問５の全文を送ったときの会話。最後の台詞は採点と同じ順序を全角で表示する。
   writtenHelp: [
@@ -187,4 +221,16 @@ function gradeWritten(answers, history) {
     if (!valid) wrong.push(index + 1);
   });
   return wrong;
+}
+
+// 表示中の画面が進行度の何番目かを返す（0始まり）。実技の不合格は落ちた問の番号のまま。
+// 筆記（不合格画面を含む）は、初回の送信の前後と、魔法就職の口コミを読む２つの魔法を覚えた数で進む。
+// 覚える順番は自由なので、どちらの魔法かではなく数で数える。
+// クリア画面と後日談は通話ダイアログの中で進むため、app.js が直接番号を指定する。
+function progressIndex(phase, { practicalStep = 0, attempts = 0, learned = new Set() } = {}) {
+  const jobsiteSpells = ['translate', 'unlock'].filter(id => learned.has(id)).length;
+  const writtenStage = attempts ? ['consult', 'jobsite1', 'jobsite2'][jobsiteSpells] : 'written';
+  const id = { home: 'home', written: writtenStage, failed: writtenStage, hired: 'hired' }[phase]
+    ?? (phase === 'practical' || phase === 'retry' ? 'practical' + (practicalStep + 1) : null);
+  return game.progress.stages.findIndex(stage => stage.id === id);
 }

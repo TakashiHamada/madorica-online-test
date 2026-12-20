@@ -9,9 +9,11 @@
 .puzzle-actions { display:flex; justify-self:end; gap:6px }
 .puzzle-heading button { font-size:13px; padding:6px 10px; white-space:nowrap }
 #browser:not([data-active-tab="jobsite"]) .status:has(.zoom-hint:not([hidden])) .connection { display:none }
-/* 魔法就職のタブを見ている間は、実技の魔法文字を出さない。 */
-#browser[data-active-tab="jobsite"] .zoom-hint { display:none }
-.zoom-hint .magic { display:block; font-size:14px }
+/* 魔法就職のタブを見ている間は、実技の魔法文字とズーム率を出さない。 */
+#browser[data-active-tab="jobsite"] :is(.zoom-hint, .frame-status) { display:none }
+.zoom-hint .magic, .frame-status .magic { display:block; font-size:14px }
+/* 実技の最終問題の右下。トビダースを覚えるまでは魔法文字、覚えた後はズーム率。 */
+.frame-status { margin-left:auto; font:12px var(--mono) }
 .puzzle dialog { padding:20px 24px }
 .puzzle dialog h2 { font-size:18px; margin:0 }
 .puzzle dialog p { margin:10px 0 16px; font-size:14px }
@@ -66,12 +68,14 @@
   .puzzle-rules { font-size:clamp(11px,3.2vw,13px) }
   .puzzle-actions { flex-direction:column; gap:4px }
   .puzzle-heading button { padding:4px 6px; font-size:12px }
-  #browser:not([data-active-tab="jobsite"]) .status:has(.zoom-hint:not([hidden])) {
-    display:flex; position:absolute; left:12px; bottom:calc(12px + env(safe-area-inset-bottom));
-    padding:0; height:44px; border:0;
+  #browser:not([data-active-tab="jobsite"]) .status:has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) {
+    /* 右端はメッセージを開く丸ボタン（右14px・幅54px）を避ける。 */
+    display:flex; position:absolute; left:12px; right:80px; bottom:calc(12px + env(safe-area-inset-bottom));
+    padding:0; height:44px; border:0; background:none;
   }
-  .status .network { display:none }
-  .zoom-hint .magic { font-size:16px; padding:8px 0 }
+  #browser:not([data-active-tab="jobsite"]) .status:has(.frame-status:not([hidden])) .connection { display:none }
+  .zoom-hint .magic, .frame-status .magic { font-size:16px; padding:8px 0 }
+  .frame-status { font-size:14px }
   .puzzle-layout {
     grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) clamp(102px,18dvh,142px);
     padding:6px; gap:6px;
@@ -95,6 +99,6 @@
   .plan-slot { width:100%; height:calc(var(--rows) * var(--unit) + 31px) }
   .plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-y }
 }
+.frame-action[hidden] { display:none }
 .frame-action { display:flex; align-items:center; justify-content:center; gap:12px; padding:4px; background:#ede8f2 }
-.frame-action output { width:5ch; text-align:center; font:14px var(--mono) }
 .frame-action button { padding:6px 14px; font-size:14px }
