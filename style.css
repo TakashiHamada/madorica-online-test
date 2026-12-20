@@ -171,18 +171,20 @@ body{
 .choices button:active{translate:2px 2px;box-shadow:none}
 
 /* 魔法就職：マドリカ不動産とは別のサイトに見せる。 */
-.jobsite{min-height:100%;background:#f6f3fb}
+.jobsite{min-height:100%;background:#f6f3fb;font-family:var(--symbol-font);overflow-wrap:anywhere}
+.site-action:not(:empty){position:sticky;top:0;display:flex;justify-content:center;padding:6px;background:#eeeae4;border-bottom:1px solid var(--line)}
 .js-mast{display:flex;align-items:center;justify-content:space-between;gap:12px;height:63px;padding:0 5%;background:#5b4a7d;color:#fff9ef}
 .js-brand{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:900;letter-spacing:.04em}
 .js-brand i{width:30px;height:30px}
 .js-mast small{font-size:11px;opacity:.85}
 .js-body{display:grid;gap:22px;padding:22px 5% 30px}
-.js-company{padding:16px 18px;background:#fffdf8;border:1.5px solid var(--ink);box-shadow:3px 3px 0 #cfc5dc}
-.js-company h1{margin:6px 0 8px;font-size:24px}
-.js-company h2{margin:14px 0 6px;font-size:13px;color:#5b4a7d}
-.js-company p{margin:0;font-size:13px;line-height:1.8}
-.js-flow{font-weight:bold}
-.js-voices h2{margin:0 0 10px;font-size:17px}
+.js-company h1{margin:0 0 16px;font-size:24px}
+.js-company nav{display:flex;border-bottom:2px solid #5b4a7d}
+.js-company button{flex:1;border:0;padding:10px 2px;background:#e8e3ee;color:#726b7b;font-size:13px}
+.js-company button[aria-current]{font-weight:bold;background:#5b4a7d;color:white;cursor:default}
+.voice h2{margin:6px 0;font-size:16px}
+.locked{margin-top:10px;color:#655874;font-size:13px}
+.locked::after{content:"";display:block;margin:6px 0;height:2.6em;background:repeating-linear-gradient(110deg,#ded7e5 0 3px,#eae6ee 3px 6px)}
 .voice{margin:0 0 10px;padding:12px 14px;background:#fffdf8;border:1px solid #b9aec6}
 .voice b{font-size:12px;color:#5b4a7d}
 .voice p{margin:4px 0 0;font-size:13.5px;line-height:1.8}
@@ -300,17 +302,23 @@ body{
 
 .question .prompt{cursor:text;-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}
 .question .magic,.spell{font-family:var(--symbol-font)}
-.spell{border:none;background:transparent;width:100%;text-align:left;font-size:17px}
-.option input,.spell::before{
-  appearance:none;content:"";flex:none;width:16px;height:16px;border:2px solid #000;
-  border-radius:50%;background:white;align-self:flex-start;margin:3px 0 0
+.spell{font-size:17px}
+.option input{
+  appearance:none;flex:none;width:16px;height:16px;border:2px solid #000;
+  border-radius:50%;background:white;align-self:flex-start;margin:3px 0 0;cursor:pointer
 }
-.spell::before{box-sizing:border-box;margin-top:6px}
-.option input:checked,.spell[aria-pressed=true]::before,.spell.flash::before{background:black}
-.spell[aria-pressed=true]{background:#f8e1e5}
+.spell input{margin-top:6px}
+.option input:checked{background:black}
 .plan-controls{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px}
 .plan-controls button{background:white;border:1px solid var(--line);border-radius:5px;width:40px;height:36px;font-size:20px}
 .plan-controls button:disabled{opacity:.4}
 .plan-controls output{font:14px var(--mono);width:5ch;text-align:center}
 .written-plan{overflow:auto;aspect-ratio:1040/890;width:100%;margin-bottom:12px;user-select:none}
-.written-plan img{display:block;width:100%;height:auto}
+.written-plan svg{display:block;width:100%;height:auto;font:17px var(--symbol-font)}
+
+#past-question{border:1px solid var(--line);background:#fffdf8;color:var(--ink);font-size:13px;border-radius:4px}
+.compose:has(#past-question:not([hidden])){gap:6px;padding:10px 8px}
+.cast,.consult{padding:7px 16px;border:1px solid var(--ink);border-radius:18px;background:#624687;color:white;font-size:14px;font-weight:bold}
+.cast:hover,.consult:hover{background:#49336b}
+.rescue-action button{font:700 16px/1.6 sans-serif;padding:12px 24px;color:var(--ink);background:var(--paper);border-radius:30px}
+.rescue-action button:hover{background:#daebce}

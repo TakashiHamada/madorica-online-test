@@ -3,7 +3,7 @@ const finalPuzzle = (() => {
   const placed = new Map();
   const pointers = new Map();
   let root, board, layer, tray, observer, finish;
-  let step, level, zoom, revealed, drag, pinch, pan;
+  let step, level, zoom, zoomEnabled, revealed, drag, pinch, pan;
   let offsetX = 0, offsetY = 0;
 
   const furniture={
@@ -91,9 +91,13 @@ const finalPuzzle = (() => {
     drawBoard();
   }
   function zoomTo(value) {
+    if (!zoomEnabled) return;
     zoom = Math.max(settings.minZoom, Math.min(settings.maxZoom, value));
     // 一度見つけた外枠は拡大し直しても使える。
-    if (level.courtyard.size && zoom <= settings.revealZoom) revealed = true;
+    if (level.courtyard.size) {
+      if (zoom <= settings.revealZoom) revealed = true;
+      root.querySelector('.frame-action output').value = Math.round(zoom * 100) + '%';
+    }
     drawBoard();
   }
   function wheel(event) {
@@ -181,17 +185,40 @@ const finalPuzzle = (() => {
   }
   function updateZoomHint() {
     const hint = document.querySelector('.zoom-hint');
-    hint.hidden = step !== 2;
+    hint.hidden = !level.courtyard.size || !zoomEnabled;
     const method = mobile.matches ? 'pinch' : 'wheel';
     hint.innerHTML = hint.hidden ? '' : magicText(game.magic.zoom[method][0]);
+  }
+  function updateAction() {
+    if (!root || !level.courtyard.size) return;
+    const action = root.querySelector('.frame-action');
+    if (zoomEnabled) {
+      action.innerHTML = `<button class="plain" aria-label="枠を縮小">−</button>
+        <output>100%</output>
+        <button class="plain" aria-label="枠を拡大">＋</button>`;
+      action.firstElementChild.onclick = () => zoomTo(zoom / settings.wheelStep);
+      action.lastElementChild.onclick = () => zoomTo(zoom * settings.wheelStep);
+    } else if (learnedSpells.has('expand')) {
+      action.innerHTML = castButton('expand');
+      action.firstElementChild.onclick = () => {
+        zoomEnabled = true;
+        updateAction();
+        updateZoomHint();
+        measure();
+      };
+    } else {
+      action.innerHTML = '<button class="plain">同期に相談する</button>';
+      action.firstElementChild.onclick = () => bringForward('chat');
+    }
   }
   function paint(index) {
     resetPointers();
     observer.disconnect();
     placed.clear();
     step = index;
-    updateZoomHint();
     level = levels[step];
+    zoomEnabled = !level.courtyard.size;
+    updateZoomHint();
     zoom = 1;
     offsetX = offsetY = 0;
     revealed = false;
@@ -203,6 +230,7 @@ const finalPuzzle = (() => {
           <button class="plain puzzle-reset">全部戻す</button><button class="primary puzzle-submit">解答する</button>
         </div>
       </header>
+      ${level.courtyard.size ? '<div class="frame-action"></div>' : ''}
       <div class="puzzle-layout">
         <div class="plan-tray" aria-label="間取り図パーツ"></div>
         <div class="plan-space">
@@ -228,10 +256,9 @@ const finalPuzzle = (() => {
     const framed = level.courtyard.size > 0;
     board.classList.toggle('framed', framed);
     const ground = framed ? level.courtyard : level.occupied;
-    const cells = Array.from(ground, cell => cell.split(',').map(Number));
     layer.style.setProperty('--cols', level.width);
     layer.style.setProperty('--rows', level.height);
-    layer.innerHTML = `<svg class="plan-ground" viewBox="0 0 ${level.width} ${level.height}" aria-hidden="true"><path d="${tilePath(cells)}"/></svg>`;
+    layer.innerHTML = `<svg class="plan-ground" viewBox="0 0 ${level.width} ${level.height}" aria-hidden="true"><path d="${floorplans.areaPath(ground)}"/></svg>`;
     for (const id of settings.order) {
       const plan = level.plans[id];
       if (!plan) continue;
@@ -243,6 +270,7 @@ const finalPuzzle = (() => {
       slot.prepend(piece(id));
       tray.append(slot);
     }
+    updateAction();
     board.addEventListener('wheel', wheel, {passive:false});
     observer.observe(board);
     observer.observe(tray);
@@ -270,5 +298,5 @@ const finalPuzzle = (() => {
     root.onpointerdown = root.onpointermove = root.onpointerup = root.onpointercancel = root.onlostpointercapture = null;
     root = board = tray = layer = null;
   }
-  return {mount, unmount};
+  return {mount, unmount, updateAction};
 })();

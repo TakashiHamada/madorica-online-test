@@ -120,13 +120,35 @@ const greetings = new Map(keywords(smallTalk));
 const hintWords = keywords(questionHints);
 const phrases = keywords(topics);
 
+// コピーしてから翻訳・解錠した場合も、元の魔法文字と日本語の両方を照合する。
+function jobsiteReplies(text) {
+  const {voices, locked, help} = game.jobsite;
+  const includes = part => text.includes(normalizeChat(part));
+  const matches = voices.filter(({title, lead, rest}) =>
+    includes(lead) || includes(title) || includes(rest) ||
+    includes(jobsiteSymbols(lead)) || includes(jobsiteSymbols(title)) || includes(jobsiteSymbols(rest)));
+  if (!matches.length && !includes(locked) && !includes(jobsiteSymbols(locked))) return;
+
+  const id = nextJobsiteSpell();
+  if (!id) {
+    if (!matches.length) return [['ミオ', 'もう鍵は開いてるよ。魔法就職で続きを読んでみて。']];
+    const questions = matches.map(({question}) => '問' + '０１２３４５'[question]).join('・');
+    return [['ミオ', '魔法就職の記事だね。筆記の' + questions + 'の参考になりそうだよ。']];
+  }
+  return [['ミオ', help[id]]];
+}
+
 function chatReplies(message) {
   const text = normalizeChat(message);
   if (text.includes(normalizeChat(game.magic.written))) {
     return game.writtenHelp;
   }
+  const question = game.questions.findIndex(([prompt]) => prompt && text.includes(normalizeChat(prompt)));
+  if (question !== -1) return game.promptReplies[question];
   const zoomHint = Object.values(game.magic.zoom).find(([magic]) => text.includes(normalizeChat(magic)));
   if (zoomHint) return [['ミオ', '「' + zoomHint[1] + '」って書いてあるよ。'], ['レン', 'なるほど、そういうことか！']];
+  const reviews = jobsiteReplies(text);
+  if (reviews) return reviews;
   if (/[∴∵⊕⊗⋈∇◒⋀⇄⊸⏁⧗◆⊖ϟ⨂⋎⟡⏣⏢⦾⨷⋕⟘◫⊡]/u.test(text)) return [['ミオ', '途中で切れてるみたい。魔法文字を最初から最後まで送ってみて。']];
   const number = text.match(/(?:第|問|問題)([1-5一二三四五])|([1-5一二三四五])問/);
   if (number) {

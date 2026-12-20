@@ -3,23 +3,23 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
-const sources = ['content.js', 'chat.js', 'final-floorplans.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
-const { game, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans } =
-  runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans})');
+const sources = ['content.js', 'chat.js', 'spells.js', 'final-floorplans.js', 'written-plan.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
+const { game, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
+  writtenPlan, planLabels, learnedSpells, messageSpell, spellEffect, jobsitePage } =
+  runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,planLabels,learnedSpells,messageSpell,spellEffect,jobsitePage})', { icon: () => '' });
 
-test('筆記は問1〜4が4択、問5が5択。初回と問5の順番違いは不合格', () => {
+test('筆記は問1〜4が4択、問5が5択。初回から正解可能で問5の順番違いは不合格', () => {
   assert.equal(game.questions.length, 5);
   assert.deepEqual(Array.from(game.questions, ([, options]) => options.length), [4,4,4,4,5]);
   const answers = [4, 3, 4, 1, 3];
   const order = [5, 2, 4, 1, 4, 2, 3];
-  assert.deepEqual([...gradeWritten(answers, order, true)], [5]);
-  assert.deepEqual([...gradeWritten(answers, order, false)], []);
-  assert.deepEqual([...gradeWritten(answers, [2,...order], false)], []);
+  assert.deepEqual([...gradeWritten(answers, order)], []);
+  assert.deepEqual([...gradeWritten(answers, [2,...order])], []);
   for (const wrong of [[3], [5,2,4,1,2,4,3], order.slice(0,-1), [5,2,4,1,4,2,2,3], [...order,2,3]]) {
-    assert.deepEqual([...gradeWritten(answers, wrong, false)], [5]);
+    assert.deepEqual([...gradeWritten(answers, wrong)], [5]);
   }
   for (let i = 0; i < answers.length; i++) {
-    assert.deepEqual([...gradeWritten(answers.with(i, 2), order, false)], [i+1]);
+    assert.deepEqual([...gradeWritten(answers.with(i, 2), order)], [i+1]);
   }
 });
 
@@ -50,13 +50,80 @@ test('初回送信の台本は選択肢が3つと2つで、どれにも返事が
   assert.equal(typeof game.opening.at(-1)[1], 'string');
 });
 
-test('問1〜4の問題文を貼り付けると、選択肢ごと貼ってもその問題のヒントが返る', () => {
-  game.questions.slice(0, 4).forEach(([prompt, options], i) => {
-    const hint = questionHints[i][2];
-    assert.equal(chatReplies(prompt)[0][1], hint, '問' + (i+1));
-    assert.equal(chatReplies([prompt, ...options].join('\n'))[0][1], hint, '問' + (i+1) + '（選択肢込み）');
-    assert.equal(chatReplies('問 ' + (i+1) + '\n' + prompt)[0][1], hint, '問' + (i+1) + '（見出し込み）');
+test('問４の経路は問５の選択肢、中庭は実技最終問の枠と一致する', () => {
+  const html = writtenPlan();
+  const rooms = Object.fromEntries(planLabels);
+  const route = ['トイレ','廊下','主寝室','WIC','主寝室','廊下','駐車場'];
+  assert.deepEqual(route.map(room => rooms[room]), [...game.sequence]);
+  assert.deepEqual([...html.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(match => match[1]),
+    ['◒⋀⇄','⌖∼◿ϟ','⌖∼◿ϟ','◇∴⚯◯','◆⊖ϟ','◎⊖＝']);
+  assert.ok(html.includes(floorplans.areaPath(floorplans.levels.at(-1).courtyard)));
+});
+
+test('問題文全文の返信は番号やキーワードへの返信と区別し、問３以外で魔法が登場する', () => {
+  const spells = ['expand','rescue',undefined,'unlock','translate'];
+  game.questions.forEach(([prompt, options], i) => {
+    const full = prompt ?? game.magic.written;
+    const replies = chatReplies(full);
+    assert.equal(replies, i === 4 ? game.writtenHelp : game.promptReplies[i]);
+    assert.equal(chatReplies([full, ...options].join('\n')), replies);
+    assert.equal(chatReplies('問 ' + (i+1) + '．\n' + full), replies);
+    const names = replies.filter(line => !line.choices).map(([,text]) => messageSpell(text)).filter(Boolean);
+    assert.deepEqual([...names], spells[i] ? [spells[i]] : []);
+    assert.equal(messageSpell(chatReplies('問' + (i+1))[0][1]), undefined);
   });
+  assert.equal(chatReplies(game.questions[1][0])[1][1], 'どうせ会社からは出られないってどういうこと？');
+  assert.equal(chatReplies(game.questions[2][0])[0][1], '４番の選択肢ヤバいだろ');
+});
+
+test('魔法就職の記事を本文だけ、または見出しや鍵の表示ごと貼っても、進行に合う案内が返る', () => {
+  const {jobsitePage, chatReplies, learnedSpells} = runInNewContext(
+    sources.join('\n') + '\n({jobsitePage,chatReplies,learnedSpells})', { icon: () => '' });
+  const articles = () => Array.from(jobsitePage().matchAll(/<article class="voice">([\s\S]*?)<\/article>/g),
+    ([, html]) => [html.match(/<p>(.*?)<\/p>/)[1], html.replace(/<[^>]+>/g, '\n')]);
+  const original = articles();
+  assert.equal(original.length, 4);
+  const reply = text => chatReplies(text)[0][1];
+  for (const text of original.flat()) {
+    assert.match(reply(text), /問５/);
+    assert.equal(messageSpell(reply(text)), undefined);
+  }
+  learnedSpells.add('translate');
+  assert.match(jobsitePage(), /ここから先の口コミは閲覧できません/);
+  assert.doesNotMatch(jobsitePage(), /data-cast/);
+  const translated = articles();
+  for (const text of [...original.flat(), ...translated.flat()]) {
+    assert.match(reply(text), /問４/);
+    assert.equal(messageSpell(reply(text)), undefined);
+  }
+  learnedSpells.add('unlock');
+  assert.doesNotMatch(jobsitePage(), /🔒|data-cast/);
+  for (const {lead,rest} of game.jobsite.voices) assert.ok(jobsitePage().includes(lead + rest));
+  articles().forEach((copies, i) => {
+    for (const text of copies) assert.ok(reply(text).includes('問' + '４１３２'[i]));
+  });
+  assert.match(reply(game.magic.written.slice(0, -3)), /途中で切れてる/);
+});
+
+test('４つの魔法に効果説明がある。解錠を先に覚えても、翻訳の習得で全文が日本語になる', () => {
+  const {voices, locked} = game.jobsite;
+  for (const id of Object.keys(game.spells)) assert.ok(spellEffect(id));
+  const initial = jobsitePage();
+  assert.doesNotMatch(initial, /魔法就職|口コミ|マドリカ|体験談/);
+  assert.equal(initial.split('🔒').length - 1, 4);
+  learnedSpells.add('unlock');
+  assert.match(spellEffect('unlock'), /魔法文字/);
+  const unlocked = jobsitePage();
+  assert.doesNotMatch(unlocked, /🔒|魔法就職|口コミ|マドリカ|体験談/);
+  assert.ok(unlocked.match(/<p>.*?<\/p>/g).every((article,i) =>
+    article.length > initial.match(/<p>.*?<\/p>/g)[i].length));
+  learnedSpells.add('translate');
+  assert.match(spellEffect('translate'), /続きまで日本語/);
+  const translated = jobsitePage();
+  assert.match(translated, /aria-current="page">口コミ/);
+  assert.equal(translated.match(/disabled/g).length, 3);
+  assert.ok(!translated.includes(locked));
+  for (const {lead, rest} of voices) assert.ok(translated.includes(lead + rest));
 });
 
 test('友達4人と100パターンの会話。各パターンの先頭の語に対応する', () => {
@@ -77,7 +144,8 @@ test('友達4人と100パターンの会話。各パターンの先頭の語に�
 
 test('筆記と実技の魔法文章を区別して全文翻訳する', () => {
   const reply = chatReplies(game.magic.written.replaceAll(' ', '\n'));
-  assert.equal(reply[2][1], '“トイレに行ったら、クローゼットで着替えて、車で出社。どの順番？”');
+  assert.equal(reply[1][1], '試験じゃ、ホンヤークも禁止だったし');
+  assert.equal(reply[3][1], '“トイレに行ったら、クローゼットで着替えて、車で出社。どの順番？”');
   for (const [device, text] of [['wheel', 'ホイールで拡大縮小'], ['pinch', 'ピンチで拡大縮小']]) {
     const [spell] = game.magic.zoom[device];
     const replies = chatReplies('これ読める？ ' + spell);
@@ -101,7 +169,7 @@ test('問５の会話は３回の返信を待ち、最後にだけ正答の順�
     }
   });
   assert.deepEqual(prompts, [
-    [7, 'しかも、答えを選択できない……'],
+    [7, 'でも、どれか１つしか選べないよ？'],
     [10, 'どういうこと？'],
     [12, 'もう答えを教えて！']
   ]);

@@ -99,5 +99,9 @@ const floorplans = (() => {
     }
     return connected(level,placed);
   }
-  return {levels:designs.map(build),fits,connected,solved,settings};
+  // 筆記の中庭と実技の枠を同じマスから描く。
+  function areaPath(area) {
+    return Array.from(area, cell => 'M' + cell + 'h1v1h-1z').join('');
+  }
+  return {levels:designs.map(build),fits,connected,solved,settings,areaPath};
 })();

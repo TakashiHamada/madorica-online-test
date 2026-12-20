@@ -95,3 +95,6 @@
   .plan-slot { width:100%; height:calc(var(--rows) * var(--unit) + 31px) }
   .plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-y }
 }
+.frame-action { display:flex; align-items:center; justify-content:center; gap:12px; padding:4px; background:#ede8f2 }
+.frame-action output { width:5ch; text-align:center; font:14px var(--mono) }
+.frame-action button { padding:6px 14px; font-size:14px }

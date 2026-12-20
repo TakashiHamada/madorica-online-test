@@ -6,9 +6,11 @@
   <title>マドリカ不動産 | Web採用試験</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="final-puzzle.css">
+  <link rel="stylesheet" href="spell-effect.css">
   <script defer src="art.js"></script>
   <script defer src="content.js"></script>
   <script defer src="chat.js"></script>
+  <script defer src="spells.js"></script>
   <script defer src="final-floorplans.js"></script>
   <script defer src="final-puzzle.js"></script>
   <script defer src="written-plan.js"></script>
@@ -49,12 +51,30 @@
     <div class="messages" role="log" aria-label="グループチャット"></div>
     <div class="choices" role="group" aria-label="返信を選ぶ" hidden></div>
     <form class="compose" id="chatform">
+      <select id="past-question" aria-label="筆記の問題文を入力" hidden>
+        <option value="">問題文</option>
+      </select>
       <input id="chatinput" aria-label="メッセージ" placeholder="メッセージを入力…" autocomplete="off" required disabled>
       <button class="primary" disabled>送信</button>
     </form>
   </aside>
   <button id="open-chat" aria-controls="chat" aria-label="メッセージを開く" hidden><i data-icon="chat"></i><span class="unread"></span></button>
   <button id="close-chat" hidden>×　閉じる</button>
+  <dialog id="spell-effect" aria-labelledby="spell-title" aria-describedby="spell-description">
+    <div class="spell-stage" aria-hidden="true">
+      <div class="spell-seal"><i></i></div>
+      <div class="spell-stars"></div>
+    </div>
+    <div class="spell-details">
+      <strong>魔法を覚えました</strong>
+      <h2 id="spell-title"></h2>
+      <p id="spell-description"></p>
+      <div class="spell-actions">
+        <button class="primary" id="visit-jobsite">魔法就職を見る</button>
+        <button class="plain" id="dismiss-spell" autofocus>会話に戻る</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="call" aria-label="マドリカ社長からの電話"></dialog>
 </body>
 </html>

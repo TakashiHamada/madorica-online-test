@@ -31,37 +31,15 @@ function homepage() {
   </div>`;
 }
 
-// 友達が送るリンクの先。マドリカ不動産とは別のサイトとして描く。
-function jobsitePage() {
-  const site = game.jobsite;
-  return `<div class="jobsite">
-    <header class="js-mast"><div class="js-brand">${icon('hat')}${site.name}</div><small>${site.tagline}</small></header>
-    <div class="js-body">
-      <section class="js-company">
-        <small class="micro">COMPANY</small>
-        <h1>${site.company}</h1>
-        <p>${site.summary}</p>
-        <h2>選考の流れ</h2>
-        <p class="js-flow">${site.flow.join('　→　')}</p>
-      </section>
-      <section class="js-voices">
-        <h2>先輩たちの体験談</h2>
-        ${site.voices.map(([author, text]) => `<article class="voice"><b>${author}</b><p>${text}</p></article>`).join('')}
-      </section>
-    </div>
-  </div>`;
-}
-
 function magicText(text) {
   return `<span class="magic">${text}</span>`;
 }
 
 function writtenExam() {
   const questions = game.questions.map(([prompt, options], index) => {
-    const choices = options.map((text, i) => prompt === null
-      ? `<button type="button" class="option spell" data-spell="${i+1}" aria-pressed="${state.answers[index] === i+1}"><b>${i+1}</b> ${text}</button>`
-      : `<label class="option">
-      <input type="radio" required name="q${index}" data-question="${index}" value="${i+1}" ${state.answers[index] === i+1 ? 'checked' : ''}>
+    const isMagic = prompt === null;
+    const choices = options.map((text, i) => `<label class="option${isMagic ? ' spell' : ''}">
+      <input type="radio" ${isMagic ? 'data-spell' : 'required'} name="q${index}" data-question="${index}" value="${i+1}" ${state.answers[index] === i+1 ? 'checked' : ''}>
       <b>${i+1}</b> ${text}</label>`).join('');
     return `<fieldset class="question"><legend>問 ${index+1}</legend>
       <p class="prompt${prompt ? '' : ' magic'}">${prompt ?? game.magic.written}</p>
@@ -105,6 +83,7 @@ function render() {
         '<button class="primary" data-action="retry">もう一度受験する　→</button>');
       break;
     case 'practical':
+      $('#past-question').hidden = false;
       finalPuzzle.mount(page, passed => {
         state.phase = passed ? 'hired' : 'retry';
         render();
@@ -143,7 +122,6 @@ page.addEventListener('change', event => {
   state.answers[index] = Number(event.target.value);
   progress();
 });
-let spellTimer;
 page.addEventListener('click', event => {
   const prompt = event.target.closest('.prompt');
   if (prompt) {
@@ -152,23 +130,10 @@ page.addEventListener('click', event => {
   }
   const zoom = event.target.closest('[data-zoom]');
   if (zoom) return zoomWrittenPlan(zoom);
-  const spell = event.target.closest('[data-spell]');
-  if (spell) {
-    const value = Number(spell.dataset.spell);
-    state.history.push(value);
+  // 同じ番号を続けて押しても change は発生しないため、問５の順番はクリックごとに記録する。
+  if (event.target.matches('input[data-spell]')) {
+    state.history.push(Number(event.target.value));
     state.history = state.history.slice(-game.sequence.length);
-    const solved = magicSolved(state.history);
-    state.answers[game.questions.length - 1] = solved ? value : null;
-    for (const option of page.querySelectorAll('.spell')) {
-      option.setAttribute('aria-pressed', String(solved && option === spell));
-      option.classList.remove('flash');
-    }
-    clearTimeout(spellTimer);
-    if (!solved) {
-      spell.classList.add('flash');
-      spellTimer = setTimeout(() => spell.classList.remove('flash'), game.flashMs);
-    }
-    progress();
     return;
   }
   const button = event.target.closest('[data-action]');
@@ -190,7 +155,7 @@ page.addEventListener('click', event => {
 page.addEventListener('submit', event => {
   if (event.target.id !== 'examform') return;
   event.preventDefault();
-  state.wrong = gradeWritten(state.answers, state.history, state.attempts === 0);
+  state.wrong = gradeWritten(state.answers, state.history);
   state.attempts++;
   state.phase = state.wrong.length ? 'failed' : 'practical';
   render();
@@ -200,7 +165,16 @@ page.addEventListener('submit', event => {
 // タブごとにスクロール領域を分け、切り替えでは隠すだけにする。
 // render() で描き直すと、実技の途中の配置や筆記のスクロール位置が失われるため。
 const tabViews = { madorica: viewport, jobsite: $('#jobsite-view') };
-const tabPages = { jobsite: jobsitePage };
+function renderJobsite() {
+  const view = tabViews.jobsite;
+  const scroll = view.scrollTop;
+  view.innerHTML = jobsitePage();
+  view.querySelectorAll('[data-icon]').forEach(drawIcon);
+  view.scrollTop = scroll;
+}
+tabViews.jobsite.addEventListener('click', event => {
+  if (event.target.closest('.consult')) bringForward('chat');
+});
 const tabScroll = {};
 function showTab(id) {
   if (id === state.tab) return;
@@ -218,8 +192,7 @@ function showTab(id) {
 function openTab(id) {
   const view = tabViews[id];
   if (!view.firstElementChild) {
-    view.innerHTML = tabPages[id]();
-    view.querySelectorAll('[data-icon]').forEach(drawIcon);
+    renderJobsite();
     $('.tabs').hidden = false;
   }
   showTab(id);
@@ -270,6 +243,58 @@ function scrollMessages() {
   const log = $('.messages');
   log.scrollTop = log.scrollHeight;
 }
+const spellDialog = $('#spell-effect');
+$('#dismiss-spell').onclick = () => spellDialog.close();
+$('#visit-jobsite').onclick = () => {
+  spellDialog.close();
+  openTab('jobsite');
+};
+
+function showSpellEffect(id) {
+  const onJobsite = id === 'translate' || id === 'unlock';
+  if (onJobsite && tabViews.jobsite.firstElementChild) renderJobsite();
+  if (id === 'expand') finalPuzzle.updateAction();
+  if (id === 'rescue' && $('.rescue-action')) showRescueAction();
+
+  const emblem = spellDialog.querySelector('.spell-seal i');
+  emblem.dataset.icon = id;
+  drawIcon(emblem);
+  $('#spell-title').textContent = game.spells[id];
+  $('#spell-description').textContent = spellEffect(id);
+  $('#visit-jobsite').hidden = !onJobsite;
+  spellDialog.showModal();
+  playChime(game.spellChime);
+}
+
+// 同期の発言に含まれる魔法だけをボタンにする。自分で名前を入力しても習得できない。
+function learnSpell(id, entry) {
+  if (learnedSpells.has(id)) return;
+  learnedSpells.add(id);
+  for (const button of document.querySelectorAll('[data-learn="' + id + '"]')) button.disabled = true;
+  const notice = document.createElement('div');
+  notice.className = 'learned';
+  notice.textContent = game.spells[id] + 'が使えるようになりました';
+  entry.append(notice);
+  notice.scrollIntoView({block:'nearest'});
+  showSpellEffect(id);
+}
+function friendText(body, text, entry) {
+  const id = messageSpell(text);
+  if (!id) {
+    body.textContent = text;
+    return;
+  }
+  const name = game.spells[id];
+  const [before, after] = text.split(name);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.learn = id;
+  button.setAttribute('aria-label', name + 'を覚える');
+  button.textContent = name;
+  button.disabled = learnedSpells.has(id);
+  button.onclick = () => learnSpell(id, entry);
+  body.append(before, button, after);
+}
 // 話し手は呼び名で受け取り、魔法文字の名前で表示する。
 function appendMessage([sender, text]) {
   const entry = document.createElement('div');
@@ -278,21 +303,51 @@ function appendMessage([sender, text]) {
   const name = document.createElement('b');
   name.textContent = mine ? sender : (game.group.members[sender] ?? sender);
   const body = document.createElement('p');
-  if (typeof text === 'string') body.textContent = text;
+  if (mine) body.textContent = text;
+  else if (typeof text === 'string') friendText(body, text, entry);
   else body.append(chatLink(text.opens));
   entry.append(name, body);
   $('.messages').append(entry);
+  if (mine) playChime(game.sendChime);
+  else playMessagePop();
   if (state.front !== 'chat') {
     state.unread++;
     showUnread();
   }
   scrollMessages();
 }
-function playChime() {
+// 初回の回答送信時に音声を有効にし、以後は同じ再生環境を使う。
+let audio;
+let quietUntil = 0;
+function enableAudio() {
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
   if (!AudioEngine) return;
-  const audio = new AudioEngine();
-  const {notes, interval, volume, duration} = game.chime;
+  audio ??= new AudioEngine();
+  if (audio.state === 'suspended') audio.resume();
+}
+
+function playMessagePop() {
+  const {volume, fromHz, toHz, attack, rise, duration} = game.messagePop;
+  if (!audio || !volume || audio.currentTime < quietUntil) return;
+  const start = audio.currentTime;
+  const tone = audio.createOscillator();
+  const gain = audio.createGain();
+  tone.frequency.setValueAtTime(fromHz, start);
+  tone.frequency.exponentialRampToValueAtTime(toHz, start + rise);
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(volume, start + attack);
+  gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+  tone.connect(gain).connect(audio.destination);
+  tone.start(start);
+  tone.stop(start + duration);
+  quietUntil = start + duration;
+}
+
+function playChime(sound) {
+  enableAudio();
+  if (!audio) return;
+  const {notes, interval, volume, duration} = sound;
+  quietUntil = Math.max(quietUntil, audio.currentTime + (notes.length - 1) * interval + duration);
   notes.forEach((frequency, i) => {
     const tone = audio.createOscillator();
     const gain = audio.createGain();
@@ -301,7 +356,6 @@ function playChime() {
     gain.gain.setValueAtTime(volume, start);
     gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
     tone.connect(gain).connect(audio.destination);
-    if (i === notes.length - 1) tone.onended = () => audio.close();
     tone.start(start);
     tone.stop(start + duration);
   });
@@ -338,6 +392,13 @@ function offerChoices(choices, onChoose) {
   setCompose('choices');
   scrollMessages();
 }
+// 習得演出を読んでいる間に、背後で次の台詞や選択肢が流れないようにする。
+function afterMessageDelay(callback, delay) {
+  setTimeout(() => {
+    if (spellDialog.open) spellDialog.addEventListener('close', callback, {once:true});
+    else callback();
+  }, delay);
+}
 // 台本を1行ずつ流す。選択肢では答えを待ち、選んだ答えへの返事を挟んで続きを流す。
 function playScript(lines, delay) {
   const [line, ...rest] = lines;
@@ -346,10 +407,10 @@ function playScript(lines, delay) {
     return;
   }
   if (line.choices) {
-    setTimeout(() => offerChoices(line.choices, replies => playScript([...replies, ...rest], game.timing.reply)), game.timing.reply);
+    afterMessageDelay(() => offerChoices(line.choices, replies => playScript([...replies, ...rest], game.timing.reply)), game.timing.reply);
     return;
   }
-  setTimeout(() => {
+  afterMessageDelay(() => {
     appendMessage(line);
     playScript(rest, game.timing.conversation);
   }, delay);
@@ -358,11 +419,22 @@ function unlockChat() {
   $('[data-front="chat"]').hidden = $('#open-chat').hidden = false;
   bringForward(mobile.matches ? 'browser' : 'chat');
   setCompose('waiting');
+  enableAudio();
   playScript(game.opening, 0);
-  playChime();
 }
 $('#group-title').textContent = game.group.title;
 $('#group-members').textContent = [...Object.values(game.group.members), 'あなた'].join('・');
+// 実技に進んでからでも、取り逃した魔法の会話をもう一度聞ける。
+const pastQuestion = $('#past-question');
+game.questions.forEach(([prompt], i) => {
+  pastQuestion.add(new Option('問' + (i + 1), prompt ?? game.magic.written));
+});
+pastQuestion.onchange = () => {
+  if (!pastQuestion.value) return;
+  $('#chatinput').value = pastQuestion.value;
+  pastQuestion.selectedIndex = 0;
+  $('#chatinput').focus();
+};
 $('#chatform').onsubmit = event => {
   event.preventDefault();
   const input = $('#chatinput');
@@ -377,7 +449,7 @@ $('#chatform').onsubmit = event => {
     return;
   }
   input.focus();
-  replies.forEach((line, i) => setTimeout(() => appendMessage(line), (i+1) * game.timing.reply));
+  replies.forEach((line, i) => afterMessageDelay(() => appendMessage(line), (i+1) * game.timing.reply));
 };
 
 // 社長の電話は字幕だけで進行する。
@@ -420,7 +492,6 @@ function ending() {
       <canvas class="illustration" role="img" aria-label="マドリカ不動産の店舗"></canvas>
       <p>今日も、退勤したはずの私が<br>会社の玄関に立っている。</p>
       <h1>マドリカ不動産の出口</h1>
-      <p>続きはニンテンドーeショップで<br>『マドリカ不動産の出口』を検索</p>
     </div>
     <button class="scroll-cue" aria-label="続きを見る">▼</button>
   </section>
@@ -473,8 +544,32 @@ function narrate() {
       paragraph.textContent = text;
       box.append(paragraph);
     }, i * game.timing.narration));
-    setTimeout(() => location.assign(game.storeUrl), (narration.length - 1) * game.timing.narration + game.timing.toStore);
+    setTimeout(() => {
+      const action = document.createElement('div');
+      action.className = 'rescue-action';
+      box.append(action);
+      showRescueAction();
+    }, (narration.length - 1) * game.timing.narration + game.timing.rescueChoice);
   });
+}
+
+function showRescueAction() {
+  const action = $('.rescue-action');
+  if (learnedSpells.has('rescue')) {
+    action.innerHTML = castButton('rescue');
+    action.querySelector('button').onclick = () => location.assign(game.storeUrl);
+    return;
+  }
+  // 通話ダイアログの外にあるメッセージを使えるよう、後日談を一時的に閉じる。
+  action.innerHTML = '<button class="plain">同期に相談する</button>';
+  action.querySelector('button').onclick = () => {
+    call.close();
+    showTab('madorica');
+    page.innerHTML = result('MESSAGES', '同期の力を借りよう', 'メッセージの「問題文」から問２を選んで送れます。',
+      '<button class="primary">後日談に戻る</button>');
+    page.querySelector('button').onclick = () => call.showModal();
+    bringForward('chat');
+  };
 }
 
 function clock() {
