@@ -11,9 +11,9 @@ function learnSpell(id, entry) {
   const notice = create('div', {className: 'learned', textContent: game.spells[id] + 'が使えるようになりました'});
   entry.append(notice);
   notice.scrollIntoView({block: 'nearest'});
-  spellMenu.markNew();
+  startMenu.markNew();
   // トビダースは覚えた時点で、実技の最終問題の盤面に効く。
-  if (id === 'expand') practicalPuzzle.updateAction();
+  if (id === 'expand') practicalPuzzle.expandLearned();
   showSpellDialog(id);
 }
 function showSpellDialog(id) {

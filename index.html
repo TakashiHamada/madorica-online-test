@@ -30,12 +30,14 @@
   <!-- ページと間取り図の中身（HTML と SVG を組み立てる） -->
   <script defer src="plan-parts.js"></script>
   <script defer src="written-plan.js"></script>
+  <script defer src="plan-pieces.js"></script>
   <script defer src="company.js"></script>
   <script defer src="jobsite.js"></script>
   <script defer src="ending.js"></script>
   <!-- 音と、画面下端のOSバー -->
   <script defer src="sound.js"></script>
   <script defer src="osbar.js"></script>
+  <script defer src="start-menu.js"></script>
   <script defer src="hint.js"></script>
   <script defer src="volume-control.js"></script>
   <!-- ウィンドウの中身と操作 -->
@@ -53,7 +55,7 @@
 <body>
   <!-- 画面下端のタスクバー。進行度（N / 全体）とヒント、デバッグ用の途中開始もここに出す。通話中は #call の中へ移す。 -->
   <header class="osbar" id="osbar">
-    <!-- 左端のスタートボタン。覚えた魔法のメニューを開く（spell-cast.js）。 -->
+    <!-- 左端のスタートボタン。覚えた魔法のメニューを開く（start-menu.js）。 -->
     <button type="button" class="start-button" id="start-button" aria-controls="start-menu" aria-expanded="false" aria-haspopup="menu"><i data-icon="house"></i><span>MADORICA OS</span></button>
     <nav class="start-menu" id="start-menu" aria-labelledby="start-menu-heading" hidden>
       <div class="start-band" aria-hidden="true"></div>

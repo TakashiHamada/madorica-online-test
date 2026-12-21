@@ -89,12 +89,7 @@ function renderPractical(enter = false) {
   const page = pages.practical;
   switch (state.phase) {
     case 'practical':
-      practicalPuzzle.mount(page, finishPractical, state.practicalStep, step => {
-        // 次の問へ進むときも画面移動として組み上げる（タブを切り替えた後でも再生されるように入れ直す）。
-        setPageEnter(viewport, true);
-        state.practicalStep = step;
-        showCurrentProgress();
-      });
+      practicalPuzzle.mount(page, state.practicalStep, {onStep: showPracticalStep, onFinish: finishPractical});
       break;
     case 'retry':
       page.innerHTML = resultPage('PRACTICAL EXAM', '実技試験　不合格', '今回の試験は終了しました。Web試験の合格は有効です。',
@@ -144,6 +139,12 @@ function submitWritten() {
   enterPhase(failed ? 'failed' : 'passed');
   // 1回目は合否によらず、少し待ってから同期のメッセージが始まる。
   if (state.attempts === 1) setTimeout(startChat, game.timing.chatAfterFirstFail);
+}
+// 次の問へ進むときも画面移動として組み上げる（タブを切り替えた後でも再生されるように入れ直す）。
+function showPracticalStep(step) {
+  setPageEnter(viewport, true);
+  state.practicalStep = step;
+  showCurrentProgress();
 }
 function finishPractical(passed) {
   playSound(passed ? 'hired' : 'practicalFailed');

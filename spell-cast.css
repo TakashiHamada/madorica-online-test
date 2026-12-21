@@ -278,7 +278,7 @@
 /* 演出を減らす設定では、動く部品と魔法陣を出さず、暗くする幕と名前だけを短く出す（spell-cast.js も短くする）。 */
 @media (prefers-reduced-motion:reduce){
   .spell-cast .cast-piece,.cast-circle{display:none}
-  .cast-veil,.cast-border,.cast-title{animation:cast-quick 900ms ease-out both}
+  .cast-veil,.cast-border,.cast-title{animation:cast-quick var(--cast-quick) ease-out both}
   .window.leaping{transition:none}
   .start-menu{animation:none}
 }

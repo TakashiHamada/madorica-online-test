@@ -152,8 +152,9 @@ const game = {
   //   titleDuration: 名前を出しておく時間。過ぎたら名前を消して暗さを戻し、魔法ごとの演出が始まる（Unity 版も2秒）
   //   veilFadeOut  : 名前を消すとき、暗転が明ける時間（Unity 版でまぶたが開く 0.25秒）
   //   circleFadeOut: 魔法ごとの演出が終わってから、魔法陣と画面枠が消える時間（Unity 版の魔法陣のフェードアウト 0.5秒）
+  //   quickDuration: 端末の「視差効果を減らす」設定のとき、演出の代わりに暗転と名前だけを出す時間
   // 色・大きさ・回転の速さは spell-cast.css、画像は assets/magic。
-  spellCastIntro: { fadeIn: 250, titleDuration: 2000, veilFadeOut: 250, circleFadeOut: 500 },
+  spellCastIntro: { fadeIn: 250, titleDuration: 2000, veilFadeOut: 250, circleFadeOut: 500, quickDuration: 900 },
   // 魔法ごとの演出。時間はミリ秒で、上の名前の表示が終わった時点から数える。
   // type: 名前の前（上）に出す魔法の種類。魔法を覚えたダイアログと、使ったときの演出に出す。
   //       タスケールの「脱出魔法」は Unity 版の文言。トビダースの「拡大魔法」は Web 版で付けた仮の名前。

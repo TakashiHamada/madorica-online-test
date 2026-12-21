@@ -1,179 +1,47 @@
+// 実技試験の間取りパズル（3問）。トレイに並んだ部屋のパーツを、盤面へドラッグして並べる。
+// 間取りと合否の判定・調整値は floorplans.js、パーツの絵は plan-pieces.js、見た目は practical-puzzle.css。
+// 最終問題だけは真ん中に黒い中庭があり、そのまわりの白いところが本当の枠になっている。
+// トビダースを覚えるとホイールとピンチで拡大縮小でき、縮小すると枠の外側の黒が見えて、白いところに置けるようになる。
 const practicalPuzzle = (() => {
   const {levels, settings, snapPosition, releasePosition, solved} = floorplans;
+  // 画面の部品。root は実技のページで、パズルを出していない間は null。
+  let root = null, board, layer, tray, observer;
+  // 今の問（0始まり）とその間取り、mount で受け取った呼び出し先。
+  let step, level, onStep, onFinish;
+  // 盤面に置いたパーツ。id → 左上のマス [列, 行]
   const placed = new Map();
+  // 盤面の見え方。offset は中央から動かした量（px）、revealed は本当の枠を見つけたか。
+  let zoom, zoomEnabled, revealed, offsetX, offsetY;
+  // 触れている指とマウス。pointerId → 最後のイベント
   const pointers = new Map();
-  let root, board, layer, tray, observer, finish, stepChanged;
-  let step, level, zoom, zoomEnabled, revealed, drag, pinch, pan;
-  let offsetX = 0, offsetY = 0;
+  // 今の操作。drag：パーツを運ぶ、pan：盤面を動かす、pinch：2本指で拡大縮小する。
+  let drag = null, pan = null, pinch = null;
 
-  // 家具は、隣り合う2マス（以下「2マス帯」）の長い辺を壁として、その内側に置く。
-  // 座標は帯の中で、壁の中心線が v=0、壁に沿って u=0..2、部屋の奥へ v が増える。
-  const wallItems={
-    // [幅, 奥行き]。Madoris の配置物と同じ縦横比にしてある。
-    sofa:[1.2,.48], bed:[1.32,.6], desk:[1.25,.55], kitchen:[1.3,.37], bath:[1,.4], washroom:[.5,.32]
-  };
-  function tilePath(cells){
-    return cells.map(([x,y])=>'M'+x+' '+y+'h1v1h-1z').join('');
-  }
-  function edgeDrawing({x,y,side,type}){
-    const [a,b,angle]={N:[x,y,0],E:[x+1,y,90],S:[x+1,y+1,180],W:[x,y+1,270]}[side];
-    // この座標では辺が x=0..1、部屋の内側が +y。
-    const wall=settings.wallThickness;
-    let opening='';
-    if(type==='entry'){
-      // 玄関は Madoris の出口と同じ両開き戸で、家の外へ開く。
-      const width=settings.entryWidth;
-      opening=`<g transform="translate(${(1-width)/2} 0)">${planParts.doubleDoor(width,wall,-1)}</g>`;
-    }else if(type==='door'){
-      // 扉は隣の部屋と重なって1枚になるので、弧は東・南の辺を持つ側だけが描く。
-      const width=settings.doorWidth;
-      opening=`<g transform="translate(${(1-width)/2} 0)">${planParts.door(width,wall,side==='E'||side==='S'?1:0)}</g>`;
-    }
-    return {
-      wall:`<path transform="translate(${a} ${b}) rotate(${angle})" d="M0 0H1"/>`,
-      opening:opening && `<g transform="translate(${a} ${b}) rotate(${angle})">${opening}</g>`
-    };
-  }
-  // 壁のままの辺に面した2マス帯を、北・南・西・東の順に探す。
-  function wallBands(plan){
-    const has=(x,y)=>plan.cells.some(([a,b])=>a===x && b===y);
-    const isWall=(x,y,side)=>plan.edges.some(edge=>edge.x===x && edge.y===y && edge.side===side && edge.type==='wall');
-    const bands=[];
-    for(const side of ['N','S','W','E']){
-      for(const [x,y] of plan.cells){
-        const horizontal=side==='N'||side==='S';
-        const [nx,ny]=horizontal?[x+1,y]:[x,y+1];
-        if(!has(nx,ny) || !isWall(x,y,side) || !isWall(nx,ny,side))continue;
-        const transform={N:`translate(${x} ${y})`, S:`translate(${x+2} ${y+1}) rotate(180)`,
-          W:`translate(${x} ${y+2}) rotate(-90)`, E:`translate(${x+1} ${y}) rotate(90)`}[side];
-        bands.push({cells:[[x,y],[nx,ny]], transform});
-      }
-    }
-    return bands;
-  }
-  function furnitureDrawing(plan){
-    const bands=wallBands(plan), used=new Set(), half=settings.wallThickness/2;
-    // 他の家具とマスが重ならない帯だけを使う。見つからなければ描かずに知らせる（重ねて描かない）。
-    const free=name=>{
-      const band=bands.find(band=>!band.cells.some(cell=>used.has(cell.join())));
-      if(!band){console.warn('家具を置ける壁がありません:',plan.name,name);return null;}
-      band.cells.forEach(cell=>used.add(cell.join()));
-      return band;
-    };
-    // 配列で書いた家具（浴槽と洗面台など）は、1本の帯に左から並べる。
-    return plan.furniture.map(name=>{
-      const group=[].concat(name);
-      if(group.every(item=>item in wallItems)){
-        const band=free(name);
-        if(!band)return '';
-        const gap=.06, total=group.reduce((sum,item)=>sum+wallItems[item][0],0)+gap*(group.length-1);
-        let u=(2-total)/2;
-        const drawing=group.map(item=>{
-          const [width,depth]=wallItems[item];
-          let figure=planParts[item](u,half,width,depth);
-          // 机には、机に向かう椅子を添える。
-          if(item==='desk')figure+=`<g transform="rotate(180 ${u+.42} ${half+.43})">${planParts.chair(u+.31,half+.33,.22,.2)}</g>`;
-          u+=width+gap;
-          return figure;
-        }).join('');
-        return `<g transform="${band.transform}">${drawing}</g>`;
-      }
-      if(name==='table'){
-        // 食堂のテーブルと、向かい合う2脚ずつの椅子（Madoris の2つ並び椅子）。
-        const band=free(name);
-        if(!band)return '';
-        const chairs=[.6,1.2].map(u=>planParts.chair(u,.08,.2,.18)+
-          `<g transform="rotate(180 ${u+.1} .83)">${planParts.chair(u,.74,.2,.18)}</g>`).join('');
-        return `<g transform="${band.transform}">${planParts.table(.45,.28,1.1,.44)}${chairs}</g>`;
-      }
-      if(name==='underfloor'){
-        // 床下収納は、家具の無いマスの真ん中へ。
-        const size=.26;
-        const cell=plan.cells.find(cell=>!used.has(cell.join()));
-        if(cell)return planParts.underfloor(cell[0]+.5-size/2,cell[1]+.5-size/2,size,size);
-        console.warn('床下収納を置く空きマスがありません:',plan.name);
-        return '';
-      }
-      return '';
-    }).join('');
-  }
-  function piece(id){
-    const plan=level.plans[id];
-    const edges=plan.edges.map(edgeDrawing);
-    const el=document.createElement('div');
-    el.className='plan-piece';
-    el.dataset.plan=id;
-    el.style.setProperty('--cols',plan.width);
-    el.style.setProperty('--rows',plan.height);
-    el.setAttribute('role','img');
-    el.setAttribute('aria-label',plan.name);
-    // 床（つかむ当たり判定を兼ねる）→家具→壁→開口の順に重ねる。開口は壁の上を紙色で抜く。
-    el.innerHTML=`<svg viewBox="0 0 ${plan.width} ${plan.height}" aria-hidden="true"><path class="plan-fill" d="${tilePath(plan.cells)}"/>${furnitureDrawing(plan)}<g class="plan-wall" stroke-width="${settings.wallThickness}">${edges.map(edge=>edge.wall).join('')}</g>${edges.map(edge=>edge.opening).join('')}</svg>`;
-    return el;
-  }
+  const isLastLevel = () => step === levels.length - 1;
+  const hasCourtyard = () => level.courtyard.size > 0;
+  const slotOf = id => tray.querySelector(`[data-slot="${id}"]`);
 
-  function moveGhost(e){
-    const plan=level.plans[drag.id], bounds=layer.getBoundingClientRect();
-    const width=bounds.width*plan.width/level.width, height=bounds.height*plan.height/level.height;
-    drag.ghost.style.width=width+'px';
-    drag.ghost.style.height=height+'px';
-    drag.ghost.style.left=(e.clientX-width*drag.grabX)+'px';
-    drag.ghost.style.top=(e.clientY-height*drag.grabY)+'px';
-  }
-  // 今離したらどうなるか。盤面の上なら、嵌るマス（置けなければ null）も返す。
-  function dropTarget(event) {
-    const {id, grabX, grabY} = drag;
-    const plan = level.plans[id], bounds = layer.getBoundingClientRect();
-    // 盤面とトレイで倍率が異なっても、つかんだ位置は同じマスに保つ。
-    const x = (event.clientX - bounds.left) * level.width / bounds.width - grabX * plan.width;
-    const y = (event.clientY - bounds.top) * level.height / bounds.height - grabY * plan.height;
-    const area = !level.courtyard.size ? level.occupied : revealed ? level.allCells : level.courtyard;
-    const hit = document.elementFromPoint(event.clientX, event.clientY);
-    const onBoard = board.contains(hit);
-    return {hit, onBoard, x, y, position: onBoard ? snapPosition(level, placed, id, x, y, area) : null};
-  }
-  // 嵌る位置があるときだけ、そこに掴んでいるパーツの形の影を出し、掴んでいるパーツも縁取る。
-  function showShadow(event) {
-    const {position} = dropTarget(event);
-    drag.shadow.hidden = !position;
-    drag.ghost.classList.toggle('placeable', !!position);
-    if (!position) {
-      if (drag.shown && drag.shown.hiddenAt === null) drag.shown.hiddenAt = event.timeStamp;
-      return;
-    }
-    drag.shown = {position, hiddenAt:null};
-    drag.shadow.style.left = 'calc(' + position[0] + ' * var(--unit))';
-    drag.shadow.style.top = 'calc(' + position[1] + ' * var(--unit))';
-  }
-  function shadowOf(id) {
-    const plan = level.plans[id];
-    const el = document.createElement('div');
-    el.className = 'plan-shadow';
-    el.hidden = true;
-    el.style.setProperty('--cols', plan.width);
-    el.style.setProperty('--rows', plan.height);
-    // 縁はマスの境目に引かず、パーツの外周（plan.edges は他の部屋に面した辺＝外周）だけに引く。
-    const outline = plan.edges.map(({x, y, side}) => ({N:`M${x} ${y}h1`, E:`M${x+1} ${y}v1`, S:`M${x} ${y+1}h1`, W:`M${x} ${y}v1`})[side]).join('');
-    el.innerHTML = `<svg viewBox="0 0 ${plan.width} ${plan.height}" aria-hidden="true"><path class="plan-shadow-fill" d="${tilePath(plan.cells)}"/><path class="plan-shadow-line" d="${outline}"/></svg>`;
-    return el;
-  }
-  function cancelDrag() {
-    if (!drag) return;
-    drag.ghost.remove();
-    drag.shadow.remove();
-    drag.source.style.visibility = '';
-    drag = null;
-  }
-  function resetPointers() {
-    cancelDrag();
-    pointers.clear();
-    pinch = pan = null;
+  // ---- 大きさを決める ----
+  // トレイと盤面の大きさから、それぞれの1マスの大きさ（--unit）を決める。
+  function measure() {
+    // 別のタブを見ていて盤面が隠れている間は測らない。大きさ0で測ると移動した位置が中央に戻る。
+    if (!board.clientWidth) return;
+    const plans = Object.values(level.plans);
+    const {display, flexDirection} = getComputedStyle(tray);
+    // スマホ縦向きのトレイは横一列なので高さに、それ以外は枠の幅に、一番大きいパーツを合わせる。
+    const available = display === 'flex' && flexDirection === 'row'
+      ? (tray.clientHeight - settings.mobileLabelSpace) / Math.max(...plans.map(plan => plan.height))
+      : (tray.firstElementChild.clientWidth - settings.trayTileInset) / Math.max(...plans.map(plan => plan.width));
+    tray.style.setProperty('--unit', Math.min(settings.trayMaxCell, available) + 'px');
+    tray.querySelectorAll('.plan-slot').forEach(placeLabel);
+    drawBoard();
   }
   function drawBoard() {
     const side = Math.min(board.clientWidth, board.clientHeight);
     const span = Math.max(level.width, level.height);
-    const base = level.courtyard.size ? side / settings.framedViewCells : Math.min(settings.maxCell, side / (span + settings.boardMargin));
+    const base = hasCourtyard() ? side / settings.framedViewCells : Math.min(settings.maxCell, side / (span + settings.boardMargin));
     const unit = base * zoom;
+    // 盤面からはみ出した分だけ動かせる。
     const limitX = Math.max(0, (unit * level.width - board.clientWidth) / 2);
     const limitY = Math.max(0, (unit * level.height - board.clientHeight) / 2);
     offsetX = Math.min(limitX, Math.max(-limitX, offsetX));
@@ -181,105 +49,6 @@ const practicalPuzzle = (() => {
     layer.style.translate = offsetX + 'px ' + offsetY + 'px';
     board.style.setProperty('--unit', unit + 'px');
     board.classList.toggle('revealed', revealed);
-  }
-  function measure() {
-    // 別のタブを見ていて盤面が隠れている間は測らない。大きさ0で測ると移動した位置が中央に戻る。
-    if (!board.clientWidth) return;
-    const plans = Object.values(level.plans);
-    const maxRows = Math.max(...plans.map(plan => plan.height));
-    const maxCols = Math.max(...plans.map(plan => plan.width));
-    const horizontalTray = getComputedStyle(tray).display === 'flex' && getComputedStyle(tray).flexDirection === 'row';
-    const available = horizontalTray
-      ? (tray.clientHeight - settings.mobileLabelSpace) / maxRows
-      : (tray.firstElementChild.clientWidth - settings.trayTileInset) / maxCols;
-    tray.style.setProperty('--unit', Math.min(settings.trayMaxCell, available) + 'px');
-    tray.querySelectorAll('.plan-slot').forEach(placeLabel);
-    drawBoard();
-  }
-  function zoomTo(value) {
-    if (!zoomEnabled) return;
-    zoom = Math.max(settings.minZoom, Math.min(settings.maxZoom, value));
-    // 一度見つけた外枠は拡大し直しても使える。
-    if (level.courtyard.size) {
-      if (zoom <= floorplans.revealZoom(level)) revealed = true;
-      updateFrameStatus();
-    }
-    drawBoard();
-  }
-  function wheel(event) {
-    event.preventDefault();
-    if (!drag && !pinch && event.deltaY) zoomTo(zoom * settings.wheelStep ** -Math.sign(event.deltaY));
-  }
-  function distance() {
-    const [a,b] = pointers.values();
-    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-  }
-  function down(event) {
-    if (event.button !== 0 || pointers.size >= 2) return;
-    const source = event.target.closest('.plan-piece');
-    const onBoard = board.contains(event.target);
-    if (!onBoard && !source) return;
-    if (pointers.size && (!onBoard || (drag && tray.contains(drag.source)))) return;
-    pointers.set(event.pointerId, event);
-    root.setPointerCapture(event.pointerId);
-    if (pointers.size === 2) {
-      cancelDrag();
-      pan = null;
-      pinch = {distance: Math.max(1, distance()), zoom};
-    } else if (source) {
-      const id = source.dataset.plan;
-      const rect = source.getBoundingClientRect();
-      const ghost = piece(id);
-      ghost.classList.add('plan-ghost');
-      document.body.append(ghost);
-      const shadow = shadowOf(id);
-      layer.append(shadow);
-      drag = {id, source, ghost, shadow, shown:null, grabX:(event.clientX-rect.left)/rect.width, grabY:(event.clientY-rect.top)/rect.height};
-      source.style.visibility = 'hidden';
-      moveGhost(event);
-      showShadow(event);
-    } else {
-      pan = {x:event.clientX-offsetX, y:event.clientY-offsetY};
-    }
-  }
-  function move(event) {
-    if (!pointers.has(event.pointerId)) return;
-    pointers.set(event.pointerId, event);
-    if (pinch) zoomTo(pinch.zoom * (distance() / pinch.distance) ** settings.pinchRate);
-    else if (drag) {
-      moveGhost(event);
-      showShadow(event);
-    }
-    else if (pan) {
-      offsetX = event.clientX - pan.x;
-      offsetY = event.clientY - pan.y;
-      drawBoard();
-    }
-  }
-  function up(event) {
-    if (!pointers.delete(event.pointerId)) return;
-    pinch = pan = null;
-    if (!drag) return;
-    const {id, source, shown} = drag;
-    const target = dropTarget(event), {hit, onBoard} = target;
-    const position = releasePosition(shown, target, event.timeStamp);
-    cancelDrag();
-    if (tray.contains(hit)) {
-      // トレイの中で動かしただけのときは鳴らさない。
-      if (placed.has(id)) playSound('pieceReturned');
-      returnPiece(id, source);
-    }
-    else if (position) {
-      const [col, row] = position;
-      placed.set(id, position);
-      source.style.left = 'calc(' + col + ' * var(--unit))';
-      source.style.top = 'calc(' + row + ' * var(--unit))';
-      layer.append(source);
-      placeLabel(tray.querySelector('[data-slot="' + id + '"]'));
-      playSound('piecePlaced');
-    }
-    // 盤面に落としたのに置けなかったときは、元の場所に戻る。
-    else if (onBoard) playSound('pieceBlocked');
   }
   // トレイの部屋名が、パーツからはみ出て描かれた図（外へ開く玄関の扉など）と重なるときは、
   // 重なった図と反対の側へ、重ならなくなるまで横にずらす。実際の表示位置を測って決める。
@@ -298,13 +67,197 @@ const practicalPuzzle = (() => {
       : left - box.right - settings.trayLabelGap;
     label.style.translate = shift + 'px';
   }
+
+  // ---- 拡大縮小（最終問題でトビダースを覚えてから） ----
+  // 覚えた時点で効く。使うボタンや−／＋は出さず、ホイールとピンチだけで拡大縮小する。
+  function updateZoomEnabled() {
+    zoomEnabled = hasCourtyard() && state.learnedSpells.has('expand');
+    updateFrameStatus();
+    updateZoomHint();
+  }
+  function zoomTo(value) {
+    if (!zoomEnabled) return;
+    zoom = Math.max(settings.minZoom, Math.min(settings.maxZoom, value));
+    // 一度見つけた外枠は拡大し直しても使える。
+    if (zoom <= floorplans.revealZoom(level)) revealed = true;
+    updateFrameStatus();
+    drawBoard();
+  }
+  // ブラウザの下端に出す魔法文字。コピーして同期に送れるよう、押すと全体が選ばれる。
+  const magicText = text => `<span class="magic">${text}</span>`;
+  // 右下の欄。トビダースを覚えるまでは同期に送る魔法文字、覚えた後はズーム率を出す。
+  function updateFrameStatus() {
+    const status = $('.frame-status');
+    status.hidden = !root || !hasCourtyard();
+    if (status.hidden) status.replaceChildren();
+    else if (!zoomEnabled) status.innerHTML = magicText(game.magic.expand[0]);
+    else status.textContent = Math.round(zoom * 100) + '%';
+  }
+  // 左下の欄。拡大縮小のしかた。
+  function updateZoomHint() {
+    const hint = $('.zoom-hint');
+    hint.hidden = !zoomEnabled;
+    hint.innerHTML = zoomEnabled ? magicText(game.magic.zoom[mobile.matches ? 'pinch' : 'wheel'][0]) : '';
+  }
+
+  // ---- パーツを運ぶ ----
+  function startDrag(source, event) {
+    const id = source.dataset.plan, plan = level.plans[id];
+    const rect = source.getBoundingClientRect();
+    const ghost = planPieces.piece(id, plan);
+    ghost.classList.add('plan-ghost');
+    document.body.append(ghost);
+    const shadow = planPieces.shadow(plan);
+    layer.append(shadow);
+    source.style.visibility = 'hidden';
+    drag = {
+      id, plan, source, ghost, shadow,
+      // パーツのどこをつかんだか（幅と高さに対する割合）
+      grabX: (event.clientX - rect.left) / rect.width, grabY: (event.clientY - rect.top) / rect.height,
+      // 最後に出した影。離した瞬間の手ブレを救うのに使う（releasePosition）。
+      shown: null
+    };
+    moveDrag(event);
+  }
+  function moveDrag(event) {
+    moveGhost(event);
+    showShadow(event);
+  }
+  // 掴んでいるパーツを、盤面と同じ倍率で指やマウスに付いてこさせる。
+  function moveGhost(event) {
+    const {plan, ghost, grabX, grabY} = drag;
+    const bounds = layer.getBoundingClientRect();
+    const width = bounds.width * plan.width / level.width, height = bounds.height * plan.height / level.height;
+    ghost.style.width = width + 'px';
+    ghost.style.height = height + 'px';
+    ghost.style.left = (event.clientX - width * grabX) + 'px';
+    ghost.style.top = (event.clientY - height * grabY) + 'px';
+  }
+  // 嵌る位置があるときだけ、そこに掴んでいるパーツの形の影を出し、掴んでいるパーツも縁取る。
+  function showShadow(event) {
+    const {position} = dropTarget(event);
+    drag.shadow.hidden = !position;
+    drag.ghost.classList.toggle('placeable', !!position);
+    if (!position) {
+      if (drag.shown && drag.shown.hiddenAt === null) drag.shown.hiddenAt = event.timeStamp;
+      return;
+    }
+    drag.shown = {position, hiddenAt: null};
+    moveToCell(drag.shadow, position);
+  }
+  // 今離したらどうなるか。盤面の上なら、嵌るマス（置けなければ null）も返す。
+  function dropTarget(event) {
+    const {id, plan, grabX, grabY} = drag;
+    const bounds = layer.getBoundingClientRect();
+    // 盤面とトレイで倍率が異なっても、つかんだ位置は同じマスに保つ。
+    const x = (event.clientX - bounds.left) * level.width / bounds.width - grabX * plan.width;
+    const y = (event.clientY - bounds.top) * level.height / bounds.height - grabY * plan.height;
+    // 最終問題は、本当の枠を見つけるまで黒い中庭にしか置けない。
+    const area = !hasCourtyard() ? level.occupied : revealed ? level.allCells : level.courtyard;
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const onBoard = board.contains(hit);
+    return {hit, onBoard, x, y, position: onBoard ? snapPosition(level, placed, id, x, y, area) : null};
+  }
+  function drop(event) {
+    const {id, source, shown} = drag;
+    const target = dropTarget(event);
+    const position = releasePosition(shown, target, event.timeStamp);
+    cancelDrag();
+    if (tray.contains(target.hit)) {
+      // トレイの中で動かしただけのときは鳴らさない。
+      if (placed.has(id)) playSound('pieceReturned');
+      returnPiece(id, source);
+    } else if (position) {
+      placePiece(id, source, position);
+      playSound('piecePlaced');
+    }
+    // 盤面に落としたのに置けなかったときは、元の場所に戻る。
+    else if (target.onBoard) playSound('pieceBlocked');
+  }
+  function cancelDrag() {
+    if (!drag) return;
+    drag.ghost.remove();
+    drag.shadow.remove();
+    drag.source.style.visibility = '';
+    drag = null;
+  }
+  function moveToCell(element, [col, row]) {
+    element.style.left = `calc(${col} * var(--unit))`;
+    element.style.top = `calc(${row} * var(--unit))`;
+  }
+  function placePiece(id, source, position) {
+    placed.set(id, position);
+    moveToCell(source, position);
+    layer.append(source);
+    placeLabel(slotOf(id));
+  }
   function returnPiece(id, source) {
     placed.delete(id);
     source.style.removeProperty('left');
     source.style.removeProperty('top');
-    const slot = tray.querySelector('[data-slot="' + id + '"]');
+    const slot = slotOf(id);
     slot.prepend(source);
     placeLabel(slot);
+  }
+
+  // ---- 指とマウス ----
+  // 1本目はパーツを掴むか盤面を動かし、盤面の上に2本目が来たら拡大縮小に切り替える。
+  function onDown(event) {
+    if (event.button !== 0 || pointers.size >= 2) return;
+    const source = event.target.closest('.plan-piece');
+    const onBoard = board.contains(event.target);
+    if (!onBoard && !source) return;
+    // 2本目は盤面の上だけ。トレイから運んでいる間も受け付けない。
+    if (pointers.size && (!onBoard || (drag && tray.contains(drag.source)))) return;
+    pointers.set(event.pointerId, event);
+    root.setPointerCapture(event.pointerId);
+    if (pointers.size === 2) {
+      cancelDrag();
+      pan = null;
+      pinch = {distance: Math.max(1, fingerDistance()), zoom};
+    } else if (source) startDrag(source, event);
+    else pan = {x: event.clientX - offsetX, y: event.clientY - offsetY};
+  }
+  function onMove(event) {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, event);
+    if (pinch) zoomTo(pinch.zoom * (fingerDistance() / pinch.distance) ** settings.pinchRate);
+    else if (drag) moveDrag(event);
+    else if (pan) {
+      offsetX = event.clientX - pan.x;
+      offsetY = event.clientY - pan.y;
+      drawBoard();
+    }
+  }
+  function onUp(event) {
+    if (!pointers.delete(event.pointerId)) return;
+    pinch = pan = null;
+    if (drag) drop(event);
+  }
+  // 着信などで操作が途中で切れたら、運んでいたパーツは元の場所に戻す。
+  function onCancel(event) {
+    if (pointers.has(event.pointerId)) resetPointers();
+  }
+  function onWheel(event) {
+    event.preventDefault();
+    if (!drag && !pinch && event.deltaY) zoomTo(zoom * settings.wheelStep ** -Math.sign(event.deltaY));
+  }
+  function fingerDistance() {
+    const [a, b] = pointers.values();
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  }
+  function resetPointers() {
+    cancelDrag();
+    pointers.clear();
+    pinch = pan = null;
+  }
+
+  // ---- 見出しのボタン ----
+  function resetPieces() {
+    if (placed.size) playSound('puzzleReset');
+    resetPointers();
+    for (const id of placed.keys()) returnPiece(id, layer.querySelector(`[data-plan="${id}"]`));
+    tray.scrollTop = tray.scrollLeft = 0;
   }
   function confirmAnswer() {
     playSound('puzzleConfirm');
@@ -312,53 +265,33 @@ const practicalPuzzle = (() => {
     dialog.showModal();
     dialog.querySelector('.plain').focus();
   }
+  function cancelAnswer() {
+    playSound('answerCancel');
+    root.querySelector('dialog').close();
+  }
+  // 正解なら次の問へ。不正解か、最後の問に正解したら、実技試験を終える。
   function submitAnswer() {
     root.querySelector('dialog').close();
     const passed = solved(level, placed);
-    if (!passed || step === levels.length - 1) finish(passed);
+    if (!passed || isLastLevel()) onFinish(passed);
     else {
       playSound('puzzleNext');
       paint(step + 1);
     }
   }
-  const magicText = text => `<span class="magic">${text}</span>`;
-  // 右下の欄。トビダースを覚えるまでは同期に送る魔法文字、覚えた後はズーム率を出す。
-  function updateFrameStatus() {
-    const status = document.querySelector('.frame-status');
-    status.hidden = !root || !level.courtyard.size;
-    if (status.hidden) status.replaceChildren();
-    else if (!state.learnedSpells.has('expand')) status.innerHTML = magicText(game.magic.expand[0]);
-    else status.textContent = Math.round(zoom * 100) + '%';
-  }
-  function updateZoomHint() {
-    const hint = document.querySelector('.zoom-hint');
-    hint.hidden = !level.courtyard.size || !zoomEnabled;
-    const method = mobile.matches ? 'pinch' : 'wheel';
-    hint.innerHTML = hint.hidden ? '' : magicText(game.magic.zoom[method][0]);
-  }
-  function updateAction() {
-    if (!root || !level.courtyard.size) return;
-    updateFrameStatus();
-    // トビダースは覚えた時点で効く。使うボタンや−／＋は出さず、ホイールとピンチだけで拡大縮小する。
-    if (!state.learnedSpells.has('expand') || zoomEnabled) return;
-    zoomEnabled = true;
-    updateZoomHint();
-    measure();
-  }
+
+  // ---- 1問ぶんの画面を作る ----
   function paint(index) {
     resetPointers();
     observer.disconnect();
     placed.clear();
     step = index;
     level = levels[step];
-    stepChanged?.(step);
-    // ホイールとピンチでの拡大縮小は、問３でトビダースを覚えてからだけ（覚えると updateAction で有効になる）。問１・２は常に等倍。
-    zoomEnabled = false;
-    updateZoomHint();
+    onStep(step);
     zoom = 1;
     offsetX = offsetY = 0;
-    updateFrameStatus();
     revealed = false;
+    updateZoomEnabled();
     root.innerHTML = `<section class="puzzle">
       <header class="puzzle-heading" data-assemble>
         <strong>実技試験 <span>${step+1} / ${levels.length}</span></strong>
@@ -378,68 +311,59 @@ const practicalPuzzle = (() => {
         <button class="plain">いいえ</button> <button class="primary">はい</button>
       </dialog>
     </section>`;
+    root.querySelector('.puzzle-reset').onclick = resetPieces;
     root.querySelector('.puzzle-submit').onclick = confirmAnswer;
-    root.querySelector('dialog .plain').onclick = () => {
-      playSound('answerCancel');
-      root.querySelector('dialog').close();
-    };
+    root.querySelector('dialog .plain').onclick = cancelAnswer;
     root.querySelector('dialog .primary').onclick = submitAnswer;
-    root.querySelector('.puzzle-reset').onclick = () => {
-      if (placed.size) playSound('puzzleReset');
-      resetPointers();
-      for (const id of placed.keys()) returnPiece(id, layer.querySelector('[data-plan="' + id + '"]'));
-      tray.scrollTop = tray.scrollLeft = 0;
-    };
     tray = root.querySelector('.plan-tray');
     board = root.querySelector('.plan-board');
     layer = board.firstElementChild;
-    const framed = level.courtyard.size > 0;
-    board.classList.toggle('framed', framed);
-    const ground = framed ? level.courtyard : level.occupied;
+    board.classList.toggle('framed', hasCourtyard());
+    // 黒く塗るのは、パーツを置けそうに見えるところ。最終問題では中庭（本当の枠ではないほう）を塗る。
+    const ground = hasCourtyard() ? level.courtyard : level.occupied;
     layer.style.setProperty('--cols', level.width);
     layer.style.setProperty('--rows', level.height);
     layer.innerHTML = `<svg class="plan-ground" viewBox="0 0 ${level.width} ${level.height}" aria-hidden="true"><path d="${floorplans.areaPath(ground)}"/></svg>`;
     for (const id of settings.order) {
       const plan = level.plans[id];
       if (!plan) continue;
-      const slot = document.createElement('div');
-      slot.className = 'plan-slot';
+      const slot = create('div', {className: 'plan-slot'}, planPieces.piece(id, plan), create('small', {textContent: plan.name}));
       slot.dataset.slot = id;
       slot.style.setProperty('--rows', plan.height);
-      slot.innerHTML = '<small>' + plan.name + '</small>';
-      slot.prepend(piece(id));
       tray.append(slot);
     }
-    updateAction();
-    board.addEventListener('wheel', wheel, {passive:false});
+    board.addEventListener('wheel', onWheel, {passive: false});
     observer.observe(board);
     observer.observe(tray);
     measure();
   }
-  // startStep は途中開始用（0始まり）。onStep は問が切り替わるたびに番号を受け取る。
-  function mount(page, onFinish, startStep = 0, onStep) {
+
+  // page にパズルを出す。startStep の問（0始まり）から始め、問が切り替わるたびに onStep(番号)、
+  // 不正解か全問正解で終わると onFinish(合格したか) を呼ぶ。
+  function mount(page, startStep, handlers) {
     root = page;
-    finish = onFinish;
-    stepChanged = onStep;
+    ({onStep, onFinish} = handlers);
     observer = new ResizeObserver(measure);
-    root.onpointerdown = down;
-    root.onpointermove = move;
-    root.onpointerup = up;
-    root.onpointercancel = root.onlostpointercapture = event => {
-      if (pointers.has(event.pointerId)) resetPointers();
-    };
+    root.onpointerdown = onDown;
+    root.onpointermove = onMove;
+    root.onpointerup = onUp;
+    root.onpointercancel = root.onlostpointercapture = onCancel;
     mobile.addEventListener('change', updateZoomHint);
     paint(startStep);
   }
   function unmount() {
     if (!root) return;
     mobile.removeEventListener('change', updateZoomHint);
-    document.querySelector('.zoom-hint').hidden = true;
     resetPointers();
     observer.disconnect();
     root.onpointerdown = root.onpointermove = root.onpointerup = root.onpointercancel = root.onlostpointercapture = null;
-    root = board = tray = layer = stepChanged = null;
+    root = null;
+    $('.zoom-hint').hidden = true;
     updateFrameStatus();
   }
-  return {mount, unmount, updateAction};
+  // 最終問題を開いている間にトビダースを覚えたとき（spell-learned.js）。
+  function expandLearned() {
+    if (root) updateZoomEnabled();
+  }
+  return {mount, unmount, expandLearned};
 })();

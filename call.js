@@ -100,7 +100,7 @@ function showEnding() {
   // 隠しの後日談をすぐ試せるようにする。新しく覚えたときは、スタートボタンを光らせて知らせる。
   if (debugMode && !state.learnedSpells.has('rescue')) {
     state.learnedSpells.add('rescue');
-    spellMenu.markNew();
+    startMenu.markNew();
   }
   showProgress(stageIndex('ending'));
   playMusic('endingMusic');
