@@ -12,11 +12,16 @@ const floorplans = (() => {
   const opposite = { N:'S', E:'W', S:'N', W:'E' };
   const settings = {
     // ズームの速さ。wheelStep はホイール1回ぶんの倍率、pinchRate は指の開き具合に対する効き（1で指と同じだけ、小さいほど遅い）。
-    minZoom:.55, maxZoom:2.2, wheelStep:1.02, pinchRate:.3, snapRadius:.5,
+    minZoom:.55, maxZoom:2.2, wheelStep:1.02, pinchRate:.3,
+    // はめ込みの許容範囲（マス）。落とした位置から縦横それぞれこの距離までのマス目で、置ける一番近い位置へ吸着する。
+    // .5 で四捨五入した1か所だけ。大きくするほど合わせやすいが、運ぶ途中で離したときも近くに嵌りやすくなる。
+    snapRadius:.75,
     // 実技3の盤面。等倍で一辺に映すマス数（枠の一辺より少ないので、白が画面の外まで続いて見える）と、
     // 枠の一辺が盤面のこの割合以下まで縮んだら外の黒が見えた（外枠を見つけた）ことにする割合。
     framedViewCells:9, revealFill:.96,
     boardMargin:1.4, maxCell:70, trayMaxCell:42, trayTileInset:16, mobileLabelSpace:32,
+    // トレイの部屋名を、パーツからはみ出た図（外へ開く玄関の扉など）から横にずらすときに空ける間隔（px）。
+    trayLabelGap:4,
     // パーツの見た目（1マス＝1）。壁厚・扉の開口幅・玄関の両開き戸の開口幅。
     // 印刷シートの比率は壁厚 .056・扉 .17（タイル45mmに対し2.5mm・7.5mm）。ここは画面で
     // 扉の繋がりを読み取れるよう、壁を太く、扉を広くしてある。
@@ -96,6 +101,20 @@ const floorplans = (() => {
       return area.has(cell) && !taken.has(cell);
     });
   }
+  // (x, y) はパーツ左上のマス座標（小数）。縦横とも radius 以内で置けるマス目のうち一番近いものを返し、無ければ null。
+  function snapPosition(level,placed,id,x,y,area=level.occupied,radius=settings.snapRadius){
+    let best=null, bestDistance=Infinity;
+    for(let row=Math.ceil(y-radius);row<=Math.floor(y+radius);row++){
+      for(let col=Math.ceil(x-radius);col<=Math.floor(x+radius);col++){
+        const distance=Math.hypot(col-x,row-y);
+        if(distance<bestDistance && fits(level,placed,id,col,row,area)){
+          best=[col+0,row+0]; // Math.ceil(-.5) などが返す -0 を 0 にそろえる。
+          bestDistance=distance;
+        }
+      }
+    }
+    return best;
+  }
   // 配置の答え合わせは見本の座標と比較せず、実際の開口部の向かい側を調べる。
   function connected(level,placed){
     if(placed.size!==Object.keys(level.plans).length)return false;
@@ -129,5 +148,5 @@ const floorplans = (() => {
   function revealZoom(level) {
     return settings.revealFill * settings.framedViewCells / Math.max(level.width, level.height);
   }
-  return {levels:designs.map(build),fits,connected,solved,settings,areaPath,revealZoom};
+  return {levels:designs.map(build),fits,snapPosition,connected,solved,settings,areaPath,revealZoom};
 })();

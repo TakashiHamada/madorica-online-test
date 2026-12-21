@@ -213,7 +213,7 @@ const solutions = [
   {A:[0,0], B:[2,0], C:[5,0], D:[1,2], E:[3,2], F:[6,2], G:[1,4], H:[7,4]},
   {A:[0,0], B:[4,0], C:[7,0], G:[0,3], H:[7,3], D:[0,6], E:[4,9], F:[7,6]}
 ];
-const {levels, solved, connected, fits, settings} = floorplans;
+const {levels, solved, connected, fits, snapPosition, settings} = floorplans;
 test('実技3問とも全パーツを配置でき、外に通じる玄関が1つ。欠落や重なりは不合格', () => {
   assert.equal(levels.length, 3);
 
@@ -233,6 +233,16 @@ test('実技3問とも全パーツを配置でき、外に通じる玄関が1つ
     placed.set('G', [0,0]);
     assert.ok(!solved(level, placed));
   });
+});
+test('落とした位置が少しずれても、許容範囲内なら置ける一番近いマスへ吸着する', () => {
+  const level = levels[0];
+  const placed = new Map([['A', [0,0]]]);
+  // 四捨五入した先 (1,0) は居間と重なるが、許容範囲内の (2,0) へはめ込む。
+  assert.deepEqual([...snapPosition(level, placed, 'C', 2 - settings.snapRadius + 0.05, 0.2)], [2,0]);
+  assert.deepEqual([...snapPosition(level, new Map(), 'C', 2.3, -0.4)], [2,0]);
+  // 許容範囲より遠い、または近くに置ける場所が無いときは置かない。
+  assert.equal(snapPosition(level, placed, 'C', 2 - settings.snapRadius - 0.05, 0), null);
+  assert.equal(snapPosition(level, placed, 'C', 0, 0), null);
 });
 test('実技1・2は枠に収まってもドアが合わなければ不合格', () => {
   const first = new Map(Object.entries(solutions[0]));

@@ -1,5 +1,5 @@
 const finalPuzzle = (() => {
-  const {levels, settings, fits, solved} = floorplans;
+  const {levels, settings, snapPosition, solved} = floorplans;
   const placed = new Map();
   const pointers = new Map();
   let root, board, layer, tray, observer, finish, stepChanged;
@@ -120,9 +120,43 @@ const finalPuzzle = (() => {
     drag.ghost.style.left=(e.clientX-width*drag.grabX)+'px';
     drag.ghost.style.top=(e.clientY-height*drag.grabY)+'px';
   }
+  // 今離したらどうなるか。盤面の上なら、嵌るマス（置けなければ null）も返す。離したときと影の表示で同じ判定を使う。
+  function dropTarget(event) {
+    const {id, grabX, grabY} = drag;
+    const plan = level.plans[id], bounds = layer.getBoundingClientRect();
+    // 盤面とトレイで倍率が異なっても、つかんだ位置は同じマスに保つ。
+    const x = (event.clientX - bounds.left) * level.width / bounds.width - grabX * plan.width;
+    const y = (event.clientY - bounds.top) * level.height / bounds.height - grabY * plan.height;
+    const area = !level.courtyard.size ? level.occupied : revealed ? level.allCells : level.courtyard;
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const onBoard = board.contains(hit);
+    return {hit, onBoard, position: onBoard ? snapPosition(level, placed, id, x, y, area) : null};
+  }
+  // 嵌る位置があるときだけ、そこに掴んでいるパーツの形の影を出し、掴んでいるパーツも縁取る。
+  function showShadow(event) {
+    const {position} = dropTarget(event);
+    drag.shadow.hidden = !position;
+    drag.ghost.classList.toggle('placeable', !!position);
+    if (!position) return;
+    drag.shadow.style.left = 'calc(' + position[0] + ' * var(--unit))';
+    drag.shadow.style.top = 'calc(' + position[1] + ' * var(--unit))';
+  }
+  function shadowOf(id) {
+    const plan = level.plans[id];
+    const el = document.createElement('div');
+    el.className = 'plan-shadow';
+    el.hidden = true;
+    el.style.setProperty('--cols', plan.width);
+    el.style.setProperty('--rows', plan.height);
+    // 縁はマスの境目に引かず、パーツの外周（plan.edges は他の部屋に面した辺＝外周）だけに引く。
+    const outline = plan.edges.map(({x, y, side}) => ({N:`M${x} ${y}h1`, E:`M${x+1} ${y}v1`, S:`M${x} ${y+1}h1`, W:`M${x} ${y}v1`})[side]).join('');
+    el.innerHTML = `<svg viewBox="0 0 ${plan.width} ${plan.height}" aria-hidden="true"><path class="plan-shadow-fill" d="${tilePath(plan.cells)}"/><path class="plan-shadow-line" d="${outline}"/></svg>`;
+    return el;
+  }
   function cancelDrag() {
     if (!drag) return;
     drag.ghost.remove();
+    drag.shadow.remove();
     drag.source.style.visibility = '';
     drag = null;
   }
@@ -155,6 +189,7 @@ const finalPuzzle = (() => {
       ? (tray.clientHeight - settings.mobileLabelSpace) / maxRows
       : (tray.firstElementChild.clientWidth - settings.trayTileInset) / maxCols;
     tray.style.setProperty('--unit', Math.min(settings.trayMaxCell, available) + 'px');
+    tray.querySelectorAll('.plan-slot').forEach(placeLabel);
     drawBoard();
   }
   function zoomTo(value) {
@@ -193,9 +228,12 @@ const finalPuzzle = (() => {
       const ghost = piece(id);
       ghost.classList.add('plan-ghost');
       document.body.append(ghost);
-      drag = {id, source, ghost, grabX:(event.clientX-rect.left)/rect.width, grabY:(event.clientY-rect.top)/rect.height};
+      const shadow = shadowOf(id);
+      layer.append(shadow);
+      drag = {id, source, ghost, shadow, grabX:(event.clientX-rect.left)/rect.width, grabY:(event.clientY-rect.top)/rect.height};
       source.style.visibility = 'hidden';
       moveGhost(event);
+      showShadow(event);
     } else {
       pan = {x:event.clientX-offsetX, y:event.clientY-offsetY};
     }
@@ -204,7 +242,10 @@ const finalPuzzle = (() => {
     if (!pointers.has(event.pointerId)) return;
     pointers.set(event.pointerId, event);
     if (pinch) zoomTo(pinch.zoom * (distance() / pinch.distance) ** settings.pinchRate);
-    else if (drag) moveGhost(event);
+    else if (drag) {
+      moveGhost(event);
+      showShadow(event);
+    }
     else if (pan) {
       offsetX = event.clientX - pan.x;
       offsetY = event.clientY - pan.y;
@@ -215,29 +256,43 @@ const finalPuzzle = (() => {
     if (!pointers.delete(event.pointerId)) return;
     pinch = pan = null;
     if (!drag) return;
-    const {id, source, grabX, grabY} = drag;
-    const plan = level.plans[id], bounds = layer.getBoundingClientRect();
-    // 盤面とトレイで倍率が異なっても、つかんだ位置は同じマスに保つ。
-    const x = (event.clientX - bounds.left) * level.width / bounds.width - grabX * plan.width;
-    const y = (event.clientY - bounds.top) * level.height / bounds.height - grabY * plan.height;
-    const col = Math.round(x), row = Math.round(y);
-    const area = !level.courtyard.size ? level.occupied : revealed ? level.allCells : level.courtyard;
-    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const {id, source} = drag;
+    const {hit, position} = dropTarget(event);
     cancelDrag();
     if (tray.contains(hit)) returnPiece(id, source);
-    else if (board.contains(hit) && Math.abs(x-col) <= settings.snapRadius && Math.abs(y-row) <= settings.snapRadius
-      && fits(level, placed, id, col, row, area)) {
-      placed.set(id, [col,row]);
+    else if (position) {
+      const [col, row] = position;
+      placed.set(id, position);
       source.style.left = 'calc(' + col + ' * var(--unit))';
       source.style.top = 'calc(' + row + ' * var(--unit))';
       layer.append(source);
+      placeLabel(tray.querySelector('[data-slot="' + id + '"]'));
     }
+  }
+  // トレイの部屋名が、パーツからはみ出て描かれた図（外へ開く玄関の扉など）と重なるときは、
+  // 重なった図と反対の側へ、重ならなくなるまで横にずらす。実際の表示位置を測って決める。
+  function placeLabel(slot) {
+    const label = slot.querySelector('small');
+    label.style.removeProperty('translate');
+    const svg = slot.querySelector('.plan-piece svg');
+    if (!svg) return;
+    const box = label.getBoundingClientRect();
+    const hits = Array.from(svg.querySelectorAll('path, rect'), shape => shape.getBoundingClientRect())
+      .filter(rect => rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top);
+    if (!hits.length) return;
+    const left = Math.min(...hits.map(rect => rect.left)), right = Math.max(...hits.map(rect => rect.right));
+    const shift = (left + right) / 2 < (box.left + box.right) / 2
+      ? right - box.left + settings.trayLabelGap
+      : left - box.right - settings.trayLabelGap;
+    label.style.translate = shift + 'px';
   }
   function returnPiece(id, source) {
     placed.delete(id);
     source.style.removeProperty('left');
     source.style.removeProperty('top');
-    tray.querySelector('[data-slot="' + id + '"]').prepend(source);
+    const slot = tray.querySelector('[data-slot="' + id + '"]');
+    slot.prepend(source);
+    placeLabel(slot);
   }
   function confirmAnswer() {
     const dialog = root.querySelector('dialog');

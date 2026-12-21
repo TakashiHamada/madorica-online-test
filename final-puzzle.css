@@ -34,7 +34,7 @@
 }
 .plan-tray .plan-piece { touch-action:pan-y }
 .plan-slot small { grid-row:2; font-size:11px; color:#685e6a }
-.plan-piece,.plan-ground { width:calc(var(--cols) * var(--unit)); height:calc(var(--rows) * var(--unit)) }
+.plan-piece,.plan-ground,.plan-shadow { width:calc(var(--cols) * var(--unit)); height:calc(var(--rows) * var(--unit)) }
 .plan-piece { pointer-events:none; user-select:none; -webkit-user-select:none; line-height:0 }
 .plan-piece svg { width:100%; height:100%; overflow:visible }
 /* 床は紙色。塗りを消すとつかめなくなる（当たり判定を兼ねる）。壁の太さは floorplans.settings.wallThickness、壁の色は plan-parts.css。 */
@@ -55,6 +55,14 @@
 .plan-ground { left:0; top:0; fill:var(--plan-ink); pointer-events:none; shape-rendering:crispEdges }
 .framed.revealed { background:var(--plan-ink) }
 .framed.revealed .plan-layer { background:var(--plan-paper); outline:2px solid var(--plan-ink) }
+/* ドラッグ中、今離せば嵌る位置に出す影と、そのとき掴んでいるパーツの縁取り。
+   色は --plan-shadow-fill（影の塗り）・--plan-shadow-line（影の縁）・--plan-placeable（掴んでいるパーツの縁取り）で調整する。 */
+:root { --plan-shadow-fill:#ff8a1f8c; --plan-shadow-line:#ff7a00; --plan-placeable:#ff7a00 }
+.plan-shadow { pointer-events:none; line-height:0 }
+.plan-shadow svg { width:100%; height:100%; overflow:visible }
+.plan-shadow-fill { fill:var(--plan-shadow-fill) }
+.plan-shadow-line { fill:none; stroke:var(--plan-shadow-line); stroke-width:.08; stroke-linecap:square }
+.plan-ghost.placeable { filter:drop-shadow(0 0 2px var(--plan-placeable)) drop-shadow(0 0 2px var(--plan-placeable)) }
 .plan-ghost { position:fixed; z-index:10; opacity:.88; filter:drop-shadow(1px 3px 2px #30273555) }
 .plan-ghost * { pointer-events:none }
 @media (max-width:760px), (pointer:coarse) and (max-height:540px) {
