@@ -124,6 +124,11 @@ body{
 .group{padding:12px 16px;display:grid;gap:3px;background:#dce8d6;border-bottom:1px solid #adb8a8}
 .group small{font-size:13px;color:#506250;font-family:var(--symbol-font)}
 .messages{min-height:0;overscroll-behavior:contain}
+/* 同期の顔写真。名前・吹き出し・習得のお知らせを右の列に並べ、顔は左の列の先頭に置く。 */
+#chat{--face-size:40px;--face-gap:8px}
+.msg.with-face{display:grid;grid-template-columns:var(--face-size) minmax(0,1fr);column-gap:var(--face-gap)}
+.msg.with-face>:not(.face){grid-column:2}
+.face{grid-column:1;grid-row:1 / span 2;width:var(--face-size);height:var(--face-size);border-radius:50%;border:1.5px solid #8a9686;background:#d9d3c8;object-fit:cover}
 .msg b{color:#42644e;font-family:var(--symbol-font)}
 .msg:not(.mine) b{font-size:13px;letter-spacing:.05em}
 .mine b{color:#755274}
@@ -142,7 +147,7 @@ body{
 .choices button:active{translate:2px 2px;box-shadow:none}
 
 /* 魔法就職：マドリカ不動産とは別のサイトに見せる。 */
-.jobsite{min-height:100%;background:#f6f3fb;font-family:var(--symbol-font);overflow-wrap:anywhere}
+.jobsite{min-height:100%;background:#f6f3fb;overflow-wrap:anywhere}
 .js-mast{display:flex;align-items:center;justify-content:space-between;gap:12px;height:63px;padding:0 5%;background:#5b4a7d;color:#fff9ef}
 .js-brand{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:900;letter-spacing:.04em}
 .js-brand i{width:30px;height:30px}

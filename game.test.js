@@ -5,8 +5,8 @@ const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 const sources = ['content.js', 'chat.js', 'spells.js', 'plan-parts.js', 'final-floorplans.js', 'written-plan.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
 const { game, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
-  writtenPlan, writtenMap, learnedSpells, messageSpell, spellEffect, jobsitePage, progressIndex } =
-  runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,spellEffect,jobsitePage,progressIndex})', { icon: () => '' });
+  writtenPlan, writtenMap, learnedSpells, messageSpell, jobsitePage, progressIndex } =
+  runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,jobsitePage,progressIndex})', { icon: () => '' });
 
 test('筆記は問1〜4が4択、問5が5択。初回から正解可能で問5の順番違いは不合格', () => {
   assert.equal(game.questions.length, 5);
@@ -36,6 +36,13 @@ test('グループは魔法文字の名前の4人とあなた。名前を送っ�
   }
 });
 
+test('同期4人それぞれに別の顔写真があり、ファイルが存在する', () => {
+  const {members, faces} = game.group;
+  assert.deepEqual(Object.keys(faces).sort(), Object.keys(members).sort());
+  assert.equal(new Set(Object.values(faces)).size, Object.keys(members).length);
+  for (const path of Object.values(faces)) assert.ok(require('node:fs').existsSync(__dirname + '/' + path), path);
+});
+
 test('初回送信の台本は選択肢が3つと2つで、どれにも返事がある。話し手は全員グループのメンバー', () => {
   const choicePoints = game.opening.filter(line => line.choices);
   assert.deepEqual([...choicePoints.map(({choices}) => choices.length)], [3, 2]);
@@ -44,8 +51,11 @@ test('初回送信の台本は選択肢が3つと2つで、どれにも返事が
   }
   const lines = game.opening.flatMap(line => line.choices ? line.choices.flatMap(([, ...replies]) => replies) : [line]);
   for (const [speaker] of lines) assert.ok(speaker in game.group.members, speaker);
-  const links = lines.filter(([, text]) => typeof text !== 'string');
+  // 魔法就職のURLは最初の会話では出さず、問題文を送ったときの jobsiteIntro で出す。
+  assert.equal(lines.filter(([, text]) => typeof text !== 'string').length, 0);
+  const links = game.jobsiteIntro.filter(([, text]) => typeof text !== 'string');
   assert.deepEqual([...links.map(([, text]) => text.opens)], ['jobsite']);
+  for (const [speaker] of game.jobsiteIntro) assert.ok(speaker in game.group.members, speaker);
   assert.match(game.jobsite.url, /^https:\/\/[^/]+\.local\//);
   assert.equal(typeof game.opening.at(-1)[1], 'string');
 });
@@ -65,8 +75,11 @@ test('問５の選択肢は間取り図の部屋名で、トイレから駐車�
   assert.deepEqual([...garden].sort(), [...level.courtyard].sort());
 });
 
-test('問題文全文の返信は番号やキーワードへの返信と区別し、問３以外で魔法が登場する', () => {
-  const spells = ['expand','rescue',undefined,'unlock','translate'];
+test('問題文全文の返信は番号やキーワードへの返信と区別し、問２と問４で魔法が登場する', () => {
+  const spells = [undefined,'rescue',undefined,'unlock',undefined];
+  // 魔法就職の案内は一度きりなので、先に済ませた状態で返事だけを比べる。
+  const {game, chatReplies, messageSpell} = runInNewContext(
+    sources.join('\n') + '\njobsiteIntroduced = true;\n({game,chatReplies,messageSpell})', { icon: () => '' });
   game.questions.forEach(([prompt, options], i) => {
     const full = prompt ?? game.magic.written;
     const replies = chatReplies(full);
@@ -81,54 +94,55 @@ test('問題文全文の返信は番号やキーワードへの返信と区別�
   assert.equal(chatReplies(game.questions[2][0])[0][1], '４番の選択肢ヤバいだろ');
 });
 
-test('魔法就職の記事を本文だけ、または見出しや鍵の表示ごと貼っても、進行に合う案内が返る', () => {
-  const {jobsitePage, chatReplies, learnedSpells} = runInNewContext(
-    sources.join('\n') + '\n({jobsitePage,chatReplies,learnedSpells})', { icon: () => '' });
+test('魔法就職のURLは、問５以外の問題文を初めて送ったときに一度だけ、返事のあとに出る', () => {
+  for (const first of [0, 1, 2, 3]) {
+    const {game, chatReplies} = runInNewContext(sources.join('\n') + '\n({game,chatReplies})', { icon: () => '' });
+    // 問５の問題文や問題番号では出ない。
+    assert.equal(chatReplies(game.magic.written), game.writtenHelp);
+    assert.equal(chatReplies('問' + (first + 1)).length, 1);
+    const replies = chatReplies(game.questions[first][0]);
+    assert.deepEqual([...replies], [...game.promptReplies[first], ...game.jobsiteIntro]);
+    game.questions.slice(0, -1).forEach(([prompt], i) => assert.equal(chatReplies(prompt), game.promptReplies[i]));
+  }
+});
+
+test('魔法就職は最初から日本語で、鍵が開くまで続きは出ない。記事を貼ると進行に合う案内が返る', () => {
+  const {game, jobsitePage, chatReplies, learnedSpells, messageSpell} = runInNewContext(
+    sources.join('\n') + '\n({game,jobsitePage,chatReplies,learnedSpells,messageSpell})', { icon: () => '' });
+  const {voices, locked} = game.jobsite;
   const articles = () => Array.from(jobsitePage().matchAll(/<article class="voice">([\s\S]*?)<\/article>/g),
     ([, html]) => [html.match(/<p>(.*?)<\/p>/)[1], html.replace(/<[^>]+>/g, '\n')]);
-  const original = articles();
-  assert.equal(original.length, 4);
   const reply = text => chatReplies(text)[0][1];
-  for (const text of original.flat()) {
-    assert.match(reply(text), /問５/);
-    assert.equal(messageSpell(reply(text)), undefined);
+  const initial = jobsitePage();
+  assert.match(initial, /魔法就職/);
+  assert.match(initial, /aria-current="page">口コミ/);
+  assert.equal(initial.match(/disabled/g).length, 3);
+  assert.equal(initial.split('🔒 ' + locked).length - 1, 4);
+  for (const {title, lead, rest} of voices) {
+    assert.ok(initial.includes(title) && initial.includes(lead));
+    assert.ok(!initial.includes(rest));
   }
-  learnedSpells.add('translate');
-  assert.match(jobsitePage(), /ここから先の口コミは閲覧できません/);
-  assert.doesNotMatch(jobsitePage(), /data-cast/);
-  const translated = articles();
-  for (const text of [...original.flat(), ...translated.flat()]) {
+  assert.equal(articles().length, 4);
+  for (const text of [...articles().flat(), locked]) {
     assert.match(reply(text), /問４/);
     assert.equal(messageSpell(reply(text)), undefined);
   }
   learnedSpells.add('unlock');
-  assert.doesNotMatch(jobsitePage(), /🔒|data-cast/);
-  for (const {lead,rest} of game.jobsite.voices) assert.ok(jobsitePage().includes(lead + rest));
+  const unlocked = jobsitePage();
+  assert.doesNotMatch(unlocked, /🔒|data-cast/);
+  assert.ok(!unlocked.includes(locked));
+  for (const {lead, rest} of voices) assert.ok(unlocked.includes(lead + rest));
   articles().forEach((copies, i) => {
     for (const text of copies) assert.ok(reply(text).includes('問' + '４１３２'[i]));
   });
+  assert.match(reply(locked), /もう鍵は開いてる/);
   assert.match(reply(game.magic.written.slice(0, -3)), /途中で切れてる/);
 });
 
-test('４つの魔法に効果説明がある。解錠を先に覚えても、翻訳の習得で全文が日本語になる', () => {
-  const {voices, locked} = game.jobsite;
-  for (const id of Object.keys(game.spells)) assert.ok(spellEffect(id));
-  const initial = jobsitePage();
-  assert.doesNotMatch(initial, /魔法就職|口コミ|マドリカ|体験談/);
-  assert.equal(initial.split('🔒').length - 1, 4);
-  learnedSpells.add('unlock');
-  assert.match(spellEffect('unlock'), /魔法文字/);
-  const unlocked = jobsitePage();
-  assert.doesNotMatch(unlocked, /🔒|魔法就職|口コミ|マドリカ|体験談/);
-  assert.ok(unlocked.match(/<p>.*?<\/p>/g).every((article,i) =>
-    article.length > initial.match(/<p>.*?<\/p>/g)[i].length));
-  learnedSpells.add('translate');
-  assert.match(spellEffect('translate'), /続きまで日本語/);
-  const translated = jobsitePage();
-  assert.match(translated, /aria-current="page">口コミ/);
-  assert.equal(translated.match(/disabled/g).length, 3);
-  assert.ok(!translated.includes(locked));
-  for (const {lead, rest} of voices) assert.ok(translated.includes(lead + rest));
+test('魔法は３つで、どれにも効果説明がある。魔法文字を訳す魔法はない', () => {
+  assert.deepEqual(Object.keys(game.spells).sort(), ['expand', 'rescue', 'unlock']);
+  for (const id of Object.keys(game.spells)) assert.ok(game.spellEffects[id], id);
+  assert.deepEqual(Object.keys(game.spellEffects).sort(), Object.keys(game.spells).sort());
 });
 
 test('友達4人と100パターンの会話。各パターンの先頭の語に対応する', () => {
@@ -147,9 +161,9 @@ test('友達4人と100パターンの会話。各パターンの先頭の語に�
   assert.equal(chatReplies('問５')[0][1], questionHints[4][2]);
 });
 
-test('筆記と実技の魔法文章を区別して全文翻訳する', () => {
+test('筆記と実技の魔法文章を区別して、同期が全文を読む。読むのに魔法は使わない', () => {
   const reply = chatReplies(game.magic.written.replaceAll(' ', '\n'));
-  assert.equal(reply[1][1], '試験じゃ、ホンヤークも禁止だったし');
+  assert.ok(reply.every(line => line.choices || messageSpell(line[1]) === undefined));
   assert.equal(reply[3][1], '“トイレに行ったら、クローゼットで着替えて、車で出社。どの順番？”');
   for (const [device, text] of [['wheel', 'ホイールで拡大縮小'], ['pinch', 'ピンチで拡大縮小']]) {
     const [spell] = game.magic.zoom[device];
@@ -242,18 +256,21 @@ test('進行度は全11段階。筆記は初回送信と口コミの魔法の数
   for (const phase of ['written', 'failed']) {
     assert.equal(progressIndex(phase), at('written'));
     assert.equal(progressIndex(phase, {attempts: 1}), at('consult'));
-    // どちらの魔法を先に覚えても同じ番号に進む。
-    assert.equal(progressIndex(phase, {attempts: 1, learned: new Set(['translate'])}), at('jobsite1'));
-    assert.equal(progressIndex(phase, {attempts: 2, learned: new Set(['unlock', 'expand'])}), at('jobsite1'));
-    assert.equal(progressIndex(phase, {attempts: 1, learned: new Set(['unlock', 'translate'])}), at('jobsite2'));
+    // 魔法就職のURLを教わると口コミを読む段階、カギアケールを覚えると続きを読む段階へ進む。
+    assert.equal(progressIndex(phase, {attempts: 1, learned: new Set(['rescue'])}), at('consult'));
+    assert.equal(progressIndex(phase, {attempts: 1, jobsiteShared: true}), at('jobsite1'));
+    assert.equal(progressIndex(phase, {attempts: 2, jobsiteShared: true, learned: new Set(['rescue'])}), at('jobsite1'));
+    assert.equal(progressIndex(phase, {attempts: 1, jobsiteShared: true, learned: new Set(['unlock'])}), at('jobsite2'));
   }
   const practical = floorplans.levels.map((_, practicalStep) => progressIndex('practical', {practicalStep}));
   assert.deepEqual([...practical], [at('practical1'), at('practical2'), at('practical3')]);
   floorplans.levels.forEach((_, practicalStep) => assert.equal(progressIndex('retry', {practicalStep}), practical[practicalStep]));
-  assert.equal(progressIndex('hired', {attempts: 1, learned: new Set(['translate'])}), at('hired'));
-  // 途中開始で覚えている魔法は、その段階の番号と食い違わない。
+  assert.equal(progressIndex('hired', {attempts: 1, learned: new Set(['unlock'])}), at('hired'));
+  // 途中開始で覚えている魔法は、その段階の番号と食い違わない（jobsite1 以降はURLも案内済みで始まる）。
   for (const id of ['jobsite1', 'jobsite2'])
-    assert.equal(progressIndex('written', {attempts: 1, learned: new Set(stages[at(id)].spells)}), at(id));
+    assert.equal(progressIndex('written', {attempts: 1, jobsiteShared: true, learned: new Set(stages[at(id)].spells ?? [])}), at(id));
+  // トビダースは実技の最終問題で覚えるので、それより前の段階では覚えていない。
+  for (const {id, spells = []} of stages.slice(0, at('hired'))) assert.ok(!spells.includes('expand'), id);
 });
 
 test('後日談で同期に相談するとタスケール、実技の最終問題の右下の魔法文字を送るとトビダースの名前が返事に出る', () => {
@@ -264,6 +281,10 @@ test('後日談で同期に相談するとタスケール、実技の最終問�
   assert.ok(replies[0][1].includes(game.magic.expand[1]));
   // 途中までしか送らなかったときは、全文を送るよう案内する。
   assert.ok(!teaches(chatReplies(game.magic.expand[0].slice(0, -3)), 'expand'));
+  // トビダースは実技の最終問題の魔法文字への返事でしか出ない。
+  const scripted = [...game.opening.flatMap(line => line.choices ? line.choices.flatMap(([, ...replies]) => replies) : [line]),
+    ...game.promptReplies.flat(), ...game.writtenHelp, ...game.jobsiteIntro, ...Object.values(game.consultReplies).flat()];
+  assert.ok(!scripted.some(line => !line.choices && typeof line[1] === 'string' && teaches([line], 'expand')));
   const normalize = text => text.replace(/\s/g, '');
   for (const other of [game.magic.written, ...Object.values(game.magic.zoom).map(([magic]) => magic)])
     assert.ok(!normalize(other).includes(normalize(game.magic.expand[0])) && !normalize(game.magic.expand[0]).includes(normalize(other)));

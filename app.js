@@ -4,7 +4,8 @@ const viewport = $('#viewport');
 const mobile = matchMedia('(max-width:760px), (pointer:coarse) and (max-height:540px)');
 const state = {
   phase: 'home', answers: [], history: [], attempts: 0, wrong: [],
-  front: 'browser', unread: 0, reviewingHome: false, examScroll: 0, tab: 'madorica', practicalStep: 0
+  front: 'browser', unread: 0, reviewingHome: false, examScroll: 0, tab: 'madorica', practicalStep: 0,
+  jobsiteShared: false  // 同期から魔法就職のURLを教わったか
 };
 const icon = name => `<i aria-hidden="true" data-icon="${name}"></i>`;
 // サイトのヘッダー。data-assemble は画面移動のときの段階描画の段（page-assemble.css）。
@@ -275,7 +276,7 @@ $('#visit-jobsite').onclick = () => {
 };
 
 function showSpellEffect(id) {
-  const onJobsite = id === 'translate' || id === 'unlock';
+  const onJobsite = id === 'unlock';
   if (onJobsite && tabViews.jobsite.firstElementChild) renderJobsite();
   if (id === 'expand') finalPuzzle.updateAction();  // 右下の欄もズーム率に替わる
   if (id === 'rescue' && $('.rescue-action')) showRescueAction();
@@ -284,7 +285,7 @@ function showSpellEffect(id) {
   emblem.dataset.icon = id;
   drawIcon(emblem);
   $('#spell-title').textContent = game.spells[id];
-  $('#spell-description').textContent = spellEffect(id);
+  $('#spell-description').textContent = game.spellEffects[id];
   $('#visit-jobsite').hidden = !onJobsite;
   spellDialog.showModal();
   playChime(game.spellChime);
@@ -300,8 +301,8 @@ function learnSpell(id, entry) {
   notice.textContent = game.spells[id] + 'が使えるようになりました';
   entry.append(notice);
   notice.scrollIntoView({block:'nearest'});
-  // 筆記の進行度は、口コミを読む魔法を覚えた数で進む。
-  if (!state.reviewingHome && (state.phase === 'written' || state.phase === 'failed')) showProgress(currentProgress());
+  // 筆記の進行度は、口コミの鍵を開けるカギアケールで進む。
+  updateWrittenProgress();
   showSpellEffect(id);
 }
 function friendText(body, text, entry) {
@@ -327,12 +328,30 @@ function appendMessage([sender, text], quiet = false) {
   const entry = document.createElement('div');
   const mine = sender === 'あなた';
   entry.className = mine ? 'msg mine' : 'msg';
+  const face = game.group.faces[sender];
+  if (face) {
+    // 顔は飾り。読み上げは名前で足りるので alt は空にする。
+    const photo = document.createElement('img');
+    photo.className = 'face';
+    photo.src = face;
+    photo.alt = '';
+    photo.width = photo.height = 96;
+    entry.classList.add('with-face');
+    entry.append(photo);
+  }
   const name = document.createElement('b');
   name.textContent = mine ? sender : (game.group.members[sender] ?? sender);
   const body = document.createElement('p');
   if (mine) body.textContent = text;
   else if (typeof text === 'string') friendText(body, text, entry);
-  else body.append(chatLink(text.opens));
+  else {
+    body.append(chatLink(text.opens));
+    // 筆記の進行度は、魔法就職のURLを教わった時点でも進む。
+    if (text.opens === 'jobsite') {
+      state.jobsiteShared = true;
+      updateWrittenProgress();
+    }
+  }
   entry.append(name, body);
   $('.messages').append(entry);
   if (quiet) return;
@@ -605,7 +624,10 @@ const progressStages = game.progress.stages;
 const progressStart = $('#progress-start');
 const stageIndex = id => progressStages.findIndex(stage => stage.id === id);
 const currentProgress = () => progressIndex(state.reviewingHome ? 'home' : state.phase,
-  { practicalStep: state.practicalStep, attempts: state.attempts, learned: learnedSpells });
+  { practicalStep: state.practicalStep, attempts: state.attempts, learned: learnedSpells, jobsiteShared: state.jobsiteShared });
+function updateWrittenProgress() {
+  if (!state.reviewingHome && (state.phase === 'written' || state.phase === 'failed')) showProgress(currentProgress());
+}
 function showProgress(index) {
   if (index < 0) return;
   const number = $('#progress-number');
@@ -650,7 +672,8 @@ function requestedStart() {
   return debugMode && Number.isInteger(number) && number >= 1 && number <= progressStages.length ? number - 1 : 0;
 }
 // 筆記の初回送信より後の場面では、初回の会話を最初の選択肢で済ませた状態でメッセージを開く。
-function restoreChat() {
+// withJobsite のときは、魔法就職のURLを案内した会話も済ませておく。
+function restoreChat(withJobsite) {
   $('[data-front="chat"]').hidden = $('#open-chat').hidden = false;
   for (const line of game.opening) {
     if (!line.choices) {
@@ -661,6 +684,10 @@ function restoreChat() {
     appendMessage(['あなた', label], true);
     replies.forEach(reply => appendMessage(reply, true));
   }
+  if (withJobsite) {
+    jobsiteIntroduced = true;
+    game.jobsiteIntro.forEach(line => appendMessage(line, true));
+  }
   setCompose('free');
   bringForward('browser');
 }
@@ -670,7 +697,7 @@ function startAt(index) {
   (stage.spells ?? []).forEach(id => learnedSpells.add(id));
   if (index > stageIndex('written')) {
     state.attempts = 1;
-    restoreChat();
+    restoreChat(index >= stageIndex('jobsite1'));
   }
   // 筆記の途中の段階は、不合格画面ではなく回答前の筆記から始める。
   if (index >= stageIndex('practical1')) {
