@@ -20,14 +20,14 @@ test('会社案内の目次・仮画像と、初回受験と受験中のボタ�
   assert.match(homepage(true), /data-action="start">試験に戻る/);
 });
 
-test('筆記は問1〜4が4択、問5が5択。初回から正解可能で問5の順番違いは不合格', () => {
+test('筆記は問1〜4が4択、問5が6択。初回から正解可能で問5の順番違いは不合格', () => {
   assert.equal(game.questions.length, 5);
-  assert.deepEqual(Array.from(game.questions, ([, options]) => options.length), [4,4,4,4,5]);
+  assert.deepEqual(Array.from(game.questions, ([, options]) => options.length), [4,4,4,4,6]);
   const answers = [4, 3, 4, 1, 3];
-  const order = [5, 2, 4, 1, 4, 2, 3];
+  const order = [6, 2, 4, 1, 5, 2, 3];
   assert.deepEqual([...gradeWritten(answers, order)], []);
   assert.deepEqual([...gradeWritten(answers, [2,...order])], []);
-  for (const wrong of [[3], [5,2,4,1,2,4,3], order.slice(0,-1), [5,2,4,1,4,2,2,3], [...order,2,3]]) {
+  for (const wrong of [[3], [6,2,4,5,1,2,3], order.slice(0,-1), [6,2,4,1,5,2,2,3], [...order,2,3]]) {
     assert.deepEqual([...gradeWritten(answers, wrong)], [5]);
   }
   for (let i = 0; i < answers.length; i++) {
@@ -77,7 +77,7 @@ test('問５の選択肢は間取り図の部屋名で、トイレから駐車�
   const names = [...html.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(match => match[1]);
   const options = game.questions.at(-1)[1];
   for (const option of options) assert.ok(names.includes(option), option);
-  const route = ['トイレ','廊下','主寝室','WIC','主寝室','廊下','駐車場'];
+  const route = ['トイレ','廊下','キッチン','クローゼット','主寝室','廊下','駐車場'];
   assert.deepEqual(route.map(room => options.indexOf(room) + 1), [...game.sequence]);
   assert.ok(html.includes(floorplans.areaPath(floorplans.levels.at(-1).courtyard)));
   // 間取り図の家は実技3の白い枠と同じ大きさで、中庭も同じマス。
@@ -106,11 +106,13 @@ test('問題文全文の返信は番号やキーワードへの返信と区別�
   assert.equal(chatReplies(game.questions[2][0])[0][1], '４番の選択肢ヤバいだろ');
 });
 
-test('魔法就職のURLは、問５以外の問題文を初めて送ったときに一度だけ、返事のあとに出る', () => {
-  for (const first of [0, 1, 2, 3]) {
+test('魔法就職のURLは、問２〜４の問題文を初めて送ったときに一度だけ、返事のあとに出る。問１は社長挨拶へ誘導する', () => {
+  for (const first of [1, 2, 3]) {
     const {game, chatReplies} = runInNewContext(sources.join('\n') + '\n({game,chatReplies})', { icon: () => '' });
-    // 問５の問題文や問題番号では出ない。
+    // 問１・問５の問題文や問題番号では出ない。
     assert.equal(chatReplies(game.magic.written), game.writtenHelp);
+    assert.equal(chatReplies(game.questions[0][0]), game.promptReplies[0]);
+    assert.ok(game.promptReplies[0].some(([, text]) => text.includes('ホームページ')));
     assert.equal(chatReplies('問' + (first + 1)).length, 1);
     const replies = chatReplies(game.questions[first][0]);
     assert.deepEqual([...replies], [...game.promptReplies[first], ...game.jobsiteIntro]);
@@ -218,7 +220,7 @@ test('友達4人と100パターンの会話。各パターンの先頭の語に�
 test('筆記と実技の魔法文章を区別して、同期が全文を読む。読むのに魔法は使わない', () => {
   const reply = chatReplies(game.magic.written.replaceAll(' ', '\n'));
   assert.ok(reply.every(line => line.choices || messageSpell(line[1]) === undefined));
-  assert.equal(reply[3][1], '“トイレに行ったら、クローゼットで着替えて、車で出社。どの順番？”');
+  assert.equal(reply[3][1], '“トイレに行ったら、キッチンでコーヒーを取って、着替えて、目覚まし時計をセットして、駐車場へ。どの順番？”');
   for (const [device, text] of [['wheel', 'ホイールで拡大縮小'], ['pinch', 'ピンチで拡大縮小']]) {
     const [spell] = game.magic.zoom[device];
     const replies = chatReplies('これ読める？ ' + spell);
@@ -238,7 +240,8 @@ test('問５の会話は２回の返信を待ち、答え（道順や選ぶ順�
     } else {
       assert.ok(line[0] in game.group.members);
       assert.ok(!line[1].includes('→'), line[1]);
-      assert.ok(!/間取り図|トイレから|駐車場/.test(line[1]), line[1]);
+      // 問題文の訳（“…”）は行き先の部屋名を含むので、それ以外の台詞で道順に触れていないかを見る。
+      if (!line[1].startsWith('“')) assert.ok(!/間取り図|トイレから|駐車場/.test(line[1]), line[1]);
     }
   });
   assert.deepEqual(prompts, [

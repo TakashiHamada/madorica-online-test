@@ -282,7 +282,6 @@ body{
 .written-plan .plan-room{font:bold 16px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
 .written-plan .plan-sub{font:13px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
 .written-plan .plan-site{fill:none;stroke:var(--plan-ink);stroke-width:var(--plan-line);vector-effect:non-scaling-stroke}
-.written-plan .plan-thin{fill:none;stroke:var(--plan-ink);stroke-width:var(--plan-line)}
 .written-plan .plan-hatch{stroke:var(--plan-ink);stroke-width:.6}
 
 .cast{padding:7px 16px;border:1px solid var(--ink);border-radius:18px;background:#624687;color:white;font-size:14px;font-weight:bold}

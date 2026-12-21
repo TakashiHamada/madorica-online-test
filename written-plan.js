@@ -3,10 +3,10 @@
 // 家は実技3の白い枠と同じ 11×11 マスで、中庭（.）も同じ形。紙の大きさは writtenPlanStyle の paper で、家がなるべく大きく見えるよう余白を詰めてある。
 
 // 見た目の調整値。紙の幅と高さ・1マスの大きさ・家の左上の位置・壁厚・扉や窓の開口幅（単位は紙の座標）。
-const writtenPlanStyle = { paper: [840, 810], cell: 64, left: 24, top: 24, wall: 9, door: 36, entrance: 60, window: 50 };
+const writtenPlanStyle = { paper: [840, 784], cell: 64, left: 24, top: 24, wall: 9, door: 36, entrance: 60, window: 50 };
 
 // 1文字＝1マス。同じ文字は同じ部屋で、違う文字との境に壁を引く。
-// L: LDK、W: WIC、M: 主寝室、H: 廊下、T: トイレ、S: 洗面所、B: 浴室、C: 洋室のクローゼット、R: 洋室、E: 玄関、.: 中庭
+// L: LDK、W: クローゼット（ウォークイン）、M: 主寝室、H: 廊下、T: トイレ、S: 洗面所、B: 浴室、C: 洋室のクローゼット、R: 洋室、E: 玄関、.: 中庭
 // 中庭（.）は実技3の枠と同じ並びにすること（テストで確かめている）。
 const writtenMap = [
   'LLLLWWWWMMM',
@@ -33,15 +33,15 @@ const planRooms = [
   ['ダイニング', null, 2, 2.55],
   ['LDK', '(約17帖)', 1, 5.4],
   ['リビング', null, 2, 9.65],
-  ['WIC', null, 6, .78],
+  ['クローゼット', null, 6, .78],
   ['廊下', null, 5.5, 1.62],
   ['主寝室', '(約4.5帖)', 9.5, .5],
   ['トイレ', null, 8.5, 4.42],
   ['洗面所', null, 9.6, 4.6],
   ['浴室', null, 10, 6.55],
   ['洋室', '(約4帖)', 8.2, 9.75],
-  ['玄関', null, 5.5, 9.6],
-  ['アプローチ', null, 5.5, 11.85],
+  // 玄関は部屋（4〜7, 9〜11 マス）の真ん中。文字のベースラインなので中心より少し下にする。
+  ['玄関', null, 5.5, 10.1],
   // 駐車場は描かず、勝手口の外に行き先だけ書く（問５の道順の最後の選択肢）。
   ['駐車場', null, 12.05, 3.19]
 ];
@@ -69,7 +69,8 @@ function writtenOpenings() {
   // 横の壁では side -1 が上、1 が下。縦の壁（90°）では -1 が右、1 が左へ開く。
   return [
     onWall(4, 1.22, 90, hinged(door, wall, -1)),     // LDK → 廊下
-    onWall(8, .22, 90, hinged(door, wall, -1)),      // WIC → 主寝室
+    onWall(4, .22, 90, hinged(door, wall, 1)),       // クローゼット → キッチン（問５の道順で通る。ハンガーに当たらないようキッチン側へ開く）
+    onWall(8, .22, 90, hinged(door, wall, -1)),      // クローゼット → 主寝室
     onWall(9.22, 3, 0, hinged(door, wall, -1)),      // 廊下 → 主寝室
     onWall(8.22, 4, 0, hinged(door, wall, -1)),      // トイレ（廊下へ開く）
     onWall(10.22, 4, 0, hinged(door, wall, 1)),      // 廊下 → 洗面所
@@ -109,8 +110,9 @@ function writtenFixtures() {
     chair(tableX + 17, tableY + 43, true), chair(tableX + 61, tableY + 43, true),
     // リビングのソファは西の壁に沿わせる
     `<g transform="translate(${planX(0) + inset} ${planY(8.85)}) rotate(-90)">${p.sofa(0, 0, 100, 40)}</g>`,
-    // WIC の北の壁のハンガー
+    // クローゼットの北の壁のハンガーと、洋室のクローゼット（C）のハンガー
     p.hanger(planX(4) + 12, planY(0) + inset + 3, 232, 18),
+    p.hanger(planX(9) + 12, planY(8) + inset + 3, 104, 18),
     // ベッドは枕を東の壁へ向ける
     turn(planX(11) - inset - 53, planY(1.55), p.bed(planX(11) - inset - 106, planY(1.55) - 24, 106, 48)),
     turn(planX(11) - inset - 53, planY(10.3), p.bed(planX(11) - inset - 106, planY(10.3) - 24, 106, 48)),
@@ -121,15 +123,13 @@ function writtenFixtures() {
   ].join('');
 }
 
-// 屋外（アプローチと、勝手口から駐車場への矢印）と敷地の境界は細線、玄関の上がり框も細線。
+// 屋外（勝手口から駐車場への矢印）と敷地の境界は細線。アプローチと玄関の上がり框は描かない。
 function writtenGrounds() {
   const [width, height] = writtenPlanStyle.paper;
   return `<g class="plan-site">
     <rect x="8" y="8" width="${width - 16}" height="${height - 16}"/>
-    <path d="M${planX(4.25)} ${planY(11)}V${height - 14}H${planX(6.75)}V${planY(11)}"/>
     <path d="M${planX(11.65)} ${planY(3.5)}H${planX(12.5)}m-8 -6 8 6-8 6"/>
-  </g>
-  <path class="plan-thin" d="M${planX(4)} ${planY(10.1)}H${planX(7)}"/>`;
+  </g>`;
 }
 
 // 中庭の地面を斜線で示す（色は使わない）。形は実技3の枠の中庭そのもので、壁は writtenWalls が引く。

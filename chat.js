@@ -27,7 +27,7 @@ const smallTalk = [
 
 // 同義語は | で区切る。長い語句を優先する。
 const questionHints = [
-  ['心構え|自立心|素直さ','ユイ','社長の言うことなら何でも聞く素直な人が欲しいんだって。'],
+  ['心構え|自立心|素直さ','ユイ','ホームページの社長のご挨拶、読んでみた？ どんな人が欲しいか、遠回しに書いてあったよ。'],
   ['退勤間際|後輩|残業','レン','ここ、仕事が終わっても会社から出られないんだろ？ なら急ぐこともないよな。'],
   ['風邪|体調不良|欠勤','ソラ','先輩は休む代わりに、自分から給料を減らしてくださいって言ったらしいよ。'],
   ['事故物件|好条件|現場','ミオ','オバケが出たらまず現場に行くんだって。魔法を使えばなんとかなるよ。'],
@@ -133,12 +133,12 @@ function jobsiteReplies(text) {
   return [['ミオ', '魔法就職の記事だね。筆記の' + questions + 'の参考になりそうだよ。']];
 }
 
-// 魔法就職のURLは、問１〜４の問題文を初めて送ったときに一度だけ、返事のあとに案内する。
-// 途中開始では app.js が案内済みにする。
+// 魔法就職のURLは、game.jobsiteIntroQuestions（問２〜４）の問題文を初めて送ったときに一度だけ、返事のあとに案内する。
+// 問１は会社案内の社長挨拶へ誘導するだけで、URLは出さない。途中開始では app.js が案内済みにする。
 let jobsiteIntroduced = false;
 function promptReplies(question) {
   const replies = game.promptReplies[question];
-  if (jobsiteIntroduced) return replies;
+  if (jobsiteIntroduced || !game.jobsiteIntroQuestions.includes(question + 1)) return replies;
   jobsiteIntroduced = true;
   return [...replies, ...game.jobsiteIntro];
 }
