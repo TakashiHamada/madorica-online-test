@@ -1,4 +1,4 @@
-const finalPuzzle = (() => {
+const practicalPuzzle = (() => {
   const {levels, settings, snapPosition, releasePosition, solved} = floorplans;
   const placed = new Map();
   const pointers = new Map();

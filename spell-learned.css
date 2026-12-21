@@ -12,7 +12,7 @@
 .learned { margin-top:5px; font-size:12px; font-weight:bold; color:#513777 }
 
 /* 魔法を覚えたダイアログ。黒地に白文字の落ち着いた見た目。色と速さはここの変数で調整する。 */
-#spell-effect {
+#spell-learned {
   --spell-bg:#141317;
   --spell-text:#f6f4f8;
   --spell-muted:#b3aeb9;       /* 「魔法を覚えました」の見出し */
@@ -30,7 +30,7 @@
   /* 矢印（position:fixed）を画面基準で置くため、ダイアログ自体には transform をかけない */
   overflow:visible;
 }
-#spell-effect::backdrop { background:#0d0c10b3 }
+#spell-learned::backdrop { background:#0d0c10b3 }
 .spell-details { padding:26px 26px 24px; max-height:90dvh; overflow:auto }
 .spell-details strong { display:block; font-size:12px; font-weight:normal; letter-spacing:.3em; color:var(--spell-muted) }
 .spell-details h2 { margin:6px 0 14px; font-size:clamp(23px,6vw,28px); font-weight:bold; letter-spacing:.08em }
@@ -56,9 +56,9 @@
 }
 .spell-pointer[hidden] { display:none }
 @media (prefers-reduced-motion:no-preference) {
-  #spell-effect[open] { animation:spell-fade var(--spell-arrival) ease-out }
-  #spell-effect[open] .spell-details { animation:spell-arrive var(--spell-arrival) ease-out 120ms both }
-  #spell-effect[open] .spell-pointer { animation:pointer-bounce var(--pointer-period) ease-in-out infinite }
+  #spell-learned[open] { animation:spell-fade var(--spell-arrival) ease-out }
+  #spell-learned[open] .spell-details { animation:spell-arrive var(--spell-arrival) ease-out 120ms both }
+  #spell-learned[open] .spell-pointer { animation:pointer-bounce var(--pointer-period) ease-in-out infinite }
 }
 @keyframes spell-fade { from { opacity:0 } }
 @keyframes spell-arrive { from { opacity:0; transform:translateY(10px) } }

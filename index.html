@@ -8,9 +8,9 @@
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="company.css">
   <link rel="stylesheet" href="plan-parts.css">
-  <link rel="stylesheet" href="final-puzzle.css">
-  <link rel="stylesheet" href="spell-effect.css">
-  <link rel="stylesheet" href="progress.css">
+  <link rel="stylesheet" href="practical-puzzle.css">
+  <link rel="stylesheet" href="spell-learned.css">
+  <link rel="stylesheet" href="osbar.css">
   <link rel="stylesheet" href="page-assemble.css">
   <link rel="stylesheet" href="hint.css">
   <link rel="stylesheet" href="spell-cast.css">
@@ -19,11 +19,11 @@
   <script defer src="art.js"></script>
   <script defer src="sound-settings.js"></script>
   <script defer src="content.js"></script>
-  <script defer src="chat.js"></script>
+  <script defer src="chat-replies.js"></script>
   <script defer src="spells.js"></script>
   <script defer src="plan-parts.js"></script>
-  <script defer src="final-floorplans.js"></script>
-  <script defer src="final-puzzle.js"></script>
+  <script defer src="floorplans.js"></script>
+  <script defer src="practical-puzzle.js"></script>
   <script defer src="written-plan.js"></script>
   <script defer src="hint.js"></script>
   <script defer src="company.js"></script>
@@ -135,7 +135,7 @@
   </aside>
   <button id="open-chat" aria-controls="chat" aria-label="メッセージを開く" hidden><i data-icon="chat"></i><span class="unread"></span></button>
   <button id="close-chat" hidden>×　閉じる</button>
-  <dialog id="spell-effect" aria-labelledby="spell-title" aria-describedby="spell-description spell-guide">
+  <dialog id="spell-learned" aria-labelledby="spell-title" aria-describedby="spell-description spell-guide">
     <div class="spell-details">
       <strong>魔法を覚えました</strong>
       <h2 id="spell-title"></h2>

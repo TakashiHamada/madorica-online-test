@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
-const sources = ['sound-settings.js', 'content.js', 'company.js', 'chat.js', 'spells.js', 'plan-parts.js', 'final-floorplans.js', 'written-plan.js', 'ending.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
+const sources = ['sound-settings.js', 'content.js', 'company.js', 'chat-replies.js', 'spells.js', 'plan-parts.js', 'floorplans.js', 'written-plan.js', 'ending.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
 const { game, soundSettings, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
   writtenPlan, writtenMap, learnedSpells, messageSpell, jobsitePage, progressIndex, endingPage, afterStoryPage } =
   runInNewContext(sources.join('\n') + '\n({game,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,jobsitePage,progressIndex,endingPage,afterStoryPage})',

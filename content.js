@@ -346,7 +346,7 @@ const game = {
 // キーは progress.stages の id で、その場面にいる間だけ表示する。
 // 配列の上から順に具体的になり、最後の1つを「答え」として出す。文中の \n は改行。
 // 段と段の間には more（最後の答えの手前だけ toAnswer）を挟み、スクロールしないと次の段が見えないようにする。
-// 筆記の答えは問題・口コミの原稿から組み立てる。実技の答えと扉の位置は final-floorplans.js の designs、
+// 筆記の答えは問題・口コミの原稿から組み立てる。実技の答えと扉の位置は floorplans.js の designs、
 // 問５の道順の説明は written-plan.js の間取り図と合わせて書いてあるので、そちらを変えたら直すこと。
 const fullWidthDigit = n => '０１２３４５６７８９'[n];
 const magicOptions = game.questions.at(-1)[1];

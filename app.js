@@ -145,12 +145,12 @@ function renderWritten(enter = false) {
   finishPage('written', enter);
 }
 function renderPractical(enter = false) {
-  finalPuzzle.unmount();
+  practicalPuzzle.unmount();
   if (enter) setPageEnter(viewport, true, state.phase === 'hired');
   const view = pages.practical;
   switch (state.phase) {
     case 'practical':
-      finalPuzzle.mount(view, passed => {
+      practicalPuzzle.mount(view, passed => {
         state.phase = passed ? 'hired' : 'retry';
         playSound(passed ? 'hired' : 'practicalFailed');
         render();
@@ -369,7 +369,7 @@ function scrollMessages() {
   const log = $('.messages');
   log.scrollTop = log.scrollHeight;
 }
-const spellDialog = $('#spell-effect');
+const spellDialog = $('#spell-learned');
 $('#dismiss-spell').onclick = () => {
   playSound('spellDialogClose');
   spellDialog.close();
@@ -386,7 +386,7 @@ function pointToStartButton() {
 addEventListener('resize', () => { if (spellDialog.open) pointToStartButton(); });
 
 function showSpellEffect(id) {
-  if (id === 'expand') finalPuzzle.updateAction();  // 右下の欄もズーム率に替わる
+  if (id === 'expand') practicalPuzzle.updateAction();  // 右下の欄もズーム率に替わる
 
   // 題名は魔法の種類と名前（例：解錠魔法　カギアケール）。幅が足りないときは種類と名前の間で折り返す。
   const [type, name] = [game.spellCasts[id].type, game.spells[id]].map(text => {
