@@ -3,7 +3,8 @@
 // 中央に魔法の種類と名前を出す。名前が消えると魔法ごとの演出が始まり、その途中でOSの要素が変わる。
 //   カギアケール：魔法就職のページで使うと、鍵が飛んでいってアドレスバーの錠前がその場で爆発して消え、口コミの鍵が開く。
 //                 鍵が開くのは一度だけ。ほかのページや、鍵を開けたあとに使っても何も起きない
-//   トビダース　：ブラウザが枠を飛び出して画面いっぱいに広がる（もう一度で元に戻る）。メッセージアプリは広げない
+//   トビダース　：ブラウザが枠を飛び出して画面いっぱいに広がる。メッセージアプリは広げない。
+//                 すでに広がっているときに使っても何も起きない
 //   タスケール　：ハートが集まって案内役（ヒント）を呼ぶ。後日談の選択肢が出ていれば同期を助けに行く
 // 文言と時間と音は content.js の game.startMenu / game.spellCastIntro / game.spellCasts、音量は sound-settings.js、
 // 色と大きさは spell-cast.css、魔法陣と画面枠の画像は assets/magic。
@@ -169,11 +170,10 @@ const spellMenu = (() => {
     },
 
     expand(layer) {
+      const frame = $('#browser');
+      if (frame.classList.contains('popped-out')) return null;
       // 広げるのはブラウザだけ。メッセージアプリが手前にあるときは、ブラウザを手前に出してから広げる。
       if (state.front !== 'browser') bringForward('browser');
-      const frame = $('#browser');
-      const popping = !frame.classList.contains('popped-out');
-      layer.dataset.mode = popping ? 'out' : 'in';
       const rect = centerOf(frame)?.rect ?? new DOMRect(innerWidth * .2, innerHeight * .2, innerWidth * .6, innerHeight * .5);
       for (const delay of [0, 160]) {
         const outline = piece(layer, 'cast-frame');
@@ -196,8 +196,8 @@ const spellMenu = (() => {
         ], {duration: game.spellCasts.expand.changeAt, easing: 'ease-in-out'});
       }
       return () => {
-        setPoppedOut(frame, popping);
-        return popping ? 'ブラウザが枠を飛び出しました' : 'ブラウザを元の大きさに戻しました';
+        popOut(frame);
+        return 'ブラウザが枠を飛び出しました';
       };
     },
 
@@ -266,17 +266,13 @@ const spellMenu = (() => {
     };
   }
 
-  // トビダースで飛び出したウィンドウ。タイトルバーの「元に戻す」でも戻せる。
-  function setPoppedOut(frame, popped) {
+  // トビダースでウィンドウを飛び出させる。元には戻さない。
+  function popOut(frame) {
     // 大きさの変化は魔法の間だけ動かす。普段から動かすと、画面の大きさを変えたときに遅れて追いかけてしまう。
     frame.classList.add('leaping');
-    frame.classList.toggle('popped-out', popped);
-    frame.querySelector('.window-restore').hidden = !popped;
+    frame.classList.add('popped-out');
     const leap = parseFloat(getComputedStyle(frame).transitionDuration) * 1000 || 0;
     setTimeout(() => frame.classList.remove('leaping'), leap + 50);
-  }
-  for (const restore of document.querySelectorAll('.window-restore')) {
-    restore.onclick = () => setPoppedOut(restore.closest('.window'), false);
   }
 
   // 魔法を使う。名前を出している間（titleDuration）は何も変えず、名前が消えてから魔法ごとの演出を置く。

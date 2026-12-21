@@ -157,7 +157,7 @@ const game = {
     },
     expand: {
       type: '拡大魔法',
-      summary: 'ブラウザが枠を飛び出す。もう一度使うと元に戻る',
+      summary: 'ブラウザが枠を飛び出す',
       changeAt: 800, duration: 1500,
       changeSound: soundSettings.spellChangeSounds.expand
     },

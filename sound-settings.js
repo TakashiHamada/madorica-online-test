@@ -138,7 +138,7 @@ const soundSettings = {
     // 鳴る場面: カギアケールで、魔法就職のアドレスバーの錠前が外れるとき
     // 音源: 扉の鍵を開ける
     unlock: { file: 'assets/sounds/door_unlock.mp3',    volume: 0.7 },
-    // 鳴る場面: トビダースで、ブラウザが枠を飛び出す・元に戻るとき
+    // 鳴る場面: トビダースで、ブラウザが枠を飛び出すとき
     // 音源: 鏡のリングをひねって魔法が効いた
     expand: { file: 'assets/sounds/command_repeat.mp3', volume: 0.7 },
     // 鳴る場面: タスケールで、案内役を呼ぶとき・後日談で同期を助けに行くとき
