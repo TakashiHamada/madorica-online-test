@@ -36,9 +36,6 @@ const planParts = (() => {
     underfloor: part('underfloor', '0 0 100 100',
       '<rect class="paper" width="100" height="100"/><path d="M3 3 97 97M97 3 3 97"/>'),
     hanger: part('hanger', '0 0 100 25', `<line x1="2" y1="12.5" x2="98" y2="12.5"/>${hangers}`),
-    // 押入れの襖。Madoris では箱（壁厚の枠）を CSS の border で描いているので、枠は壁として別に描く。
-    fusuma: part('fusuma', '0 0 100 100',
-      '<line x1="0" y1="55" x2="50" y2="55"/><line x1="50" y1="45" x2="100" y2="45"/><line x1="50" y1="22" x2="50" y2="78"/>'),
     // 折れ戸の扉（クローゼット）。
     closetDoor: part('closet-door', '0 0 100 40',
       '<polyline points="0,0 9,40 18,0"/><polyline points="82,0 91,40 100,0"/>'),

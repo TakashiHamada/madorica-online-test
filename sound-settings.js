@@ -61,7 +61,7 @@ const soundSettings = {
     // 鳴る場面: 筆記試験を提出して不合格だったとき
     // 音源: ゲームオーバーの笑い声（不合格の音は、筆記・実技で共通。下の practicalFailed と同じ）
     writtenFailed:   { file: 'assets/sounds/game_over_laugh.mp3', volume: 0.2 },
-    // 鳴る場面: 筆記試験に合格して、実技試験へ進むとき
+    // 鳴る場面: 筆記試験を提出して合格だったとき
     // 音源: 決定（合格・正解の音は、筆記・実技で共通。下の puzzleNext と同じ）
     writtenPassed:   { file: 'assets/sounds/ui_ok.mp3',           volume: 0.5 },
 
