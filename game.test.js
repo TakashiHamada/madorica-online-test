@@ -290,7 +290,7 @@ const solutions = [
   {A:[0,0], B:[2,0], C:[5,0], D:[1,2], E:[3,2], F:[6,2], G:[1,4], H:[7,4]},
   {A:[0,0], B:[4,0], C:[7,0], G:[0,3], H:[7,3], D:[0,6], E:[4,9], F:[7,6]}
 ];
-const {levels, solved, connected, fits, snapPosition, settings} = floorplans;
+const {levels, solved, connected, fits, snapPosition, releasePosition, settings} = floorplans;
 
 test('実技3問とも全パーツを配置でき、外に通じる玄関が1つ。欠落や重なりは不合格', () => {
   assert.equal(levels.length, 3);
@@ -414,4 +414,18 @@ test('ヒントは進行度の全段階にあり、2段以上で最後が答え�
     assert.ok(answer.includes('問' + digit(i + 1) + '：' + digit(correct) + '「' + options[correct - 1] + '」'), '問' + (i + 1));
   });
   assert.ok(answer.includes(game.sequence.map(digit).join('→')));
+});
+
+test('嵌る影が見えていれば、離す瞬間に座標がぶれてもその位置に嵌る', () => {
+  const visible = {position:[2,0], hiddenAt:null}, hidden = {position:[2,0], hiddenAt:1000};
+  const blurred = {x:2 - settings.snapRadius - 0.1, y:0, position:null};
+  const {releaseGrace, releaseRadius} = settings;
+  assert.deepEqual(releasePosition(visible, blurred, 9000), [2,0]);
+  assert.deepEqual(releasePosition(hidden, blurred, 1000 + releaseGrace), [2,0]);
+  // 影が消えてから時間が経つか、離れた場所まで運んだら嵌めない。
+  assert.equal(releasePosition(hidden, blurred, 1001 + releaseGrace), null);
+  assert.equal(releasePosition(hidden, {x:2 - releaseRadius - 0.1, y:0, position:null}, 1000), null);
+  // 離した場所で別の位置に嵌るならそちらを使い、影を一度も出していなければ離した座標の判定に従う。
+  assert.deepEqual(releasePosition(hidden, {x:0, y:0, position:[0,0]}, 1000), [0,0]);
+  assert.equal(releasePosition(null, blurred, 1000), null);
 });

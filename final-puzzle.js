@@ -1,5 +1,5 @@
 const finalPuzzle = (() => {
-  const {levels, settings, snapPosition, solved} = floorplans;
+  const {levels, settings, snapPosition, releasePosition, solved} = floorplans;
   const placed = new Map();
   const pointers = new Map();
   let root, board, layer, tray, observer, finish, stepChanged;
@@ -120,7 +120,7 @@ const finalPuzzle = (() => {
     drag.ghost.style.left=(e.clientX-width*drag.grabX)+'px';
     drag.ghost.style.top=(e.clientY-height*drag.grabY)+'px';
   }
-  // 今離したらどうなるか。盤面の上なら、嵌るマス（置けなければ null）も返す。離したときと影の表示で同じ判定を使う。
+  // 今離したらどうなるか。盤面の上なら、嵌るマス（置けなければ null）も返す。
   function dropTarget(event) {
     const {id, grabX, grabY} = drag;
     const plan = level.plans[id], bounds = layer.getBoundingClientRect();
@@ -130,14 +130,18 @@ const finalPuzzle = (() => {
     const area = !level.courtyard.size ? level.occupied : revealed ? level.allCells : level.courtyard;
     const hit = document.elementFromPoint(event.clientX, event.clientY);
     const onBoard = board.contains(hit);
-    return {hit, onBoard, position: onBoard ? snapPosition(level, placed, id, x, y, area) : null};
+    return {hit, onBoard, x, y, position: onBoard ? snapPosition(level, placed, id, x, y, area) : null};
   }
   // 嵌る位置があるときだけ、そこに掴んでいるパーツの形の影を出し、掴んでいるパーツも縁取る。
   function showShadow(event) {
     const {position} = dropTarget(event);
     drag.shadow.hidden = !position;
     drag.ghost.classList.toggle('placeable', !!position);
-    if (!position) return;
+    if (!position) {
+      if (drag.shown && drag.shown.hiddenAt === null) drag.shown.hiddenAt = event.timeStamp;
+      return;
+    }
+    drag.shown = {position, hiddenAt:null};
     drag.shadow.style.left = 'calc(' + position[0] + ' * var(--unit))';
     drag.shadow.style.top = 'calc(' + position[1] + ' * var(--unit))';
   }
@@ -230,7 +234,7 @@ const finalPuzzle = (() => {
       document.body.append(ghost);
       const shadow = shadowOf(id);
       layer.append(shadow);
-      drag = {id, source, ghost, shadow, grabX:(event.clientX-rect.left)/rect.width, grabY:(event.clientY-rect.top)/rect.height};
+      drag = {id, source, ghost, shadow, shown:null, grabX:(event.clientX-rect.left)/rect.width, grabY:(event.clientY-rect.top)/rect.height};
       source.style.visibility = 'hidden';
       moveGhost(event);
       showShadow(event);
@@ -256,8 +260,9 @@ const finalPuzzle = (() => {
     if (!pointers.delete(event.pointerId)) return;
     pinch = pan = null;
     if (!drag) return;
-    const {id, source} = drag;
-    const {hit, onBoard, position} = dropTarget(event);
+    const {id, source, shown} = drag;
+    const target = dropTarget(event), {hit, onBoard} = target;
+    const position = releasePosition(shown, target, event.timeStamp);
     cancelDrag();
     if (tray.contains(hit)) {
       // トレイの中で動かしただけのときは鳴らさない。

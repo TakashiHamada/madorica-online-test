@@ -16,6 +16,9 @@ const floorplans = (() => {
     // はめ込みの許容範囲（マス）。落とした位置から縦横それぞれこの距離までのマス目で、置ける一番近い位置へ吸着する。
     // .5 で四捨五入した1か所だけ。大きくするほど合わせやすいが、運ぶ途中で離したときも近くに嵌りやすくなる。
     snapRadius:.75,
+    // 離す瞬間の手ブレの救済。嵌る影（オレンジ）が消えてから releaseGrace ミリ秒以内で、
+    // 影の位置から縦横それぞれ releaseRadius マス以内なら、消える直前の影の位置に嵌める。
+    releaseGrace:200, releaseRadius:1.25,
     // 実技3の盤面。等倍で一辺に映すマス数（枠の一辺より少ないので、白が画面の外まで続いて見える）と、
     // 枠の一辺が盤面のこの割合以下まで縮んだら外の黒が見えた（外枠を見つけた）ことにする割合。
     framedViewCells:9, revealFill:.96,
@@ -115,6 +118,16 @@ const floorplans = (() => {
     }
     return best;
   }
+  // 離したときに嵌る位置。離す瞬間の座標は、指やマウスのブレで直前の表示とずれるため、見えていた影を優先する。
+  // shown は最後に出した影 {position, hiddenAt}（表示中は hiddenAt が null、一度も出していなければ shown が null）。
+  // target は離した座標での判定 {x, y, position}、time は離した時刻。
+  function releasePosition(shown,target,time){
+    if(shown && shown.hiddenAt===null)return shown.position;
+    if(target.position || !shown)return target.position;
+    const [col,row]=shown.position;
+    const near=Math.max(Math.abs(col-target.x),Math.abs(row-target.y))<=settings.releaseRadius;
+    return near && time-shown.hiddenAt<=settings.releaseGrace ? shown.position : null;
+  }
   // 配置の答え合わせは見本の座標と比較せず、実際の開口部の向かい側を調べる。
   function connected(level,placed){
     if(placed.size!==Object.keys(level.plans).length)return false;
@@ -148,5 +161,5 @@ const floorplans = (() => {
   function revealZoom(level) {
     return settings.revealFill * settings.framedViewCells / Math.max(level.width, level.height);
   }
-  return {levels:designs.map(build),fits,snapPosition,connected,solved,settings,areaPath,revealZoom};
+  return {levels:designs.map(build),fits,snapPosition,releasePosition,connected,solved,settings,areaPath,revealZoom};
 })();
