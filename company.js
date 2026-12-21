@@ -57,7 +57,7 @@ function homepage(reviewingHome) {
           <table aria-label="勤務条件">
             <tbody>
               <tr><th scope="row">応募資格</th><td>魔法学校卒業見込みの方。専攻・得意呪文は問いません。</td></tr>
-              <tr><th scope="row">勤務地</th><td>本社および各支店。配属先は入社後に間取り図でお知らせします。</td></tr>
+              <tr><th scope="row">勤務地</th><td>本社（三栖田駅北口）および各支店。配属先は入社後に間取り図でお知らせします。</td></tr>
               <tr><th scope="row">初任給</th><td><strong>月給 80万円</strong>（別途、残業手当を全額支給）<br>この高収入を使う時間がつくれるかどうかは、あなた次第です。</td></tr>
               <tr><th scope="row">勤務時間</th><td>午前9時より、業務終了まで。<br>終業の鐘は、全社員の業務が終わり次第鳴ります。</td></tr>
               <tr><th scope="row">福利厚生</th><td>三食付き。社内に大浴場・仮眠室・理髪室を完備。ご自宅に戻ることなく、明日の朝をお迎えいただけます。</td></tr>
@@ -82,11 +82,12 @@ function homepage(reviewingHome) {
           <p>マドリカ不動産は、長く買い手のつかなかった住宅や商業ビルを自社で買い取り、魔法と建築の技術で再生する総合不動産会社です。</p>
           <table aria-label="会社概要"><tbody>
             <tr><th scope="row">商号</th><td>マドリカ不動産株式会社</td></tr>
+            <tr><th scope="row">本社</th><td>三栖田市中央1丁目</td></tr>
             <tr><th scope="row">社員数</th><td>186名</td></tr>
             <tr><th scope="row">事業所</th><td>本社・全国12支店</td></tr>
           </tbody></table>
           <h3>街づくりの実績</h3>
-          <p><strong>港南地区再生事業</strong><br>市と商店会の皆様とともに、閉鎖された倉庫街を、住宅420戸と市場、図書館を備えた海辺の街に生まれ変わらせました。</p>
+          <p><strong>港南地区再生事業</strong><br>市と商店会の皆様とともに、三栖川の河口に近い倉庫街の一角を、住宅420戸と市場、図書館を備えた海辺の街に生まれ変わらせました。</p>
         </section>
       </div>
     </div>

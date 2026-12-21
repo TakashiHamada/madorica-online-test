@@ -545,13 +545,17 @@ function ending() {
 }
 // 暗転してトイレの個室に移り、同窓会の招待状を前にした心の声を字幕で流す。
 function epilogue() {
-  const {invitation, lines} = game.epilogue;
+  const {invitation, venue, lines} = game.epilogue;
   const {epilogueFirstLine, epilogueLine} = game.timing;
   showProgress(stageIndex('epilogue'));
   blackout(() => {
     call.innerHTML = `<section class="epilogue">
       <canvas class="toilet" role="img" aria-label="トイレの個室"></canvas>
-      <div class="invitation">${icon('mail')}<small class="micro">INVITATION</small><strong>${invitation}</strong></div>
+      <div class="invitation">
+        ${icon('mail')}<small class="micro">INVITATION</small>
+        <strong>${invitation}</strong>
+        <small>会場　${venue}</small>
+      </div>
       <p class="subtitle" aria-live="polite"></p>
     </section>`;
     drawToilet(call.querySelector('.toilet'));
