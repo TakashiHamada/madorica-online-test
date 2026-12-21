@@ -1,21 +1,54 @@
 // 実行方法: node --test game.test.js
+// 原稿・判定・ページの組み立てと、ファイルの過不足を、画面を出さずに確かめる。見た目と操作は人が確かめる。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const { runInNewContext } = require('node:vm');
-const sources = ['sound-settings.js', 'content.js', 'content-hints.js', 'state.js', 'chat-replies.js', 'floorplans.js', 'plan-parts.js', 'written-plan.js', 'company.js', 'jobsite.js', 'ending.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
+const { existsSync, readFileSync, readdirSync } = require('node:fs');
+const { Script, runInNewContext } = require('node:vm');
+const read = path => readFileSync(__dirname + '/' + path, 'utf8');
+const exists = path => existsSync(__dirname + '/' + path);
+const indexHtml = read('index.html');
+
+// 画面に触らないファイルだけを、index.html と同じ順に1つにつないで動かす。
+const sources = ['sound-settings.js', 'content.js', 'content-hints.js', 'state.js', 'chat-replies.js', 'floorplans.js',
+  'plan-parts.js', 'written-plan.js', 'company.js', 'jobsite.js', 'ending.js'].map(read);
 const { game, soundSettings, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
-  writtenPlan, writtenMap, messageSpell, jobsitePage, progressIndex, endingPage, afterStoryPage } =
-  runInNewContext(sources.join('\n') + '\n({game,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,messageSpell,jobsitePage,progressIndex,endingPage,afterStoryPage})',
+  writtenPlan, writtenMap, messageSpell, company, jobsitePage, progressIndex, endingPage, afterStoryPage } =
+  runInNewContext(sources.join('\n') + '\n({game,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,messageSpell,company,jobsitePage,progressIndex,endingPage,afterStoryPage})',
     { icon: () => '', URL, location: { href: 'https://example.com/arg/madorica/?debug&start=10' } });
 
+// ---- ファイルの過不足 ----
+const loadedFiles = [...indexHtml.matchAll(/(?:href|src)="([\w-]+\.(?:css|js))"/g)].map(([, path]) => path);
+const scripts = loadedFiles.filter(path => path.endsWith('.js')).map(read);
+
+test('置いてある css・js は、どれも index.html が1回ずつ読み込む', () => {
+  const files = readdirSync(__dirname).filter(name => /\.(css|js)$/.test(name) && name !== 'game.test.js');
+  assert.deepEqual(loadedFiles.toSorted(), files.toSorted());
+});
+
+test('スクリプトどうしで同じ名前を使っていない', () => {
+  // 名前は全ファイルで共有するので、重なると片方のファイルが動かないか、先の関数が黙って置き換わる。
+  // 厳格モードのブロックに全部を並べると、const も function も重複が構文エラーになる。
+  new Script(`'use strict';{${scripts.join('\n')}}`);
+});
+
+test('assets のファイルとアイコンの絵は、使っているものがすべてある', () => {
+  const texts = [indexHtml, ...loadedFiles.map(read)].join('\n');
+  for (const [path] of texts.matchAll(/assets\/[\w/.-]+\.\w+/g)) assert.ok(exists(path), path);
+  const {names} = runInNewContext(read('art.js') + '\niconArt');
+  const written = [...texts.matchAll(/data-icon="([a-z-]+)"|\bicon(?:\(|: )'([a-z-]+)'/g)].map(([, html, js]) => html ?? js);
+  // 名前を変数で渡しているのは、会社案内の職種と、スタートメニューの魔法（覚える前は錠前）。
+  for (const name of [...written, ...company.jobs.map(([symbol]) => symbol), ...Object.keys(game.spells), 'lock'])
+    assert.ok(names.includes(name), name);
+});
+
+// ---- 原稿と判定 ----
 test('会社案内の目次・仮画像と、初回受験と受験中のボタン', () => {
   const home = homepage(false);
   const links = [...home.matchAll(/href="#([^"]+)"/g)];
   assert.ok(links.some(([, id]) => id === 'company-exam'));
   for (const [, id] of links) assert.ok(home.includes(`id="${id}"`), id);
   for (const [, path] of home.matchAll(/<img src="([^"]+)"/g)) {
-    assert.ok(require('node:fs').existsSync(__dirname + '/' + path), path);
+    assert.ok(exists(path), path);
   }
   assert.match(home, /data-action="start">Web試験を受ける/);
   assert.match(homepage(true), /data-action="start">試験に戻る/);
@@ -55,7 +88,7 @@ test('同期4人それぞれに別の顔写真があり、ファイルが存在�
   const {members, faces} = game.group;
   assert.deepEqual(Object.keys(faces).sort(), Object.keys(members).sort());
   assert.equal(new Set(Object.values(faces)).size, Object.keys(members).length);
-  for (const path of Object.values(faces)) assert.ok(require('node:fs').existsSync(__dirname + '/' + path), path);
+  for (const path of Object.values(faces)) assert.ok(exists(path), path);
 });
 
 test('初回送信の台本は選択肢が3つと2つで、どれにも返事がある。話し手は全員グループのメンバー', () => {
@@ -195,11 +228,11 @@ test('魔法を使った瞬間は Unity 版と同じく、魔法陣と画面枠�
   for (const ms of [fadeIn, veilFadeOut, circleFadeOut]) assert.ok(ms >= 0);
   assert.ok(titleDuration > fadeIn);
   assert.equal(game.spells.rescue.type, '脱出魔法');
-  const css = readFileSync(__dirname + '/spell-cast.css', 'utf8');
+  const css = read('spell-cast.css');
   const images = [...css.matchAll(/url\("([^"]+)"\)/g)].map(([, path]) => path);
   assert.deepEqual(images.sort(), ['assets/magic/circle.webp', 'assets/magic/frame.webp']);
-  for (const path of images) assert.ok(require('node:fs').existsSync(__dirname + '/' + path), path);
-  const script = readFileSync(__dirname + '/spell-cast.js', 'utf8');
+  for (const path of images) assert.ok(exists(path), path);
+  const script = read('spell-cast.js');
   for (const path of images) assert.ok(script.includes(`'${path}'`), path + ' を先に読み込む');
 });
 
@@ -208,7 +241,7 @@ test('効果音と曲の音源はすべて assets/sounds にあり、音量は0�
   for (const [name, {file, volume}] of [...Object.entries(sounds), ...Object.entries(spellChangeSounds)]) {
     if (file === null) continue;
     assert.match(file, /^assets\/sounds\/.+\.mp3$/, name);
-    assert.ok(require('node:fs').existsSync(__dirname + '/' + file), file);
+    assert.ok(exists(file), file);
     assert.ok(volume >= 0 && volume <= 1, name);
   }
   assert.equal(sounds.spellCast.file, 'assets/sounds/magic_cast.mp3');
@@ -225,16 +258,13 @@ test('タスクバーの音量の最初の状態は0〜1で、音量ウィンド
   assert.ok(initialVolume >= 0 && initialVolume <= 1);
   assert.equal(typeof initialMuted, 'boolean');
   assert.ok(soundSettings.sounds.volumePreview.file);
-  const html = readFileSync(__dirname + '/index.html', 'utf8');
-  const osbar = html.slice(html.indexOf('id="osbar"'), html.indexOf('</header>'));
+  const osbar = indexHtml.slice(indexHtml.indexOf('id="osbar"'), indexHtml.indexOf('</header>'));
   for (const id of ['volume-button', 'volume-window', 'volume-notice']) assert.ok(osbar.includes(`id="${id}"`), id);
-  for (const needed of ['sound-settings.js', 'sound.js']) assert.ok(html.indexOf(`src="${needed}"`) < html.indexOf('src="volume-control.js"'), needed);
-  assert.ok(html.includes('href="volume-control.css"'));
+  for (const needed of ['sound-settings.js', 'sound.js']) assert.ok(indexHtml.indexOf(`src="${needed}"`) < indexHtml.indexOf('src="volume-control.js"'), needed);
 });
 
 test('ブラウザのタブは進行順に4つ並び、最初はマドリカ不動産だけが出ている', () => {
-  const html = readFileSync(__dirname + '/index.html', 'utf8');
-  const tabs = [...html.matchAll(/<button class="tab"[^>]*data-tab="(\w+)"[^>]*>/g)];
+  const tabs = [...indexHtml.matchAll(/<button class="tab"[^>]*data-tab="(\w+)"[^>]*>/g)];
   assert.deepEqual(tabs.map(([, id]) => id), ['madorica', 'written', 'jobsite', 'practical']);
   assert.deepEqual(tabs.map(([tag]) => / hidden>$/.test(tag)), [false, true, true, true]);
 });
