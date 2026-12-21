@@ -147,7 +147,7 @@ function renderPractical(enter = false) {
       break;
     case 'retry':
       view.innerHTML = result('PRACTICAL EXAM', '実技試験　不合格', '今回の試験は終了しました。Web試験の合格は有効です。',
-        '<button class="primary" data-action="practice">実技の第1問から再挑戦　→</button>');
+        `<button class="primary" data-action="practice">実技の第${state.practicalStep + 1}問から再挑戦　→</button>`);
       break;
     case 'hired':
       view.innerHTML = result('WELCOME', '見事採用です。', 'これから社長からご連絡があります。');
@@ -220,9 +220,9 @@ viewport.addEventListener('click', event => {
       state.practicalStep = 0;
       render();
       break;
+    // 不合格後の再挑戦は、間違えた問（たどり着いた最後の問）から始める。
     case 'practice':
       state.phase = 'practical';
-      state.practicalStep = 0;
       render();
       break;
     case 'review':
