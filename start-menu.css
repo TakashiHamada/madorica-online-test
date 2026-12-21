@@ -1,0 +1,79 @@
+/* 画面左下のスタートボタンとメニュー（start-menu.js）。立体の面と縁は osbar.css の変数を使う。
+   色と大きさはここの変数で調整する。 */
+:root{
+  --start-menu-width:310px;
+  --start-band-top:#8a64ad;     /* メニュー左の縦帯（上） */
+  --start-band-bottom:#4b3470;  /* メニュー左の縦帯（下） */
+  --start-band-text:#fff8cf;
+  --start-highlight:#624687;    /* 選んでいる魔法の行 */
+  --start-new:#c98a1c;          /* 新しい魔法を覚えたときのスタートボタンの光 */
+}
+
+/* ---- スタートボタン ---- */
+.start-button{
+  position:relative;display:flex;align-items:center;gap:7px;flex:none;
+  height:var(--osbar-button-height);padding:0 10px 0 5px;
+  background:var(--button-face);border:1px solid var(--ink);border-radius:2px;box-shadow:var(--bevel-raised);
+  font:bold 13px/1 var(--mono);letter-spacing:.4px;white-space:nowrap;
+}
+.start-button i{width:20px;height:20px}
+.start-button:hover{background:var(--button-face-hover)}
+/* 押している間と、メニューを開いている間はへこませる。 */
+.start-button:active,.start-button[aria-expanded="true"]{
+  background:var(--button-face-pressed);padding:1px 9px 0 6px;box-shadow:var(--bevel-pressed);
+}
+/* 新しい魔法を覚えてからメニューを開くまで光らせる。 */
+.start-button.has-new::after{
+  content:"✦";position:absolute;top:-9px;right:-7px;color:var(--start-new);font-size:15px;
+  text-shadow:0 0 4px #fff8cf;
+}
+@media (prefers-reduced-motion:no-preference){
+  .start-button.has-new{animation:start-glow 1.4s ease-in-out infinite}
+  .start-button.has-new::after{animation:start-twinkle 1.4s ease-in-out infinite}
+}
+@keyframes start-glow{50%{box-shadow:var(--bevel-raised),0 0 0 3px #ffdc9399,0 0 12px var(--start-new)}}
+@keyframes start-twinkle{50%{transform:scale(1.35) rotate(20deg)}}
+
+/* ---- メニュー。OSバーの中にあるので、OSバーの文字の設定を戻しておく。 ---- */
+.start-menu{
+  position:fixed;left:6px;bottom:calc(var(--taskbar-height) + 2px);z-index:2;
+  display:flex;width:min(var(--start-menu-width),calc(100vw - 12px));
+  background:var(--button-face);color:var(--ink);border:2px solid var(--ink);border-radius:2px;
+  box-shadow:var(--bevel-raised),4px 4px 0 var(--window-shadow);
+  font:normal 13px/1.5 var(--sans);letter-spacing:normal;text-align:left;
+  animation:start-open .14s ease-out;transform-origin:left bottom;
+}
+@keyframes start-open{from{opacity:0;transform:translateY(10px) scaleY(.9)}}
+/* 左の縦帯 */
+.start-band{
+  flex:none;margin:3px 0 3px 3px;padding:10px 6px;writing-mode:vertical-rl;rotate:180deg;
+  background:linear-gradient(var(--start-band-bottom),var(--start-band-top));color:var(--start-band-text);
+  font:bold 15px var(--mono);letter-spacing:.25em;
+}
+.start-main{flex:1;min-width:0;padding:8px 6px}
+.start-main h2{
+  margin:0 6px 6px;padding-bottom:5px;border-bottom:1px solid var(--bevel-dark);
+  font-size:12px;letter-spacing:.15em;color:#775191;
+}
+/* 魔法の行。まだ覚えていない魔法は薄くする。 */
+.start-spells{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.start-spell{
+  display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;
+  background:none;border:0;border-radius:2px;text-align:left;
+}
+.start-spell i{width:32px;height:32px}
+.start-spell b{display:block;font:bold 15px var(--symbol-font);letter-spacing:.08em}
+.start-spell small{display:block;font-size:11.5px;line-height:1.5;color:#625c68}
+.start-spell:enabled:hover,.start-spell:enabled:focus-visible{background:var(--start-highlight);color:#fff;outline:none}
+.start-spell:enabled:hover small,.start-spell:enabled:focus-visible small{color:#eadff6}
+.start-spell:disabled{color:#9c95a3}
+.start-spell:disabled i{opacity:.45}
+.start-empty{margin:6px 6px 2px;font-size:12px;line-height:1.7;color:#625c68}
+
+/* スマホでは、タスクバーが細くなる分ボタンも小さくする。 */
+@media (max-width:760px), (pointer:coarse) and (max-height:540px){
+  .start-button{font-size:11px;gap:5px;padding:0 7px 0 4px}
+  .start-button:active,.start-button[aria-expanded="true"]{padding:1px 6px 0 5px}
+  .start-button i{width:16px;height:16px}
+}
+@media(prefers-reduced-motion:reduce){.start-menu{animation:none}}

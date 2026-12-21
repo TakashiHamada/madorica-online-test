@@ -1,34 +1,26 @@
 /* 画面右下のヒント（hint.js）。ボタンはタスクバーの進行度の左、ウィンドウはタスクバーのすぐ上の右端に出す。
-   ボタンは Windows 95 風の立体ボタン（左上が明るく右下が暗い縁）、ウィンドウは昔のヘルプの案内役の吹き出し風。
+   ボタンは Windows 95 風の立体（面と縁は osbar.css の変数）、ウィンドウは昔のヘルプの案内役の吹き出し風。
    色と大きさはここの変数で調整する。 */
 :root{
   --hint-blue:#a9d3ea;         /* タイトルバーと「？」の色（ブラウザはピンク、メッセージはグリーン） */
-  --hint-face:#ece8df;         /* ボタンの面 */
-  --hint-face-pressed:#dfdad2; /* 開いている間のボタンの面 */
-  --hint-bevel-light:#fffdf8;  /* 立体の縁の明るい側 */
-  --hint-bevel-dark:#a59fab;   /* 立体の縁の暗い側 */
-  --hint-balloon:#ffffe1;      /* 案内役の吹き出し（昔のツールチップの黄色） */
   --hint-accent:#3f6f8c;       /* 「ヒント 1」などの見出し */
   --hint-answer:#ab3956;       /* 「答え」の見出し */
   --hint-width:300px;
   /* 本文の高さ。ヒント1段がこの高さを占め、次の段はスクロールしないと見えない。 */
   --hint-body-height:min(230px,36dvh);
   --hint-text-size:13.5px;
-  --hint-button-height:26px;
 }
 
 /* タスクバーのボタン。「？」の印と「ヒント」の文字を並べる。 */
 .hint-button{
-  display:flex;align-items:center;gap:5px;height:var(--hint-button-height);padding:0 9px 0 5px;
-  background:var(--hint-face);border:1px solid var(--ink);border-radius:2px;
-  box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light);
-  font:bold 12px/1 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;letter-spacing:.08em;white-space:nowrap;
+  display:flex;align-items:center;gap:5px;height:var(--osbar-button-height);padding:0 9px 0 5px;
+  background:var(--button-face);border:1px solid var(--ink);border-radius:2px;box-shadow:var(--bevel-raised);
+  font:bold 12px/1 var(--sans);letter-spacing:.08em;white-space:nowrap;
 }
-.hint-button:hover{background:#f4f1ea}
+.hint-button:hover{background:var(--button-face-hover)}
 /* 押している間と、ウィンドウを開いている間はへこませる。 */
 .hint-button:active,.hint-button[aria-expanded="true"]{
-  background:var(--hint-face-pressed);padding:1px 8px 0 6px;
-  box-shadow:inset 2px 2px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light);
+  background:var(--button-face-pressed);padding:1px 8px 0 6px;box-shadow:var(--bevel-pressed);
 }
 .hint-mark{
   display:grid;place-items:center;width:16px;height:16px;flex:none;
@@ -42,8 +34,8 @@
   width:min(var(--hint-width),calc(100vw - 24px));
   display:flex;flex-direction:column;overflow:hidden;
   background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:6px 6px 2px 2px;
-  box-shadow:4px 4px 0 #494250,8px 12px 22px #42364a33;
-  font:normal var(--hint-text-size)/1.75 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  box-shadow:4px 4px 0 var(--window-shadow),8px 12px 22px #42364a33;
+  font:normal var(--hint-text-size)/1.75 var(--sans);
   letter-spacing:normal;text-align:left;
   animation:arrive .2s ease-out;
 }
@@ -51,26 +43,24 @@
 .hint-window .titlebar i{width:18px;height:18px}
 .hint-close{
   order:1;display:grid;place-items:center;width:22px;height:20px;margin-left:10px;padding:0;
-  background:var(--hint-face);border:1px solid var(--ink);border-radius:2px;
-  box-shadow:inset -1px -1px var(--hint-bevel-dark),inset 1px 1px var(--hint-bevel-light);
+  background:var(--button-face);border:1px solid var(--ink);border-radius:2px;box-shadow:var(--bevel-raised-thin);
   font:bold 13px/1 var(--mono);
 }
-.hint-close:active{box-shadow:inset 1px 1px var(--hint-bevel-dark)}
+.hint-close:active{box-shadow:inset 1px 1px var(--bevel-dark)}
 
 /* 案内役と、いまの場面の名前を書いた吹き出し。 */
 .hint-guide{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#e6f1f7;border-bottom:1px solid var(--line)}
 .hint-guide i{width:36px;height:36px}
 .hint-balloon{
   position:relative;flex:1;min-width:0;margin:0;padding:4px 10px;
-  background:var(--hint-balloon);border:1px solid var(--ink);border-radius:8px;line-height:1.45;
+  background:var(--balloon);border:1px solid var(--ink);border-radius:8px;line-height:1.45;
 }
 .hint-balloon:before{
   content:'';position:absolute;left:-6px;top:50%;width:9px;height:9px;
-  background:var(--hint-balloon);border:solid var(--ink);border-width:0 0 1px 1px;
+  background:var(--balloon);border:solid var(--ink);border-width:0 0 1px 1px;
   transform:translateY(-50%) rotate(45deg);
 }
 .hint-balloon small{display:block;font-size:10px;color:#77717b}
-/* OSバーの strong の横並びの設定を打ち消す。 */
 .hint-balloon strong{display:block;font-size:13px}
 
 /* 本文。1段ずつ本文の高さいっぱいに置き、下端に「もっとヒントが欲しい人は〜」を出す。 */
@@ -90,7 +80,6 @@
 
 /* スマホでは、タスクバーが細くなる分ボタンも小さくする。 */
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
-  :root{--hint-button-height:22px}
   .hint-button{font-size:11px;padding:0 7px 0 4px;gap:4px}
   .hint-button:active,.hint-button[aria-expanded="true"]{padding:1px 6px 0 5px}
   .hint-mark{width:14px;height:14px;font-size:10px}

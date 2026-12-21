@@ -1,6 +1,6 @@
 /* マドリカ不動産の試験画面と共通の設定。会社案内は company.css。
    第1作（三栖田えれ(β)）と同じく、2010年前後の手作りの会社サイトらしい素朴な見た目にする。
-   OSの枠・チャット・通話画面は物語の外側なので、配色と文字はこの #viewport の中だけで定義する。
+   OSの枠・メッセージ・通話画面は物語の外側なので、配色と文字はこの #viewport の中だけで定義する。
    角丸なし、1pxの罫線で区切る、影は付けない、赤は「サイトの色」として一点だけ使う。 */
 #viewport {
   --paper: #f5f4ee;      /* ページ背景。紙っぽいオフホワイト */
@@ -71,7 +71,9 @@
   font-weight: 600; color: var(--red);
 }
 .question p { white-space: pre-line; margin: 0 0 12px; line-height: 2 }
-.question .magic { display: block; margin: 8px 0 }
+/* 問題文は、押すと全体が選ばれる。コピーしてメッセージで同期に送れるようにするため。 */
+.question .prompt { cursor: text; -webkit-user-select: all; user-select: all; overflow-wrap: anywhere }
+.question .magic { display: block; margin: 8px 0; font-family: var(--symbol-font) }
 /* 選択肢は表の行のように罫線で区切る。選んだ行は塗らず、左に赤の縦棒を出す */
 .option {
   display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 9px 8px;
@@ -81,7 +83,21 @@
 .option:hover { background: var(--row-hover) }
 .option:has(input:checked) { box-shadow: inset 3px 0 var(--red); font-weight: 600 }
 .option b { font-family: var(--monospace); font-weight: 400; color: var(--muted) }
+.option input {
+  appearance: none; flex: none; width: 16px; height: 16px; margin: calc(.875em - 8px) 0 0; align-self: flex-start;
+  background: white; border: 2px solid var(--ink); border-radius: 50%; cursor: pointer;
+}
+.option input:checked { background: var(--ink) }
 #examform > .primary { margin-top: 6px }
+
+/* 問５の間取り図（written-plan.js）の文字と細線。印刷シートと同じく黒一色で、魔法文字は書かない（壁・部品の線は plan-parts.css）。 */
+.written-plan { width: 100%; margin-bottom: 12px; user-select: none }
+.written-plan svg { display: block; width: 100%; height: auto; font: 17px var(--symbol-font) }
+.written-plan text { fill: var(--plan-ink); text-anchor: middle }
+.written-plan .plan-room { font: bold 16px var(--sans) }
+.written-plan .plan-sub { font: 13px var(--sans) }
+.written-plan .plan-site { fill: none; stroke: var(--plan-ink); stroke-width: var(--plan-line); vector-effect: non-scaling-stroke }
+.written-plan .plan-hatch { stroke: var(--plan-ink); stroke-width: .6 }
 
 /* 結果画面 */
 .result { padding: clamp(32px, 12vh, 120px) var(--page-padding); text-align: center }
@@ -91,7 +107,6 @@
 .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px }
 .result .result-actions + .muted { margin: 20px 0 0 }
 .inner .result-actions { margin-top: 28px }
-
 
 /* 実技試験。スマホ横向きでも盤面を広く取るため、文字の大きさと余白は変えずに配色と形だけ揃える */
 #viewport .puzzle { background: var(--paper); font-size: 16px; line-height: normal }

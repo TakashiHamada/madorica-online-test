@@ -54,7 +54,6 @@
   clip-path:polygon(32% 0,68% 0,68% 55%,100% 55%,50% 100%,0 55%,32% 55%);
   filter:drop-shadow(0 0 6px #ffffff80);
 }
-.spell-pointer[hidden] { display:none }
 @media (prefers-reduced-motion:no-preference) {
   #spell-learned[open] { animation:spell-fade var(--spell-arrival) ease-out }
   #spell-learned[open] .spell-details { animation:spell-arrive var(--spell-arrival) ease-out 120ms both }

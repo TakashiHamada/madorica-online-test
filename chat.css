@@ -1,0 +1,78 @@
+/* メッセージアプリ（chat-window.js）。パソコンではブラウザの右に重ねたウィンドウ、スマホでは丸いボタンで開く吹き出しにする。
+   位置と大きさの変数（--chat-width など）は style.css の body にある。魔法の名前のボタンは spell-learned.css。 */
+#chat{
+  --face-size:40px;--face-gap:8px;
+  left:calc(var(--browser-left) + var(--browser-width) - var(--chat-width) * var(--chat-overlap));
+  top:calc(var(--window-gap) + var(--chat-drop));width:var(--chat-width);
+  height:calc(var(--screen-height) - var(--window-gap) * 2 - var(--chat-drop));
+}
+#chat .titlebar{background-color:#aed3ae}
+#chat .titlebar:after{order:-1;margin-left:0;margin-right:12px}
+/* 未読の数。題名の横と、スマホの丸いボタンに付く。 */
+.unread:not(:empty){background:#ab3956;color:white;font:bold 12px/20px var(--mono);padding:0 6px;border-radius:14px}
+.titlebar .unread{margin-left:6px}
+.group{padding:12px 16px;display:grid;gap:3px;background:#dce8d6;border-bottom:1px solid #adb8a8}
+.group small{font-size:13px;color:#506250;font-family:var(--symbol-font)}
+
+/* ---- 発言 ---- */
+.messages{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 4%;background:#eff2e9}
+.msg{margin:6px 0 12px;font-size:11px}
+.msg b{color:#42644e;font-family:var(--symbol-font)}
+.msg:not(.mine) b{font-size:13px;letter-spacing:.05em}
+.msg p{width:fit-content;max-width:85%;background:white;border:1px solid #adb8a8;border-radius:2px 12px 12px;padding:9px 13px;margin:3px 0;font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+/* 同期の顔写真。名前・吹き出し・習得のお知らせを右の列に並べ、顔は左の列の先頭に置く。 */
+.msg.with-face{display:grid;grid-template-columns:var(--face-size) minmax(0,1fr);column-gap:var(--face-gap)}
+.msg.with-face>:not(.face){grid-column:2}
+.face{grid-column:1;grid-row:1 / span 2;width:var(--face-size);height:var(--face-size);border-radius:50%;border:1.5px solid #8a9686;background:#d9d3c8;object-fit:cover}
+/* 自分の発言 */
+.mine{text-align:right}
+.mine b{color:#755274}
+.mine p{margin-left:auto;background:#daebce;text-align:left}
+/* 魔法就職のURL。見た目はリンクで、中身はボタン。 */
+.chatlink{padding:0;background:none;border:0;color:#3f5f9a;text-decoration:underline;text-align:left;font-size:inherit;line-height:inherit;overflow-wrap:anywhere}
+.chatlink:hover{color:#2c4578}
+
+/* ---- 入力欄と、台本の選択肢 ---- */
+.compose{display:flex;gap:10px;padding:12px;background:#f7f4ec;border-top:1px solid var(--line)}
+.compose input{min-width:0;flex:1;background:#fffdf8;border:1px solid #938b97;border-radius:3px;padding:8px 10px;font-size:16px}
+.compose input:disabled{background:#ebe7df}
+.compose .primary{background:#baddac;padding:8px 13px}
+.compose .primary:disabled{opacity:.5;box-shadow:none}
+/* 選択肢は、選ぶまで入力欄の代わりに出す。 */
+.choices{flex:none;display:grid;gap:8px;padding:12px;background:#f7f4ec;border-top:1px solid var(--line)}
+.choices button{padding:9px 14px;background:#fffdf8;border:1.5px solid var(--ink);border-radius:20px;box-shadow:2px 2px 0 var(--ink);font-size:14px;font-weight:bold;text-align:left}
+.choices button:hover{background:#daebce}
+.choices button:active{translate:2px 2px;box-shadow:none}
+
+/* ---- スマホ ---- */
+#open-chat,#close-chat{display:none}
+@media (max-width:760px), (pointer:coarse) and (max-height:540px){
+  #chat{
+    position:fixed;inset:auto 3% calc(80px + var(--taskbar-height));
+    width:auto;height:min(82dvh,calc(var(--screen-height) - 98px));
+    overflow:visible;border-radius:22px;z-index:3;
+  }
+  #chat .titlebar{display:none}
+  /* 吹き出しのしっぽ。メッセージを開くボタンを指す。 */
+  #chat:after{content:'';position:absolute;bottom:-12px;right:22px;width:20px;height:20px;transform:rotate(45deg);background:#f7f4ec;border:solid var(--ink);border-width:0 2px 2px 0}
+  .group{border-radius:20px 20px 0 0}
+  .compose,.choices{border-radius:0 0 20px 20px}
+  #open-chat,#close-chat{
+    display:grid;place-items:center;position:fixed;z-index:4;bottom:calc(12px + var(--taskbar-height));
+    border:2px solid var(--ink);border-radius:28px;box-shadow:2px 3px var(--ink);
+  }
+  #open-chat{right:14px;width:54px;height:54px;background:#d3efc9}
+  #open-chat i{width:32px;height:32px}
+  #open-chat .unread{position:absolute;top:-4px;right:-3px}
+  #close-chat{left:14px;height:46px;padding:0 18px;background:var(--paper);font-weight:bold}
+  /* メッセージを開くボタンが出ている間は、ページの終わりがボタンに隠れないように空ける。 */
+  body:has(#open-chat:not([hidden])) #viewport > .page:not(:has(.puzzle)){padding-bottom:72px}
+}
+/* ソフトキーボードで表示領域が狭い場合は、会話と入力欄を優先する。 */
+@media (max-width:760px) and (max-height:440px), (pointer:coarse) and (max-height:440px){
+  .group{padding:6px 14px}
+  .group small{display:none}
+  .compose{padding:8px 12px}
+  .choices{padding:8px 12px;gap:6px}
+  .choices button{padding:7px 12px}
+}

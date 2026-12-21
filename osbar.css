@@ -1,17 +1,40 @@
 /* OSバー（画面下端の MADORICA OS のタスクバー）と、その右側に出す進行度・デバッグ用の途中開始。
-   ウィンドウや通話画面は --screen-height（画面の高さからタスクバーを引いた分）に収める。 */
+   Windows のタスクバーのように画面下端に置く。ウィンドウや通話画面は --screen-height に収める。
+   バーのボタンと小窓は、スタートメニューが start-menu.css、ヒントが hint.css、音量が volume-control.css。
+   どれも Windows 95 風の立体（左上が明るく右下が暗い縁）で、面と縁はここの変数を使う。 */
 :root{
   --osbar-height:37px;
-  /* スマホのホームバーの分を足したタスクバー全体の高さ */
+  /* スマホのホームバーの分（safe-area）を足したタスクバー全体の高さ */
   --taskbar-height:calc(var(--osbar-height) + env(safe-area-inset-bottom));
+  /* 画面の高さからタスクバーを引いた分 */
   --screen-height:calc(100dvh - var(--taskbar-height));
+  --osbar-button-height:26px;
   --osbar-muted:#77717b;
   --osbar-divider:#aaa4ab;
   --progress-number-size:14px;
   --progress-caption-size:12px;
+  /* 立体のボタンと小窓の面 */
+  --button-face:#ece8df;
+  --button-face-hover:#f4f1ea;
+  --button-face-pressed:#dfdad2;  /* 押している間と、小窓を開いている間 */
+  /* 立体の縁。raised は出っ張り、pressed はへこみ、thin は細い縁 */
+  --bevel-light:#fffdf8;
+  --bevel-dark:#a59fab;
+  --bevel-raised:inset -2px -2px var(--bevel-dark),inset 2px 2px var(--bevel-light);
+  --bevel-pressed:inset 2px 2px var(--bevel-dark),inset -1px -1px var(--bevel-light);
+  --bevel-raised-thin:inset -1px -1px var(--bevel-dark),inset 1px 1px var(--bevel-light);
+  --bevel-pressed-thin:inset 1px 1px var(--bevel-dark),inset -1px -1px var(--bevel-light);
+  /* 吹き出し（昔のツールチップの黄色）。ヒントの案内役と、初回の音の案内に使う */
+  --balloon:#ffffe1;
 }
 
-/* 進行度。タスクバーの右端にはこれだけを出す */
+/* 通話・クリア画面・隠しの後日談では、OSバーが #call（白い文字・中央揃えの暗い画面）の中へ移る（call.js の openCall）。
+   その色と揃えを受け継がないよう、文字色と揃えをここで決めておく。 */
+.osbar{position:fixed;inset:auto 0 0;z-index:5;display:flex;align-items:center;gap:12px;height:var(--taskbar-height);padding:0 22px env(safe-area-inset-bottom);background:#f7f4ed;color:var(--ink);text-align:left;border-top:2px solid var(--ink);font: bold 14px var(--mono);letter-spacing:.4px}
+/* 右端にまとめる、ヒント・進行度・スピーカー */
+.system{display:flex;align-items:center;gap:12px;margin-left:auto}
+
+/* 進行度 */
 .osbar .page-number{
   white-space:nowrap;
   font:bold var(--progress-number-size) var(--mono);letter-spacing:.05em;
@@ -32,9 +55,8 @@
 
 /* スマホでは、OSバーを細くして進行度が収まるようにする。 */
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
-  :root{--osbar-height:30px;--progress-number-size:12px;--progress-caption-size:11px}
+  :root{--osbar-height:30px;--osbar-button-height:22px;--progress-number-size:12px;--progress-caption-size:11px}
   .osbar{gap:8px;padding:0 12px;font-size:12px}
-  .osbar strong i{width:16px;height:16px}
   .progress-debug{margin-left:0;padding-left:8px}
   .progress-debug label{display:none}
 }

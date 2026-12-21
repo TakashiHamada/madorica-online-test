@@ -1,0 +1,37 @@
+/* 魔法就職（jobsite.js）。マドリカ不動産とは別のサイトに見せる。 */
+.jobsite{min-height:100%;background:#f6f3fb;overflow-wrap:anywhere}
+.js-mast{display:flex;align-items:center;justify-content:space-between;gap:12px;height:63px;padding:0 5%;background:#5b4a7d;color:#fff9ef}
+.js-brand{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:900;letter-spacing:.04em}
+.js-brand i{width:30px;height:30px}
+.js-mast small{font-size:11px;opacity:.85}
+.js-body{display:grid;gap:22px;padding:22px 5% 30px}
+.js-company h1{margin:0 0 16px;font-size:24px}
+.js-company nav{display:flex;border-bottom:2px solid #5b4a7d}
+.js-company button{flex:1;border:0;padding:10px 2px;background:#e8e3ee;color:#726b7b;font-size:13px}
+.js-company button[aria-current]{font-weight:bold;background:#5b4a7d;color:white;cursor:default}
+
+/* 口コミ */
+.voice{margin:0 0 10px;padding:12px 14px;background:#fffdf8;border:1px solid #b9aec6}
+.voice b{font-size:12px;color:#5b4a7d}
+.voice h2{margin:6px 0;font-size:16px}
+.voice p{margin:4px 0 0;font-size:13.5px;line-height:1.8}
+/* 鍵のかかった続き。文字の代わりに斜めの縞を出す。 */
+.locked{margin-top:10px;color:#655874;font-size:13px}
+.locked::after{content:"";display:block;margin:6px 0;height:2.6em;background:repeating-linear-gradient(110deg,#ded7e5 0 3px,#eae6ee 3px 6px)}
+/* カギアケールで鍵が開いた瞬間、口コミの続きがふわっと現れる。時間は content.js の game.spells.unlock.revealDuration。 */
+@media (prefers-reduced-motion:no-preference){
+  .voice-rest{animation:voice-reveal var(--reveal-duration) ease-out both}
+}
+@keyframes voice-reveal{
+  from{opacity:0;filter:blur(4px);background:#ffdc9399}
+  to{opacity:1;filter:none;background:#ffdc9300}
+}
+
+@media (max-width:760px), (pointer:coarse) and (max-height:540px){
+  /* メッセージを開くボタンの分を空ける。魔法就職はメッセージから開くので、ボタンは必ず出ている。 */
+  .jobsite{padding-bottom:72px}
+  .js-mast{height:50px}
+  .js-brand{font-size:17px}
+  .js-mast small{display:none}
+  .js-body{padding:16px 4% 22px}
+}

@@ -1,12 +1,6 @@
-/* 画面左下のスタートボタンとメニュー、そこから使う魔法の演出（spell-cast.js）。
-   ボタンとメニューはヒントと同じ Windows 95 風の立体（hint.css の変数を使う）。
-   演出の時間は content.js の game.spellCastIntro / game.spellCasts、色と大きさはここの変数で調整する。 */
+/* スタートメニューから魔法を使ったときの演出（spell-cast.js）。
+   演出の時間は content.js の game.spellCastIntro と game.spells、色と大きさはここの変数で調整する。 */
 :root{
-  --start-menu-width:310px;
-  --start-band-top:#8a64ad;     /* メニュー左の縦帯（上） */
-  --start-band-bottom:#4b3470;  /* メニュー左の縦帯（下） */
-  --start-highlight:#624687;    /* 選んでいる魔法の行 */
-  --start-new:#c98a1c;          /* 新しい魔法を覚えたときのスタートボタンの光 */
   --cast-gold:#ffdc93;
   --cast-light:#fff8cf;
   /* 魔法を使った瞬間の演出（Unity 版の魔法成功演出）。大きさは Unity 版の 1920×1080 の画面での px で書き、
@@ -37,81 +31,15 @@
   --window-leap:.55s;           /* トビダースでウィンドウが広がる速さ */
 }
 
-/* ---- スタートボタン ---- */
-.start-button{
-  position:relative;display:flex;align-items:center;gap:7px;flex:none;
-  height:var(--hint-button-height);padding:0 10px 0 5px;
-  background:var(--hint-face);border:1px solid var(--ink);border-radius:2px;
-  box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light);
-  font:bold 13px/1 var(--mono);letter-spacing:.4px;white-space:nowrap;
-}
-.start-button i{width:20px;height:20px}
-.start-button:hover{background:#f4f1ea}
-.start-button:active,.start-button[aria-expanded="true"]{
-  background:var(--hint-face-pressed);padding:1px 9px 0 6px;
-  box-shadow:inset 2px 2px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light);
-}
-.start-button.has-new::after{
-  content:"✦";position:absolute;top:-9px;right:-7px;color:var(--start-new);font-size:15px;
-  text-shadow:0 0 4px var(--cast-light);
-}
-@media (prefers-reduced-motion:no-preference){
-  .start-button.has-new{animation:start-glow 1.4s ease-in-out infinite}
-  .start-button.has-new::after{animation:start-twinkle 1.4s ease-in-out infinite}
-}
-@keyframes start-glow{50%{box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light),0 0 0 3px #ffdc9399,0 0 12px var(--start-new)}}
-@keyframes start-twinkle{50%{transform:scale(1.35) rotate(20deg)}}
-
-/* ---- スタートメニュー。OSバーの中にあるので、OSバーの文字の設定を戻しておく。 ---- */
-.start-menu{
-  position:fixed;left:6px;bottom:calc(var(--taskbar-height) + 2px);z-index:2;
-  display:flex;width:min(var(--start-menu-width),calc(100vw - 12px));
-  background:var(--hint-face);color:var(--ink);border:2px solid var(--ink);border-radius:2px;
-  box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light),4px 4px 0 #494250;
-  font:normal 13px/1.5 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;letter-spacing:normal;text-align:left;
-  animation:start-open .14s ease-out;transform-origin:left bottom;
-}
-@keyframes start-open{from{opacity:0;transform:translateY(10px) scaleY(.9)}}
-.start-band{
-  flex:none;margin:3px 0 3px 3px;padding:10px 6px;writing-mode:vertical-rl;rotate:180deg;
-  background:linear-gradient(var(--start-band-bottom),var(--start-band-top));color:var(--cast-light);
-  font:bold 15px var(--mono);letter-spacing:.25em;
-}
-.start-main{flex:1;min-width:0;padding:8px 6px}
-.start-main h2{
-  margin:0 6px 6px;padding-bottom:5px;border-bottom:1px solid var(--hint-bevel-dark);
-  font-size:12px;letter-spacing:.15em;color:#775191;
-}
-.start-spells{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.start-spell{
-  display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;
-  background:none;border:0;border-radius:2px;text-align:left;
-}
-.start-spell i{width:32px;height:32px}
-.start-spell b{display:block;font:bold 15px var(--symbol-font);letter-spacing:.08em}
-.start-spell small{display:block;font-size:11.5px;line-height:1.5;color:#625c68}
-.start-spell:enabled:hover,.start-spell:enabled:focus-visible{background:var(--start-highlight);color:#fff;outline:none}
-.start-spell:enabled:hover small,.start-spell:enabled:focus-visible small{color:#eadff6}
-.start-spell:disabled{color:#9c95a3}
-.start-spell:disabled i{opacity:.45}
-.start-empty{margin:6px 6px 2px;font-size:12px;line-height:1.7;color:#625c68}
-.cast-log{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-
-@media (max-width:760px), (pointer:coarse) and (max-height:540px){
-  .start-button{height:22px;font-size:11px;gap:5px;padding:0 7px 0 4px}
-  .start-button:active,.start-button[aria-expanded="true"]{padding:1px 6px 0 5px}
-  .start-button i{width:16px;height:16px}
-}
-
 /* ---- 魔法で変わるOSの要素 ---- */
-/* アドレスバーの錠前は、鍵の開いていない魔法就職のページでだけ出す（browser.js の updateAddress）。 */
-.address:not(.has-lock) i{display:none}
 /* トビダース：枠を飛び出したブラウザ（メッセージアプリは広げない）。広がる動きは魔法の間（.leaping）だけ付ける。 */
 #browser.popped-out{inset:0 auto auto 0;width:100%;height:var(--screen-height);border-radius:0}
 .window.leaping{transition-property:left,top,width,height;transition-duration:var(--window-leap);transition-timing-function:cubic-bezier(.3,1.35,.5,1)}
 
 /* ---- 演出の層。画面全体を覆うが、操作は下に通す。 ---- */
 .spell-cast{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
+/* 何が起きたかを読み上げる文。画面には見せない。 */
+.cast-log{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* 唱えた瞬間に出す、Unity 版と同じ演出。暗くする幕・画面枠・魔法陣・名前が同時に現れ、
    名前を出す時間（--cast-title）が過ぎると名前が消えて暗さが戻り、魔法ごとの演出が始まる。
@@ -280,6 +208,5 @@
   .spell-cast .cast-piece,.cast-circle{display:none}
   .cast-veil,.cast-border,.cast-title{animation:cast-quick var(--cast-quick) ease-out both}
   .window.leaping{transition:none}
-  .start-menu{animation:none}
 }
 @keyframes cast-quick{0%,100%{opacity:0}20%,70%{opacity:1}}

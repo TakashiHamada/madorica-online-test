@@ -1,6 +1,6 @@
 /* タスクバー右端の通知領域とスピーカー、押すと出る音量ウィンドウ（volume-control.js）。
    Windows 95 のタスクバー右端の「くぼみ」と、音量コントロールの小窓を模している。
-   立体の縁と面の色はヒントボタンと同じ（hint.css の変数を使う）。色と大きさはここの変数で調整する。 */
+   立体の面と縁は osbar.css の変数を使う。色と大きさはここの変数で調整する。 */
 :root{
   --volume-icon-size:18px;         /* スピーカーの絵の大きさ */
   --volume-speaker:#3f3a46;        /* スピーカー本体の色 */
@@ -17,9 +17,9 @@
 
 /* 通知領域。Windows 95 の時計が入っていた、へこんだ枠。 */
 .tray-area{
-  display:flex;align-items:center;gap:2px;height:var(--hint-button-height);padding:0 4px;
-  border:1px solid var(--hint-bevel-dark);border-radius:1px;
-  box-shadow:inset 1px 1px var(--hint-bevel-dark),1px 1px var(--hint-bevel-light);
+  display:flex;align-items:center;gap:2px;height:var(--osbar-button-height);padding:0 4px;
+  border:1px solid var(--bevel-dark);border-radius:1px;
+  box-shadow:inset 1px 1px var(--bevel-dark),1px 1px var(--bevel-light);
 }
 
 /* スピーカー。普段は平らで、押している間と開いている間だけへこむ。 */
@@ -27,10 +27,9 @@
   display:grid;place-items:center;width:calc(var(--volume-icon-size) + 6px);height:calc(var(--volume-icon-size) + 4px);padding:0;
   background:none;border:1px solid transparent;border-radius:1px;
 }
-.volume-button:hover{background:#f4f1ea}
+.volume-button:hover{background:var(--button-face-hover)}
 .volume-button:active,.volume-button[aria-expanded="true"]{
-  background:var(--hint-face-pressed);
-  box-shadow:inset 1px 1px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light);
+  background:var(--button-face-pressed);box-shadow:var(--bevel-pressed-thin);
 }
 .volume-button svg{width:var(--volume-icon-size);height:var(--volume-icon-size);overflow:visible}
 .speaker-body{fill:var(--volume-speaker)}
@@ -48,9 +47,9 @@
 .volume-window{
   position:fixed;right:6px;bottom:calc(var(--taskbar-height) + 2px);z-index:3;
   display:flex;flex-direction:column;align-items:center;gap:6px;width:var(--volume-window-width);padding:8px 6px 7px;
-  background:var(--hint-face);color:var(--ink);border:2px solid var(--ink);border-radius:2px;
-  box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light),4px 4px 0 #494250;
-  font:normal 12px/1.4 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;letter-spacing:normal;
+  background:var(--button-face);color:var(--ink);border:2px solid var(--ink);border-radius:2px;
+  box-shadow:var(--bevel-raised),4px 4px 0 var(--window-shadow);
+  font:normal 12px/1.4 var(--sans);letter-spacing:normal;
   animation:volume-open .12s ease-out;transform-origin:right bottom;
 }
 @keyframes volume-open{from{opacity:0;transform:translateY(8px) scaleY(.9)}}
@@ -64,22 +63,20 @@
 }
 .volume-slider::-webkit-slider-runnable-track{
   width:4px;height:100%;margin-inline:auto;background:var(--volume-groove);
-  box-shadow:inset 1px 1px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light),0 0 0 1px var(--ink);
+  box-shadow:var(--bevel-pressed-thin),0 0 0 1px var(--ink);
 }
 .volume-slider::-moz-range-track{
   width:4px;height:100%;background:var(--volume-groove);
-  box-shadow:inset 1px 1px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light),0 0 0 1px var(--ink);
+  box-shadow:var(--bevel-pressed-thin),0 0 0 1px var(--ink);
 }
 .volume-slider::-webkit-slider-thumb{
   -webkit-appearance:none;width:var(--volume-thumb-width);height:var(--volume-thumb-height);
   margin-left:calc((4px - var(--volume-thumb-width)) / 2);
-  background:var(--hint-face);border:1px solid var(--ink);border-radius:1px;
-  box-shadow:inset -1px -1px var(--hint-bevel-dark),inset 1px 1px var(--hint-bevel-light);
+  background:var(--button-face);border:1px solid var(--ink);border-radius:1px;box-shadow:var(--bevel-raised-thin);
 }
 .volume-slider::-moz-range-thumb{
   width:var(--volume-thumb-width);height:var(--volume-thumb-height);
-  background:var(--hint-face);border:1px solid var(--ink);border-radius:1px;
-  box-shadow:inset -1px -1px var(--hint-bevel-dark),inset 1px 1px var(--hint-bevel-light);
+  background:var(--button-face);border:1px solid var(--ink);border-radius:1px;box-shadow:var(--bevel-raised-thin);
 }
 .volume-slider:focus-visible{outline:1px dotted var(--ink);outline-offset:3px}
 
@@ -88,34 +85,33 @@
 .volume-mute{
   appearance:none;-webkit-appearance:none;display:grid;place-items:center;width:13px;height:13px;margin:0;
   background:var(--volume-groove);border:1px solid var(--ink);
-  box-shadow:inset 1px 1px var(--hint-bevel-dark);
+  box-shadow:inset 1px 1px var(--bevel-dark);
 }
 .volume-mute:checked::after{content:"✓";font:bold 11px/1 var(--mono);color:var(--ink)}
 .volume-mute:focus-visible{outline:1px dotted var(--ink);outline-offset:2px}
 
-/* 初めて開いたときの案内の吹き出し。しっぽがスピーカーを指す。色はヒントの案内役の吹き出しと同じ。 */
+/* 初めて開いたときの案内の吹き出し。しっぽがスピーカーを指す。 */
 .volume-notice{
   position:fixed;right:8px;bottom:calc(var(--taskbar-height) + 12px);z-index:3;
   width:min(var(--volume-notice-width),calc(100vw - 16px));padding:12px 14px;
-  background:var(--hint-balloon);color:var(--ink);border:2px solid var(--ink);border-radius:8px;
-  box-shadow:4px 4px 0 #494250;
-  font:normal 13px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;letter-spacing:normal;
+  background:var(--balloon);color:var(--ink);border:2px solid var(--ink);border-radius:8px;
+  box-shadow:4px 4px 0 var(--window-shadow);
+  font:normal 13px/1.6 var(--sans);letter-spacing:normal;
   animation:volume-open .2s ease-out;transform-origin:right bottom;
 }
 .volume-notice::after{
   content:"";position:absolute;right:calc(var(--volume-notice-arrow) - 17px);bottom:-9px;width:14px;height:14px;
-  background:var(--hint-balloon);border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);
+  background:var(--balloon);border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);
 }
 .volume-notice p{margin:0}
 .volume-notice .volume-notice-title{margin-bottom:4px;font-size:14px;font-weight:bold}
 .volume-notice-actions{display:flex;gap:8px;margin-top:10px}
 .volume-notice-actions button{
-  flex:1;min-height:34px;padding:0 8px;background:var(--hint-face);color:var(--ink);border:1px solid var(--ink);border-radius:2px;
-  box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light);
-  font:inherit;font-weight:bold;
+  flex:1;min-height:34px;padding:0 8px;background:var(--button-face);color:var(--ink);border:1px solid var(--ink);border-radius:2px;
+  box-shadow:var(--bevel-raised);font-weight:bold;
 }
-.volume-notice-actions button:hover{background:#f4f1ea}
-.volume-notice-actions button:active{box-shadow:inset 2px 2px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light)}
+.volume-notice-actions button:hover{background:var(--button-face-hover)}
+.volume-notice-actions button:active{box-shadow:var(--bevel-pressed)}
 
 /* スマホでは、タスクバーが細くなる分スピーカーも小さくする。 */
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){

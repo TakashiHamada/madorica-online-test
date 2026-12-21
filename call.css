@@ -1,0 +1,31 @@
+/* 社長からの電話（call.js）。#call はOSバーの上いっぱいに広がるダイアログで、電話のあとはクリア画面（ending.css）もこの中に出す。 */
+/* 暗転中はダイアログの黒背景だけを残す。下端はOSバーの分を空ける（OSバーは通話中この中へ移る）。 */
+#call{
+  width:100%;height:var(--screen-height);max-width:none;max-height:none;margin:0;
+  color:#fffaf0;background:#09090f;border:none;box-shadow:none;overflow:auto;
+}
+#call[open]{display:grid;place-items:center}
+#call::backdrop{background:black}
+/* 採用画面から着信までの暗転。画面と背景を透明からゆっくり黒くする（時間は content.js の game.call.fadeOut）。
+   ::backdrop は古いブラウザーで変数を受け継がないため、既定値を同じ長さにしておく。 */
+#call.fading-in,#call.fading-in::backdrop{animation:call-fade-in var(--call-fade-out,2000ms) ease-in both}
+@keyframes call-fade-in{from{background-color:transparent}}
+
+.phonebody{
+  animation:arrive .8s ease-out;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:min(420px,100%);min-height:min(680px,95dvh);border:1px solid #585366;
+  background:linear-gradient(#3b384e,#181822);padding:28px 20px;border-radius:32px;
+}
+.avatar{display:grid;place-items:center;width:92px;height:92px;margin:30px 0 12px;background:#eee3d3;border-radius:50%}
+.avatar i{width:54px;height:54px}
+.phonebody h2{margin:0 0 20px;font-size:22px}
+/* 社長の台詞は2〜3行あるので、改行（\n）を活かして左揃えにする。 */
+.phonebody p{line-height:2;font-size:16px;margin:14px auto 26px;white-space:pre-line;text-align:left}
+.responses{display:grid;gap:12px;width:min(270px,100%)}
+.responses button{padding:14px;background:#d7e9d0;border:0;border-radius:30px;color:#293a33;font-weight:bold}
+.responses button:hover{background:white}
+
+@media (max-width:760px), (pointer:coarse) and (max-height:540px){
+  .phonebody{min-height:var(--screen-height);width:100%;border-radius:0;border:0}
+}
+@media(prefers-reduced-motion:reduce){.phonebody{animation:none}}
