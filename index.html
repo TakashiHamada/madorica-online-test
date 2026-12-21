@@ -13,7 +13,10 @@
   <link rel="stylesheet" href="progress.css">
   <link rel="stylesheet" href="page-assemble.css">
   <link rel="stylesheet" href="hint.css">
+  <link rel="stylesheet" href="spell-cast.css">
+  <link rel="stylesheet" href="volume-control.css">
   <script defer src="art.js"></script>
+  <script defer src="sound-settings.js"></script>
   <script defer src="content.js"></script>
   <script defer src="chat.js"></script>
   <script defer src="spells.js"></script>
@@ -24,11 +27,22 @@
   <script defer src="hint.js"></script>
   <script defer src="company.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="spell-cast.js"></script>
+  <script defer src="volume-control.js"></script>
 </head>
 <body>
   <!-- 画面下端のタスクバー。進行度（N / 全体）とヒント、デバッグ用の途中開始もここに出す。通話中は #call の中へ移す。 -->
   <header class="osbar" id="osbar">
-    <strong><i data-icon="house"></i>MADORICA OS</strong>
+    <!-- 左端のスタートボタン。覚えた魔法のメニューを開く（spell-cast.js）。 -->
+    <button type="button" class="start-button" id="start-button" aria-controls="start-menu" aria-expanded="false" aria-haspopup="menu"><i data-icon="house"></i><span>MADORICA OS</span></button>
+    <nav class="start-menu" id="start-menu" aria-labelledby="start-menu-heading" hidden>
+      <div class="start-band" aria-hidden="true"></div>
+      <div class="start-main">
+        <h2 id="start-menu-heading"></h2>
+        <ul class="start-spells" role="menu" aria-labelledby="start-menu-heading"></ul>
+        <p class="start-empty" hidden></p>
+      </div>
+    </nav>
     <form class="progress-debug" id="progress-debug" hidden>
       <label for="progress-start">デバッグ</label>
       <select id="progress-start"></select>
@@ -37,6 +51,17 @@
     <span class="system">
       <button type="button" class="hint-button" id="hint-button" aria-controls="hint-window" aria-expanded="false"><span class="hint-mark" aria-hidden="true">?</span>ヒント</button>
       <span class="page-number" id="progress-number"></span>
+      <!-- 右端の通知領域（Windows 95 の時計の入るくぼみ）。スピーカーを押すと音量ウィンドウが開く（volume-control.js）。 -->
+      <span class="tray-area">
+        <button type="button" class="volume-button" id="volume-button" aria-controls="volume-window" aria-expanded="false" data-level="high">
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <path class="speaker-body" d="M2 6h3l4-4v12l-4-4H2z"/>
+            <path class="speaker-wave speaker-wave-near" d="M11 6.5q1.2 1.5 0 3"/>
+            <path class="speaker-wave speaker-wave-far" d="M12.8 4.5q2.6 3.5 0 7"/>
+            <g class="speaker-mute"><circle cx="11" cy="11" r="4.2"/><path d="M8.2 13.8l5.6-5.6"/></g>
+          </svg>
+        </button>
+      </span>
     </span>
     <!-- ヒントウィンドウ。OSバーと一緒に通話画面の中へも移るよう、OSバーの中に置く。 -->
     <aside class="hint-window" id="hint-window" aria-labelledby="hint-title" hidden>
@@ -47,6 +72,12 @@
       </div>
       <div class="hint-body" tabindex="0" aria-label="ヒントの本文"></div>
     </aside>
+    <!-- 音量ウィンドウ。ヒントと同じく、通話画面の中へも移るようOSバーの中に置く。 -->
+    <div class="volume-window" id="volume-window" role="dialog" aria-labelledby="volume-title" hidden>
+      <p class="volume-title" id="volume-title">音量</p>
+      <input type="range" class="volume-slider" min="0" max="100" step="1" aria-labelledby="volume-title">
+      <label class="volume-mute-label"><input type="checkbox" class="volume-mute">ミュート</label>
+    </div>
   </header>
   <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
   <aside id="shortcuts" aria-label="デスクトップ">
@@ -54,17 +85,26 @@
     <button data-front="chat" hidden><i data-icon="chat"></i>メッセージ</button>
   </aside>
   <main class="window front" id="browser" aria-label="ブラウザ">
-    <header class="titlebar"><span><i data-icon="browser"></i>Madorica Browser</span></header>
+    <header class="titlebar"><span><i data-icon="browser"></i>Madorica Browser</span><button type="button" class="window-restore" hidden>元に戻す</button></header>
     <div class="tabs" role="tablist" aria-label="タブ" hidden>
+      <!-- タブは進行に合わせて増える（app.js の revealTab）。Web試験と実技試験には、合格すると印が付く。 -->
       <button class="tab" role="tab" data-tab="madorica" aria-controls="viewport" aria-selected="true"><i data-icon="house"></i><span>マドリカ不動産</span></button>
-      <button class="tab" role="tab" data-tab="jobsite" aria-controls="jobsite-view" aria-selected="false"><i data-icon="hat"></i><span></span></button>
+      <button class="tab" role="tab" data-tab="written" aria-controls="viewport" aria-selected="false" hidden><i data-icon="exam"></i><span>Web試験</span></button>
+      <button class="tab" role="tab" data-tab="jobsite" aria-controls="jobsite-view" aria-selected="false" hidden><i data-icon="hat"></i><span></span></button>
+      <button class="tab" role="tab" data-tab="practical" aria-controls="viewport" aria-selected="false" hidden><i data-icon="plan"></i><span>実技試験</span></button>
     </div>
     <div class="toolbar">
-      <button id="back" aria-label="会社案内に戻る">←</button>
-      <button id="forward" aria-label="試験に戻る">→</button>
+      <!-- 画面の行き来はタブで行うため、←→は見た目だけ。 -->
+      <button id="back" aria-label="戻る" disabled>←</button>
+      <button id="forward" aria-label="進む" disabled>→</button>
       <div class="address"><i data-icon="lock"></i><span id="url"></span></div>
     </div>
-    <div class="viewport" id="viewport"><div id="page"></div></div>
+    <!-- マドリカ不動産のサイトの3つのタブは表示領域を共有し、中のページだけを切り替える。 -->
+    <div class="viewport" id="viewport">
+      <div class="page" id="home-page"></div>
+      <div class="page" id="written-page" hidden></div>
+      <div class="page" id="practical-page" hidden></div>
+    </div>
     <div class="viewport" id="jobsite-view" hidden></div>
     <footer class="status">
       <span class="connection"><b class="dot"></b> 接続済み</span>
@@ -73,7 +113,7 @@
     </footer>
   </main>
   <aside class="window" id="chat" aria-label="メッセージ" hidden>
-    <header class="titlebar"><span><i data-icon="chat"></i>Messages</span><span class="unread"></span></header>
+    <header class="titlebar"><span><i data-icon="chat"></i>Messages</span><span class="unread"></span><button type="button" class="window-restore" hidden>元に戻す</button></header>
     <div class="group"><strong id="group-title"></strong><small id="group-members"></small></div>
     <div class="messages" role="log" aria-label="グループチャット"></div>
     <div class="choices" role="group" aria-label="返信を選ぶ" hidden></div>
@@ -84,20 +124,17 @@
   </aside>
   <button id="open-chat" aria-controls="chat" aria-label="メッセージを開く" hidden><i data-icon="chat"></i><span class="unread"></span></button>
   <button id="close-chat" hidden>×　閉じる</button>
-  <dialog id="spell-effect" aria-labelledby="spell-title" aria-describedby="spell-description">
-    <div class="spell-stage" aria-hidden="true">
-      <div class="spell-seal"><i></i></div>
-      <div class="spell-stars"></div>
-    </div>
+  <dialog id="spell-effect" aria-labelledby="spell-title" aria-describedby="spell-description spell-guide">
     <div class="spell-details">
       <strong>魔法を覚えました</strong>
       <h2 id="spell-title"></h2>
       <p id="spell-description"></p>
+      <p class="spell-guide" id="spell-guide"></p>
       <div class="spell-actions">
-        <button class="primary" id="visit-jobsite">魔法就職を見る</button>
         <button class="plain" id="dismiss-spell" autofocus>会話に戻る</button>
       </div>
     </div>
+    <div class="spell-pointer" aria-hidden="true" hidden></div>
   </dialog>
   <dialog id="call" aria-label="マドリカ社長からの電話"></dialog>
 </body>

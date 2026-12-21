@@ -11,72 +11,54 @@
 [data-learn]:disabled::before { content:"✓ "; color:inherit }
 .learned { margin-top:5px; font-size:12px; font-weight:bold; color:#513777 }
 
-/* 習得演出の色、速さ、サイズ */
+/* 魔法を覚えたダイアログ。黒地に白文字の落ち着いた見た目。色と速さはここの変数で調整する。 */
 #spell-effect {
-  --spell-gold:#ffdc93;
-  --spell-violet:#352654;
+  --spell-bg:#141317;
+  --spell-text:#f6f4f8;
+  --spell-muted:#b3aeb9;       /* 「魔法を覚えました」の見出し */
+  --spell-line:#ffffff2e;      /* 枠線・区切り線 */
   --spell-arrival:320ms;
-  --spell-burst:850ms;
-  --seal-size:clamp(100px,19dvh,136px);
-  width:min(404px,calc(100vw - 36px)); max-width:none; max-height:90dvh;
-  padding:0; border:2px solid var(--ink); border-radius:8px; color:var(--ink);
-  box-shadow:0 0 0 3px var(--spell-gold),0 0 0 5px var(--ink),0 18px 54px #120a2b99;
-  background:var(--paper);
+  --pointer-color:#ffffff;     /* スタートボタンを指す矢印 */
+  --pointer-size:30px;
+  --pointer-gap:10px;          /* 矢印の先とボタンの間 */
+  --pointer-bounce:8px;
+  --pointer-period:1.1s;
+  width:min(380px,calc(100vw - 36px)); max-width:none; max-height:90dvh;
+  padding:0; border:1px solid var(--spell-line); border-radius:6px;
+  color:var(--spell-text); background:var(--spell-bg);
+  box-shadow:0 22px 60px #000000a6;
+  /* 矢印（position:fixed）を画面基準で置くため、ダイアログ自体には transform をかけない */
+  overflow:visible;
 }
-#spell-effect::backdrop { background:#211733b8 }
-.spell-stage {
-  display:grid; place-items:center; position:relative; isolation:isolate; overflow:hidden;
-  height:calc(var(--seal-size) + 32px); border-bottom:2px solid var(--ink);
-  background:radial-gradient(ellipse at center,#a273c2 0%,#59427e 46%,var(--spell-violet) 88%);
+#spell-effect::backdrop { background:#0d0c10b3 }
+.spell-details { padding:26px 26px 24px; max-height:90dvh; overflow:auto }
+.spell-details strong { display:block; font-size:12px; font-weight:normal; letter-spacing:.3em; color:var(--spell-muted) }
+.spell-details h2 { margin:6px 0 14px; font-size:clamp(23px,6vw,28px); font-weight:bold; letter-spacing:.08em }
+.spell-details p { margin:0 auto 14px; font-size:14px; line-height:1.85; text-wrap:pretty }
+.spell-details .spell-guide { margin-bottom:22px; padding-top:14px; border-top:1px solid var(--spell-line); font-weight:bold }
+.spell-actions { display:flex; justify-content:center }
+.spell-actions button {
+  padding:10px 28px; font-size:14px; font-weight:bold; letter-spacing:.1em;
+  color:var(--spell-text); background:transparent; border:1px solid var(--spell-text); border-radius:3px;
 }
-.spell-stage::before {
-  content:""; position:absolute; z-index:-1; inset:-60%;
-  background:repeating-conic-gradient(from 5deg,#ffeabe17 0deg 6deg,transparent 6deg 18deg);
+.spell-actions button:hover { color:var(--spell-bg); background:var(--spell-text) }
+.spell-actions button:focus-visible { outline:2px solid var(--spell-text); outline-offset:3px }
+
+/* 画面左下のスタートボタンを上から指す下向き矢印。位置は app.js の pointToStartButton が入れる。 */
+.spell-pointer {
+  position:fixed; left:var(--pointer-x); top:calc(var(--pointer-y) - var(--pointer-gap));
+  width:var(--pointer-size); height:calc(var(--pointer-size) * 1.4);
+  translate:-50% -100%; pointer-events:none;
+  background:var(--pointer-color);
+  clip-path:polygon(32% 0,68% 0,68% 55%,100% 55%,50% 100%,0 55%,32% 55%);
+  filter:drop-shadow(0 0 6px #ffffff80);
 }
-.spell-seal {
-  position:relative; width:var(--seal-size); aspect-ratio:1; border:1px solid var(--spell-gold);
-  display:grid; place-items:center; border-radius:50%; box-shadow:0 0 18px #ffe6a557;
-  background:radial-gradient(circle,#3f3069 0 51%,#896ca7 52%,#ffdf9d 53%,transparent 54%);
-}
-.spell-seal::before,.spell-seal::after {
-  content:""; position:absolute; inset:11%; border:1px solid var(--spell-gold); rotate:45deg;
-}
-.spell-seal::after { inset:4%; border-radius:50%; border-style:dashed; rotate:0deg }
-.spell-seal i { width:55%; height:55%; filter:drop-shadow(0 3px 0 #23163e80); z-index:1 }
-.spell-stars {
-  position:absolute; width:4px; height:4px; color:var(--spell-gold); pointer-events:none;
-  box-shadow:-92px -44px,-126px 13px,-96px 35px,89px -28px,125px -51px,111px 32px,81px 56px;
-}
-.spell-stars::before,.spell-stars::after {
-  content:"✦"; color:#fff8cf; position:absolute; font-size:22px; line-height:1;
-  left:86px; top:-6px; text-shadow:0 0 10px var(--spell-gold);
-}
-.spell-stars::after { left:-120px; top:-29px }
-.spell-details { padding:20px 22px 24px }
-.spell-details strong { font-size:13px; letter-spacing:.15em; color:#775191 }
-.spell-details h2 { margin:4px 0 10px; font-size:clamp(23px,6vw,30px); letter-spacing:.07em }
-.spell-details p { margin:0 auto 18px; font-size:14px; line-height:1.8; text-wrap:pretty }
-.spell-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:12px }
-.spell-actions button { padding:10px 14px; font-size:14px; font-weight:bold }
-.spell-actions .plain { background:#eee6f6; border-radius:3px }
-@media (max-height:460px) and (min-width:550px) {
-  #spell-effect[open] { width:min(610px,92vw); display:grid; grid-template-columns:32% 1fr }
-  .spell-stage { height:auto; border-bottom:0; border-right:2px solid var(--ink) }
-}
+.spell-pointer[hidden] { display:none }
 @media (prefers-reduced-motion:no-preference) {
-  #spell-effect[open] { animation:spell-arrive var(--spell-arrival) ease-out }
-  #spell-effect[open] .spell-seal::after { animation:seal-turn var(--spell-burst) ease-out }
-  #spell-effect[open] .spell-seal i { animation:seal-appear var(--spell-burst) both }
-  #spell-effect[open] .spell-stars { animation:star-burst var(--spell-burst) ease-out both }
-  #spell-effect[open] .spell-details { animation:spell-arrive var(--spell-arrival) ease-out 160ms both }
+  #spell-effect[open] { animation:spell-fade var(--spell-arrival) ease-out }
+  #spell-effect[open] .spell-details { animation:spell-arrive var(--spell-arrival) ease-out 120ms both }
+  #spell-effect[open] .spell-pointer { animation:pointer-bounce var(--pointer-period) ease-in-out infinite }
 }
-@keyframes spell-arrive { from { opacity:0; transform:translateY(12px) scale(.96) } }
-@keyframes seal-turn { from { transform:rotate(-120deg) } }
-@keyframes seal-appear {
-  0%,15% { opacity:0; transform:scale(.35) translateY(12px) }
-  52% { opacity:1; transform:scale(1.14); filter:brightness(1.6) drop-shadow(0 0 14px #fff1ad) }
-}
-@keyframes star-burst {
-  0%,24% { opacity:0; transform:scale(.3) rotate(-12deg) }
-  60% { opacity:1; transform:scale(1.12) rotate(3deg) }
-}
+@keyframes spell-fade { from { opacity:0 } }
+@keyframes spell-arrive { from { opacity:0; transform:translateY(10px) } }
+@keyframes pointer-bounce { 50% { translate:-50% calc(-100% - var(--pointer-bounce)) } }

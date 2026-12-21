@@ -1,0 +1,99 @@
+/* タスクバー右端の通知領域とスピーカー、押すと出る音量ウィンドウ（volume-control.js）。
+   Windows 95 のタスクバー右端の「くぼみ」と、音量コントロールの小窓を模している。
+   立体の縁と面の色はヒントボタンと同じ（hint.css の変数を使う）。色と大きさはここの変数で調整する。 */
+:root{
+  --volume-icon-size:18px;         /* スピーカーの絵の大きさ */
+  --volume-speaker:#3f3a46;        /* スピーカー本体の色 */
+  --volume-wave:#3f3a46;           /* 音の波の色 */
+  --volume-mute:#d0312d;           /* ミュートのときの赤い禁止マーク */
+  --volume-window-width:86px;      /* 音量ウィンドウの幅 */
+  --volume-slider-height:110px;    /* つまみが動く溝の長さ */
+  --volume-groove:#fffcf6;         /* 溝の中の色 */
+  --volume-thumb-width:22px;       /* つまみの横幅 */
+  --volume-thumb-height:11px;      /* つまみの縦幅 */
+}
+
+/* 通知領域。Windows 95 の時計が入っていた、へこんだ枠。 */
+.tray-area{
+  display:flex;align-items:center;gap:2px;height:var(--hint-button-height);padding:0 4px;
+  border:1px solid var(--hint-bevel-dark);border-radius:1px;
+  box-shadow:inset 1px 1px var(--hint-bevel-dark),1px 1px var(--hint-bevel-light);
+}
+
+/* スピーカー。普段は平らで、押している間と開いている間だけへこむ。 */
+.volume-button{
+  display:grid;place-items:center;width:calc(var(--volume-icon-size) + 6px);height:calc(var(--volume-icon-size) + 4px);padding:0;
+  background:none;border:1px solid transparent;border-radius:1px;
+}
+.volume-button:hover{background:#f4f1ea}
+.volume-button:active,.volume-button[aria-expanded="true"]{
+  background:var(--hint-face-pressed);
+  box-shadow:inset 1px 1px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light);
+}
+.volume-button svg{width:var(--volume-icon-size);height:var(--volume-icon-size);overflow:visible}
+.speaker-body{fill:var(--volume-speaker)}
+.speaker-wave{fill:none;stroke:var(--volume-wave);stroke-width:1.5;stroke-linecap:square}
+.speaker-mute{display:none}
+.speaker-mute circle{fill:none;stroke:var(--volume-mute);stroke-width:1.6}
+.speaker-mute path{stroke:var(--volume-mute);stroke-width:1.6}
+/* 音量に合わせて波の本数を変える。ミュートは波を消して赤い禁止マークを重ねる。 */
+.volume-button[data-level="low"] .speaker-wave-far,
+.volume-button[data-level="off"] .speaker-wave,
+.volume-button[data-level="muted"] .speaker-wave{display:none}
+.volume-button[data-level="muted"] .speaker-mute{display:inline}
+
+/* 音量ウィンドウ。タスクバーのすぐ上の右端に出す。OSバーの中にあるので、OSバーの文字の設定を戻しておく。 */
+.volume-window{
+  position:fixed;right:6px;bottom:calc(var(--taskbar-height) + 2px);z-index:3;
+  display:flex;flex-direction:column;align-items:center;gap:6px;width:var(--volume-window-width);padding:8px 6px 7px;
+  background:var(--hint-face);color:var(--ink);border:2px solid var(--ink);border-radius:2px;
+  box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light),4px 4px 0 #494250;
+  font:normal 12px/1.4 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;letter-spacing:normal;
+  animation:volume-open .12s ease-out;transform-origin:right bottom;
+}
+@keyframes volume-open{from{opacity:0;transform:translateY(8px) scaleY(.9)}}
+.volume-title{margin:0;font-weight:bold}
+
+/* 縦のつまみ。上が大きく、下が小さい。溝はへこませ、つまみは出っ張らせる。 */
+.volume-slider{
+  appearance:none;-webkit-appearance:none;writing-mode:vertical-lr;direction:rtl;
+  width:var(--volume-thumb-width);height:var(--volume-slider-height);margin:0;padding:0;
+  background:transparent;cursor:pointer;
+}
+.volume-slider::-webkit-slider-runnable-track{
+  width:4px;height:100%;margin-inline:auto;background:var(--volume-groove);
+  box-shadow:inset 1px 1px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light),0 0 0 1px var(--ink);
+}
+.volume-slider::-moz-range-track{
+  width:4px;height:100%;background:var(--volume-groove);
+  box-shadow:inset 1px 1px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light),0 0 0 1px var(--ink);
+}
+.volume-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;width:var(--volume-thumb-width);height:var(--volume-thumb-height);
+  margin-left:calc((4px - var(--volume-thumb-width)) / 2);
+  background:var(--hint-face);border:1px solid var(--ink);border-radius:1px;
+  box-shadow:inset -1px -1px var(--hint-bevel-dark),inset 1px 1px var(--hint-bevel-light);
+}
+.volume-slider::-moz-range-thumb{
+  width:var(--volume-thumb-width);height:var(--volume-thumb-height);
+  background:var(--hint-face);border:1px solid var(--ink);border-radius:1px;
+  box-shadow:inset -1px -1px var(--hint-bevel-dark),inset 1px 1px var(--hint-bevel-light);
+}
+.volume-slider:focus-visible{outline:1px dotted var(--ink);outline-offset:3px}
+
+/* ミュートのチェック。Windows 95 らしい四角いへこんだ箱にする。 */
+.volume-mute-label{display:flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}
+.volume-mute{
+  appearance:none;-webkit-appearance:none;display:grid;place-items:center;width:13px;height:13px;margin:0;
+  background:var(--volume-groove);border:1px solid var(--ink);
+  box-shadow:inset 1px 1px var(--hint-bevel-dark);
+}
+.volume-mute:checked::after{content:"✓";font:bold 11px/1 var(--mono);color:var(--ink)}
+.volume-mute:focus-visible{outline:1px dotted var(--ink);outline-offset:2px}
+
+/* スマホでは、タスクバーが細くなる分スピーカーも小さくする。 */
+@media (max-width:760px), (pointer:coarse) and (max-height:540px){
+  :root{--volume-icon-size:15px}
+  .tray-area{padding:0 2px}
+}
+@media(prefers-reduced-motion:reduce){.volume-window{animation:none}}

@@ -44,6 +44,7 @@ const hintWindow = (() => {
     body.scrollTop = scroll;
   }
   function setOpen(open) {
+    if (open === panel.hidden) playSound(open ? 'hintOpen' : 'hintClose');
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
     if (open) restoreScroll();
@@ -61,5 +62,7 @@ const hintWindow = (() => {
     setOpen(false);
     button.focus();
   });
-  return {show, restoreScroll};
+  // タスケール（spell-cast.js）で案内役を呼んだときに開く。
+  const open = () => setOpen(true);
+  return {show, restoreScroll, open, panel};
 })();

@@ -87,6 +87,10 @@
 .result { padding: clamp(32px, 12vh, 120px) var(--page-padding); text-align: center }
 .result h2 { margin: 8px auto 12px; font-family: var(--mincho); font-size: var(--hero-size); font-weight: 600; line-height: 1.5 }
 .result p { margin: 0 0 28px; line-height: 2 }
+/* 合格ページと見直しのボタンの並び（実技試験へ／問題を見直す）。 */
+.result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px }
+.result .result-actions + .muted { margin: 20px 0 0 }
+.inner .result-actions { margin-top: 28px }
 
 
 /* 実技試験。スマホ横向きでも盤面を広く取るため、文字の大きさと余白は変えずに配色と形だけ揃える */

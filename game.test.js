@@ -3,10 +3,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
-const sources = ['content.js', 'company.js', 'chat.js', 'spells.js', 'plan-parts.js', 'final-floorplans.js', 'written-plan.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
-const { game, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
+const sources = ['sound-settings.js', 'content.js', 'company.js', 'chat.js', 'spells.js', 'plan-parts.js', 'final-floorplans.js', 'written-plan.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
+const { game, soundSettings, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
   writtenPlan, writtenMap, learnedSpells, messageSpell, jobsitePage, progressIndex } =
-  runInNewContext(sources.join('\n') + '\n({game,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,jobsitePage,progressIndex})', { icon: () => '' });
+  runInNewContext(sources.join('\n') + '\n({game,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,jobsitePage,progressIndex})', { icon: () => '' });
 
 test('会社案内の目次・仮画像と、初回受験と受験中のボタン', () => {
   const home = homepage(false);
@@ -157,6 +157,48 @@ test('魔法は３つで、どれにも効果説明がある。魔法文字を�
   assert.deepEqual(Object.keys(game.spellEffects).sort(), Object.keys(game.spells).sort());
 });
 
+test('スタートメニューから使う演出は３つの魔法すべてにあり、変化は演出の途中で起きる', () => {
+  assert.deepEqual(Object.keys(game.spellCasts).sort(), Object.keys(game.spells).sort());
+  for (const [id, {summary, changeAt, duration, changeSound}] of Object.entries(game.spellCasts)) {
+    assert.ok(summary, id);
+    assert.ok(changeAt > 0 && changeAt < duration, id);
+    assert.ok(changeSound, id);
+  }
+  for (const key of ['brand', 'heading', 'empty', 'unknown']) assert.ok(game.startMenu[key], key);
+});
+
+test('効果音と曲の音源はすべて assets/sounds にあり、音量は0（鳴らない）〜1（最大）。魔法を唱える音は Unity 版の魔法成功音', () => {
+  const sounds = [...Object.entries(game.sounds), ...Object.entries(game.spellCasts).map(([id, cast]) => [id, cast.changeSound])];
+  for (const [name, {file, volume}] of sounds) {
+    if (file === null) continue;
+    assert.match(file, /^assets\/sounds\/.+\.mp3$/, name);
+    assert.ok(require('node:fs').existsSync(__dirname + '/' + file), file);
+    assert.ok(volume >= 0 && volume <= 1, name);
+  }
+  assert.equal(game.sounds.spellCast.file, 'assets/sounds/magic_cast.mp3');
+  assert.ok(game.masterVolume >= 0 && game.masterVolume <= 1 && game.musicFadeOut > 0);
+});
+
+test('タスクバーの音量の最初の状態は0〜1で、音量ウィンドウはタスクバーの中にあり app.js の後に読み込む', () => {
+  const {initialVolume, initialMuted} = soundSettings.volumeControl;
+  assert.ok(initialVolume >= 0 && initialVolume <= 1);
+  assert.equal(typeof initialMuted, 'boolean');
+  assert.ok(game.sounds.volumePreview.file);
+  const html = readFileSync(__dirname + '/index.html', 'utf8');
+  const osbar = html.slice(html.indexOf('id="osbar"'), html.indexOf('</header>'));
+  for (const id of ['volume-button', 'volume-window']) assert.ok(osbar.includes(`id="${id}"`), id);
+  assert.ok(html.indexOf('src="sound-settings.js"') < html.indexOf('src="content.js"'));
+  assert.ok(html.indexOf('src="app.js"') < html.indexOf('src="volume-control.js"'));
+  assert.ok(html.includes('href="volume-control.css"'));
+});
+
+test('ブラウザのタブは進行順に4つ並び、最初はマドリカ不動産だけが出ている', () => {
+  const html = readFileSync(__dirname + '/index.html', 'utf8');
+  const tabs = [...html.matchAll(/<button class="tab"[^>]*data-tab="(\w+)"[^>]*>/g)];
+  assert.deepEqual(tabs.map(([, id]) => id), ['madorica', 'written', 'jobsite', 'practical']);
+  assert.deepEqual(tabs.map(([tag]) => / hidden>$/.test(tag)), [false, true, true, true]);
+});
+
 test('友達4人と100パターンの会話。各パターンの先頭の語に対応する', () => {
   const patterns = [...smallTalk, ...topics, ...questionHints];
   assert.equal(patterns.length, 100);
@@ -186,26 +228,28 @@ test('筆記と実技の魔法文章を区別して、同期が全文を読む�
   assert.notEqual(chatReplies(game.magic.written.slice(0, -2))[0][1], reply[0][1]);
 });
 
-test('問５の会話は３回の返信を待ち、最後にだけ正答の順番を伝える', () => {
+test('問５の会話は２回の返信を待ち、答え（道順や選ぶ順番）はメッセージでは教えない', () => {
   const script = chatReplies('問５．　' + game.magic.written);
   const prompts = [];
-  const answers = [];
   script.forEach((line, i) => {
     if (line.choices) {
       assert.equal(line.choices.length, 1);
       prompts.push([i, line.choices[0][0]]);
     } else {
       assert.ok(line[0] in game.group.members);
-      if (line[1].includes('→')) answers.push(i);
+      assert.ok(!line[1].includes('→'), line[1]);
+      assert.ok(!/間取り図|トイレから|駐車場/.test(line[1]), line[1]);
     }
   });
   assert.deepEqual(prompts, [
     [7, 'でも、どれか１つしか選べないよ？'],
-    [10, 'どういうこと？'],
-    [12, 'もう答えを教えて！']
+    [10, 'どういうこと？']
   ]);
-  assert.deepEqual(answers, [script.length - 1]);
-  assert.equal(script.at(-1)[1], '５→２→４→１→４→２→３の順番に、選択肢を選べばいいはずだ！');
+  assert.ok(!script.at(-1).choices);
+  // 答えに近い内容はヒントで出す。
+  const hints = game.hints.stages.jobsite2.join('\n');
+  assert.match(hints, /問題の中には、間取り図があります/);
+  assert.match(hints, /トイレから駐車場までの道を辿/);
 });
 
 const solutions = [
@@ -214,6 +258,7 @@ const solutions = [
   {A:[0,0], B:[4,0], C:[7,0], G:[0,3], H:[7,3], D:[0,6], E:[4,9], F:[7,6]}
 ];
 const {levels, solved, connected, fits, snapPosition, settings} = floorplans;
+
 test('実技3問とも全パーツを配置でき、外に通じる玄関が1つ。欠落や重なりは不合格', () => {
   assert.equal(levels.length, 3);
 
@@ -287,6 +332,8 @@ test('進行度は全11段階。筆記は初回送信と口コミの魔法の数
   const practical = floorplans.levels.map((_, practicalStep) => progressIndex('practical', {practicalStep}));
   assert.deepEqual([...practical], [at('practical1'), at('practical2'), at('practical3')]);
   floorplans.levels.forEach((_, practicalStep) => assert.equal(progressIndex('retry', {practicalStep}), practical[practicalStep]));
+  // Web試験合格の中間ページは実技の第1問と同じ段階。
+  assert.equal(progressIndex('passed', {attempts: 1, learned: new Set(['unlock'])}), at('practical1'));
   assert.equal(progressIndex('hired', {attempts: 1, learned: new Set(['unlock'])}), at('hired'));
   // 途中開始で覚えている魔法は、その段階の番号と食い違わない（jobsite1 以降はURLも案内済みで始まる）。
   for (const id of ['jobsite1', 'jobsite2'])

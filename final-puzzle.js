@@ -257,9 +257,13 @@ const finalPuzzle = (() => {
     pinch = pan = null;
     if (!drag) return;
     const {id, source} = drag;
-    const {hit, position} = dropTarget(event);
+    const {hit, onBoard, position} = dropTarget(event);
     cancelDrag();
-    if (tray.contains(hit)) returnPiece(id, source);
+    if (tray.contains(hit)) {
+      // トレイの中で動かしただけのときは鳴らさない。
+      if (placed.has(id)) playSound('pieceReturned');
+      returnPiece(id, source);
+    }
     else if (position) {
       const [col, row] = position;
       placed.set(id, position);
@@ -267,7 +271,10 @@ const finalPuzzle = (() => {
       source.style.top = 'calc(' + row + ' * var(--unit))';
       layer.append(source);
       placeLabel(tray.querySelector('[data-slot="' + id + '"]'));
+      playSound('piecePlaced');
     }
+    // 盤面に落としたのに置けなかったときは、元の場所に戻る。
+    else if (onBoard) playSound('pieceBlocked');
   }
   // トレイの部屋名が、パーツからはみ出て描かれた図（外へ開く玄関の扉など）と重なるときは、
   // 重なった図と反対の側へ、重ならなくなるまで横にずらす。実際の表示位置を測って決める。
@@ -295,6 +302,7 @@ const finalPuzzle = (() => {
     placeLabel(slot);
   }
   function confirmAnswer() {
+    playSound('puzzleConfirm');
     const dialog = root.querySelector('dialog');
     dialog.showModal();
     dialog.querySelector('.plain').focus();
@@ -303,7 +311,10 @@ const finalPuzzle = (() => {
     root.querySelector('dialog').close();
     const passed = solved(level, placed);
     if (!passed || step === levels.length - 1) finish(passed);
-    else paint(step + 1);
+    else {
+      playSound('puzzleNext');
+      paint(step + 1);
+    }
   }
   // 右下の欄。トビダースを覚えるまでは同期に送る魔法文字、覚えた後はズーム率を出す。
   function updateFrameStatus() {
@@ -362,9 +373,13 @@ const finalPuzzle = (() => {
       </dialog>
     </section>`;
     root.querySelector('.puzzle-submit').onclick = confirmAnswer;
-    root.querySelector('dialog .plain').onclick = () => root.querySelector('dialog').close();
+    root.querySelector('dialog .plain').onclick = () => {
+      playSound('answerCancel');
+      root.querySelector('dialog').close();
+    };
     root.querySelector('dialog .primary').onclick = submitAnswer;
     root.querySelector('.puzzle-reset').onclick = () => {
+      if (placed.size) playSound('puzzleReset');
       resetPointers();
       for (const id of placed.keys()) returnPiece(id, layer.querySelector('[data-plan="' + id + '"]'));
       tray.scrollTop = tray.scrollLeft = 0;
@@ -415,11 +430,10 @@ const finalPuzzle = (() => {
     mobile.removeEventListener('change', updateZoomHint);
     document.querySelector('.zoom-hint').hidden = true;
     resetPointers();
-    root = null;
-    updateFrameStatus();
     observer.disconnect();
     root.onpointerdown = root.onpointermove = root.onpointerup = root.onpointercancel = root.onlostpointercapture = null;
     root = board = tray = layer = stepChanged = null;
+    updateFrameStatus();
   }
   return {mount, unmount, updateAction};
 })();

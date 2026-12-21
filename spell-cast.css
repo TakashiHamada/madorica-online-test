@@ -1,0 +1,234 @@
+/* 画面左下のスタートボタンとメニュー、そこから使う魔法の演出（spell-cast.js）。
+   ボタンとメニューはヒントと同じ Windows 95 風の立体（hint.css の変数を使う）。
+   演出の時間は content.js の game.spellCasts、色と大きさはここの変数で調整する。 */
+:root{
+  --start-menu-width:310px;
+  --start-band-top:#8a64ad;     /* メニュー左の縦帯（上） */
+  --start-band-bottom:#4b3470;  /* メニュー左の縦帯（下） */
+  --start-highlight:#624687;    /* 選んでいる魔法の行 */
+  --start-new:#c98a1c;          /* 新しい魔法を覚えたときのスタートボタンの光 */
+  --cast-gold:#ffdc93;
+  --cast-light:#fff8cf;
+  --cast-violet:#352654;
+  --cast-circle-size:min(230px,52vmin);
+  --cast-key-size:76px;
+  --cast-heart-size:30px;
+  --unlocked-address:#fff1c4;   /* 錠前が開いたアドレスバー */
+  --window-leap:.55s;           /* トビダースでウィンドウが広がる・戻る速さ */
+}
+
+/* ---- スタートボタン ---- */
+.start-button{
+  position:relative;display:flex;align-items:center;gap:7px;flex:none;
+  height:var(--hint-button-height);padding:0 10px 0 5px;
+  background:var(--hint-face);border:1px solid var(--ink);border-radius:2px;
+  box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light);
+  font:bold 13px/1 var(--mono);letter-spacing:.4px;white-space:nowrap;
+}
+.start-button i{width:20px;height:20px}
+.start-button:hover{background:#f4f1ea}
+.start-button:active,.start-button[aria-expanded="true"]{
+  background:var(--hint-face-pressed);padding:1px 9px 0 6px;
+  box-shadow:inset 2px 2px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light);
+}
+.start-button.has-new::after{
+  content:"✦";position:absolute;top:-9px;right:-7px;color:var(--start-new);font-size:15px;
+  text-shadow:0 0 4px var(--cast-light);
+}
+@media (prefers-reduced-motion:no-preference){
+  .start-button.has-new{animation:start-glow 1.4s ease-in-out infinite}
+  .start-button.has-new::after{animation:start-twinkle 1.4s ease-in-out infinite}
+}
+@keyframes start-glow{50%{box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light),0 0 0 3px #ffdc9399,0 0 12px var(--start-new)}}
+@keyframes start-twinkle{50%{transform:scale(1.35) rotate(20deg)}}
+
+/* ---- スタートメニュー。OSバーの中にあるので、OSバーの文字の設定を戻しておく。 ---- */
+.start-menu{
+  position:fixed;left:6px;bottom:calc(var(--taskbar-height) + 2px);z-index:2;
+  display:flex;width:min(var(--start-menu-width),calc(100vw - 12px));
+  background:var(--hint-face);color:var(--ink);border:2px solid var(--ink);border-radius:2px;
+  box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light),4px 4px 0 #494250;
+  font:normal 13px/1.5 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;letter-spacing:normal;text-align:left;
+  animation:start-open .14s ease-out;transform-origin:left bottom;
+}
+@keyframes start-open{from{opacity:0;transform:translateY(10px) scaleY(.9)}}
+.start-band{
+  flex:none;margin:3px 0 3px 3px;padding:10px 6px;writing-mode:vertical-rl;rotate:180deg;
+  background:linear-gradient(var(--start-band-bottom),var(--start-band-top));color:var(--cast-light);
+  font:bold 15px var(--mono);letter-spacing:.25em;
+}
+.start-main{flex:1;min-width:0;padding:8px 6px}
+.start-main h2{
+  margin:0 6px 6px;padding-bottom:5px;border-bottom:1px solid var(--hint-bevel-dark);
+  font-size:12px;letter-spacing:.15em;color:#775191;
+}
+.start-spells{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.start-spell{
+  display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;
+  background:none;border:0;border-radius:2px;text-align:left;
+}
+.start-spell i{width:32px;height:32px}
+.start-spell b{display:block;font:bold 15px var(--symbol-font);letter-spacing:.08em}
+.start-spell small{display:block;font-size:11.5px;line-height:1.5;color:#625c68}
+.start-spell:enabled:hover,.start-spell:enabled:focus-visible{background:var(--start-highlight);color:#fff;outline:none}
+.start-spell:enabled:hover small,.start-spell:enabled:focus-visible small{color:#eadff6}
+.start-spell:disabled{color:#9c95a3}
+.start-spell:disabled i{opacity:.45}
+.start-empty{margin:6px 6px 2px;font-size:12px;line-height:1.7;color:#625c68}
+.cast-log{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+@media (max-width:760px), (pointer:coarse) and (max-height:540px){
+  .start-button{height:22px;font-size:11px;gap:5px;padding:0 7px 0 4px}
+  .start-button:active,.start-button[aria-expanded="true"]{padding:1px 6px 0 5px}
+  .start-button i{width:16px;height:16px}
+}
+
+/* ---- 魔法で変わるOSの要素 ---- */
+/* カギアケール：錠前が開いたアドレスバー */
+.address.unlocked{background:var(--unlocked-address);border-color:#c89a3c;color:#6b4d16}
+/* トビダース：枠を飛び出したウィンドウ。広がる・戻る動きは魔法の間（.leaping）だけ付ける。 */
+#browser.popped-out,#chat.popped-out{inset:0 auto auto 0;width:100%;height:var(--screen-height);border-radius:0}
+#chat.popped-out::after{display:none}
+#chat.popped-out .group,#chat.popped-out .compose,#chat.popped-out .choices{border-radius:0}
+.window.leaping{transition-property:left,top,width,height;transition-duration:var(--window-leap);transition-timing-function:cubic-bezier(.3,1.35,.5,1)}
+.window-restore{
+  order:1;flex:none;height:22px;margin-left:10px;padding:0 8px;
+  background:var(--hint-face);border:1px solid var(--ink);border-radius:2px;
+  box-shadow:inset -1px -1px var(--hint-bevel-dark),inset 1px 1px var(--hint-bevel-light);
+  font:bold 11px/1 var(--mono);
+}
+.window-restore:active{box-shadow:inset 1px 1px var(--hint-bevel-dark)}
+
+/* ---- 演出の層。画面全体を覆うが、操作は下に通す。 ---- */
+.spell-cast{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
+.cast-veil{
+  position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 42%,#a273c24d,#35265499 75%);
+  animation:cast-veil var(--cast-duration) ease-out both;
+}
+@keyframes cast-veil{0%{opacity:0}12%{opacity:1}70%{opacity:.75}100%{opacity:0}}
+
+/* 唱えたときに画面の中央に出る魔法陣と名前 */
+.cast-circle{
+  position:absolute;left:50%;top:42%;width:var(--cast-circle-size);aspect-ratio:1;translate:-50% -50%;
+  display:grid;place-items:center;border-radius:50%;border:2px solid var(--cast-gold);
+  background:
+    radial-gradient(circle,#3f306999 0 44%,transparent 45%),
+    repeating-conic-gradient(from 5deg,#ffeabe40 0deg 5deg,transparent 5deg 15deg);
+  box-shadow:0 0 24px #ffe6a580,inset 0 0 18px #ffe6a560;
+  animation:cast-circle var(--cast-duration) ease-out both;
+}
+.cast-circle::before,.cast-circle::after{content:"";position:absolute;border:1px solid var(--cast-gold)}
+.cast-circle::before{inset:13%;rotate:45deg}
+.cast-circle::after{inset:5%;border-radius:50%;border-style:dashed}
+.cast-circle i{width:36%;height:36%;filter:drop-shadow(0 0 10px var(--cast-gold))}
+@keyframes cast-circle{
+  0%{opacity:0;transform:scale(.2) rotate(-120deg)}
+  18%{opacity:1;transform:scale(1.06) rotate(0deg)}
+  60%{opacity:1;transform:scale(1) rotate(30deg)}
+  100%{opacity:0;transform:scale(1.5) rotate(70deg)}
+}
+.cast-name{
+  position:absolute;left:50%;top:calc(42% + var(--cast-circle-size) / 2 + 10px);translate:-50% 0;margin:0;
+  font:bold clamp(26px,7vw,40px) var(--symbol-font);letter-spacing:.2em;white-space:nowrap;
+  color:var(--cast-light);text-shadow:0 0 14px var(--cast-gold),3px 3px 0 var(--cast-violet);
+  animation:cast-name var(--cast-duration) ease-out both;
+}
+@keyframes cast-name{0%{opacity:0;letter-spacing:.8em}20%{opacity:1;letter-spacing:.2em}75%{opacity:1}100%{opacity:0}}
+
+/* 部品は JS が left / top に置いた点を中心にする */
+.cast-piece{position:absolute;translate:-50% -50%}
+
+/* 当たったところで広がる光の輪と星（OSが変わる時刻に出る） */
+.cast-ring{
+  width:20px;height:20px;border-radius:50%;border:3px solid var(--cast-gold);box-shadow:0 0 16px var(--cast-gold);
+  animation:cast-ring 700ms var(--cast-change) ease-out both;
+}
+@keyframes cast-ring{0%{opacity:0;transform:scale(.2)}20%{opacity:1}100%{opacity:0;transform:scale(7)}}
+.cast-spark{width:0;height:0;animation:cast-spark 650ms var(--cast-change) ease-out both}
+.cast-spark::before{
+  content:"✦";position:absolute;translate:-50% -50%;font-size:20px;line-height:1;
+  color:var(--cast-light);text-shadow:0 0 8px var(--cast-gold);
+}
+@keyframes cast-spark{
+  0%{opacity:0;transform:rotate(var(--angle)) translateY(0) scale(.3)}
+  25%{opacity:1}
+  100%{opacity:0;transform:rotate(var(--angle)) translateY(-58px) scale(1)}
+}
+
+/* カギアケール：鍵が中央から錠前まで飛び、差し込んで回す。閉めるときは逆に回す。 */
+.cast-key{
+  width:var(--cast-key-size);height:var(--cast-key-size);--turn:90deg;
+  filter:drop-shadow(0 0 10px var(--cast-gold));
+  animation:cast-key var(--cast-change) ease-in-out both,cast-out var(--cast-after) var(--cast-change) ease-in forwards;
+}
+.spell-cast[data-mode="close"] .cast-key{--turn:-90deg}
+@keyframes cast-key{
+  0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.5) rotate(-25deg)}
+  12%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1.6) rotate(-25deg)}
+  62%{opacity:1;transform:translate(0,0) scale(.55) rotate(0deg)}
+  76%{transform:translate(0,0) scale(.55) rotate(0deg)}
+  100%{opacity:1;transform:translate(0,0) scale(.55) rotate(var(--turn))}
+}
+@keyframes cast-out{to{opacity:0}}
+
+/* トビダース：ウィンドウの縁が光り、四隅の矢じりが外へ飛ぶ。戻すときは外から内へ。 */
+.cast-frame{
+  position:absolute;border:3px solid var(--cast-gold);border-radius:6px;
+  box-shadow:0 0 18px var(--cast-gold),inset 0 0 18px #ffdc9366;
+  animation:cast-frame-out 700ms calc(var(--cast-change) - 200ms + var(--frame-delay)) ease-out both;
+}
+.spell-cast[data-mode="in"] .cast-frame{animation-name:cast-frame-in}
+@keyframes cast-frame-out{0%{opacity:0;transform:scale(1)}20%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+@keyframes cast-frame-in{0%{opacity:0;transform:scale(1.3)}40%{opacity:1}100%{opacity:0;transform:scale(.95)}}
+.cast-corner{
+  width:38px;height:38px;border:0 solid var(--cast-gold);filter:drop-shadow(0 0 6px var(--cast-gold));
+  --dir:1;
+  animation:cast-corner-charge var(--cast-change) ease-in both,cast-corner-shoot 520ms var(--cast-change) ease-out forwards;
+}
+.spell-cast[data-mode="in"] .cast-corner{--dir:-1}
+.cast-corner[data-corner="tl"]{border-width:6px 0 0 6px}
+.cast-corner[data-corner="tr"]{border-width:6px 6px 0 0}
+.cast-corner[data-corner="bl"]{border-width:0 0 6px 6px}
+.cast-corner[data-corner="br"]{border-width:0 6px 6px 0}
+@keyframes cast-corner-charge{
+  0%{opacity:0;transform:translate(calc(var(--ox) * var(--dir) * -40px),calc(var(--oy) * var(--dir) * -40px))}
+  60%{opacity:1;transform:none}
+  80%{transform:translate(calc(var(--ox) * var(--dir) * -6px),calc(var(--oy) * var(--dir) * -6px)) scale(.9)}
+  100%{opacity:1;transform:none}
+}
+@keyframes cast-corner-shoot{to{opacity:0;transform:translate(calc(var(--ox) * var(--dir) * 110px),calc(var(--oy) * var(--dir) * 110px)) scale(1.4)}}
+
+/* タスケール：画面の下からハートが集まり、大きなハートが弾ける */
+.cast-heart{
+  width:var(--cast-heart-size);height:var(--cast-heart-size);filter:drop-shadow(0 0 6px #ffc2c9);
+  animation:cast-heart var(--heart-rise) var(--heart-delay) ease-in-out both;
+}
+@keyframes cast-heart{
+  0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.7) rotate(-15deg)}
+  15%{opacity:1}
+  55%{transform:translate(calc(var(--dx) * .45 + var(--sway)),calc(var(--dy) * .45)) scale(1.1) rotate(12deg)}
+  90%{opacity:1}
+  100%{opacity:0;transform:translate(0,0) scale(.5) rotate(0deg)}
+}
+.cast-big-heart{
+  width:calc(var(--cast-heart-size) * 3);height:calc(var(--cast-heart-size) * 3);
+  filter:drop-shadow(0 0 14px #ffc2c9);
+  animation:cast-big-heart var(--cast-after) var(--cast-change) ease-out both;
+}
+@keyframes cast-big-heart{
+  0%{opacity:0;transform:scale(.2)}
+  25%{opacity:1;transform:scale(1.25)}
+  45%{transform:scale(.95)}
+  65%{opacity:1;transform:scale(1.05)}
+  100%{opacity:0;transform:scale(1.3) translateY(-20px)}
+}
+
+/* 演出を減らす設定では、動く部品を出さず、名前だけを短く出す（spell-cast.js も短くする）。 */
+@media (prefers-reduced-motion:reduce){
+  .spell-cast .cast-piece,.cast-circle{display:none}
+  .cast-veil,.cast-name{animation:cast-quick 900ms ease-out both}
+  .window.leaping{transition:none}
+  .start-menu{animation:none}
+}
+@keyframes cast-quick{0%,100%{opacity:0}20%,70%{opacity:1}}

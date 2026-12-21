@@ -1,5 +1,5 @@
 /* 作中の企業サイト。試験やチャットと切り離して、紙面の寸法・配色を調整する。 */
-#viewport:has(.home) {
+#viewport:has(> #home-page:not([hidden])) {
   background: repeating-linear-gradient(135deg, #eee8e4 0 2px, #f7f3f0 2px 5px);
 }
 .home {

@@ -104,6 +104,12 @@ body{
 .tab[aria-selected="true"]{background:#eeeae4;border-bottom-color:#eeeae4;color:var(--ink)}
 .tab i{width:16px;height:16px}
 .tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* タブは進行に合わせて増える。合格した試験のタブには印を付ける（app.js の markPassed）。 */
+.tab[hidden]{display:none}
+.tab[data-passed]::after{
+  content:"合格";flex:none;padding:0 5px;border-radius:3px;
+  background:#4f7a5c;color:#fff;font-size:10px;line-height:16px;letter-spacing:.05em;
+}
 .titlebar:after{content:'';flex:1;height:10px;margin-left:16px;background:repeating-linear-gradient(#38334260 0 1px,transparent 1px 3px)}
 #browser{
   width:var(--browser-width);left:var(--browser-left);
@@ -227,7 +233,7 @@ body{
   .toolbar{padding:5px 10px;height:40px}
   .address{font-size:11px;white-space:nowrap}
   .magic{font-size:16px}
-  body:has(#open-chat:not([hidden])) #page:not(:has(.puzzle)){padding-bottom:72px}
+  body:has(#open-chat:not([hidden])) #viewport > .page:not(:has(.puzzle)){padding-bottom:72px}
   /* 魔法就職はチャットを開いた後にしか出ないため、常にメッセージボタンの分を空ける。 */
   .jobsite{padding-bottom:72px}
   .js-mast{height:50px}

@@ -1,4 +1,4 @@
-#page:has(.puzzle) { height:100% }
+#practical-page:has(.puzzle) { height:100% }
 .puzzle { display:flex; flex-direction:column; height:100%; min-height:340px; background:#fffdf7 }
 .puzzle-heading {
   display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px;
@@ -8,9 +8,9 @@
 .puzzle-rules { text-align:center; font-size:13px; line-height:1.5 }
 .puzzle-actions { display:flex; justify-self:end; gap:6px }
 .puzzle-heading button { font-size:13px; padding:6px 10px; white-space:nowrap }
-#browser:not([data-active-tab="jobsite"]) .status:has(.zoom-hint:not([hidden])) .connection { display:none }
-/* 魔法就職のタブを見ている間は、実技の魔法文字とズーム率を出さない。 */
-#browser[data-active-tab="jobsite"] :is(.zoom-hint, .frame-status) { display:none }
+#browser[data-active-tab="practical"] .status:has(.zoom-hint:not([hidden])) .connection { display:none }
+/* 実技試験のタブを見ていない間は、実技の魔法文字とズーム率を出さない。 */
+#browser:not([data-active-tab="practical"]) :is(.zoom-hint, .frame-status) { display:none }
 .zoom-hint .magic, .frame-status .magic { display:block; font-size:14px }
 /* 実技の最終問題の右下。トビダースを覚えるまでは魔法文字、覚えた後はズーム率。 */
 .frame-status { margin-left:auto; font:12px var(--mono) }
@@ -73,12 +73,12 @@
   .puzzle-rules { font-size:clamp(11px,3.2vw,13px) }
   .puzzle-actions { flex-direction:column; gap:4px }
   .puzzle-heading button { padding:4px 6px; font-size:12px }
-  #browser:not([data-active-tab="jobsite"]) .status:has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) {
+  #browser[data-active-tab="practical"] .status:has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) {
     /* 右端はメッセージを開く丸ボタン（右14px・幅54px）を避ける。 */
     display:flex; position:absolute; left:12px; right:80px; bottom:12px;
     padding:0; height:44px; border:0; background:none;
   }
-  #browser:not([data-active-tab="jobsite"]) .status:has(.frame-status:not([hidden])) .connection { display:none }
+  #browser[data-active-tab="practical"] .status:has(.frame-status:not([hidden])) .connection { display:none }
   .zoom-hint .magic, .frame-status .magic { font-size:16px; padding:8px 0 }
   .frame-status { font-size:14px }
   .puzzle-layout {
