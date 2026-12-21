@@ -179,7 +179,6 @@ function jobsiteReplies(text) {
 }
 
 // 台詞に出てくる魔法の id。なければ undefined。
-// 魔法文字を訳す魔法はない。魔法文字はコピーしてメッセージに送ると、同期が意味を教えてくれる。
 function messageSpell(text) {
-  return Object.keys(game.spells).find(id => text.includes(game.spells[id]));
+  return Object.keys(game.spells).find(id => text.includes(game.spells[id].name));
 }

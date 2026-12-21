@@ -1,5 +1,5 @@
 // 画面右下のヒント。OSバーの進行度の左のボタンで、右下に小さなヒントウィンドウを開く。見た目は hint.css。
-// 文章は content.js の game.hints で、いまの進行度（progress.stages）の分だけを出す。
+// 文章は content-hints.js の game.hints で、いまの進行度（progress.stages）の分だけを出す。
 // 1段ずつ本文の高さいっぱいに並べ、下へスクロールするほど具体的になり、最後が答え。
 // ほかのウィンドウを操作しながら読めるよう、窓の外を押しても閉じない。
 const hintWindow = (() => {

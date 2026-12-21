@@ -48,7 +48,7 @@ function writeFriendText(body, text, entry) {
     body.textContent = text;
     return;
   }
-  const name = game.spells[id];
+  const {name} = game.spells[id];
   const [before, after] = text.split(name);
   const button = create('button', {
     type: 'button', textContent: name, disabled: state.learnedSpells.has(id), onclick: () => learnSpell(id, entry)

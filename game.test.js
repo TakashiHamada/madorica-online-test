@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
-const sources = ['sound-settings.js', 'content.js', 'state.js', 'chat-replies.js', 'floorplans.js', 'plan-parts.js', 'written-plan.js', 'company.js', 'jobsite.js', 'ending.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
+const sources = ['sound-settings.js', 'content.js', 'content-hints.js', 'state.js', 'chat-replies.js', 'floorplans.js', 'plan-parts.js', 'written-plan.js', 'company.js', 'jobsite.js', 'ending.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
 const { game, soundSettings, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
   writtenPlan, writtenMap, messageSpell, jobsitePage, progressIndex, endingPage, afterStoryPage } =
   runInNewContext(sources.join('\n') + '\n({game,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,messageSpell,jobsitePage,progressIndex,endingPage,afterStoryPage})',
@@ -172,21 +172,19 @@ test('魔法就職は最初から日本語で、鍵が開くまで続きは出�
 });
 
 test('魔法は３つで、どれにも効果説明がある。魔法文字を訳す魔法はない', () => {
-  assert.deepEqual(Object.keys(game.spells).sort(), ['expand', 'rescue', 'unlock']);
-  for (const id of Object.keys(game.spells)) assert.ok(game.spellEffects[id], id);
-  assert.deepEqual(Object.keys(game.spellEffects).sort(), Object.keys(game.spells).sort());
+  assert.deepEqual(Object.keys(game.spells), ['unlock', 'expand', 'rescue']);
+  for (const [id, {name, effect}] of Object.entries(game.spells)) assert.ok(name && effect, id);
 });
 
 test('スタートメニューから使う演出は３つの魔法すべてにあり、変化は演出の途中で起きる', () => {
-  assert.deepEqual(Object.keys(game.spellCasts).sort(), Object.keys(game.spells).sort());
-  for (const [id, {type, summary, changeAt, duration}] of Object.entries(game.spellCasts)) {
+  for (const [id, {type, summary, changeAt, duration}] of Object.entries(game.spells)) {
     assert.ok(type, id);
     assert.ok(summary, id);
     assert.ok(changeAt > 0 && changeAt < duration, id);
     assert.ok(soundSettings.spellChangeSounds[id], id);
   }
   // 魔法就職で錠前が外れて爆発する演出は、演出の層が消える前に終わる。
-  const {changeAt, duration, lockPop, lockBlast, revealDuration} = game.spellCasts.unlock;
+  const {changeAt, duration, lockPop, lockBlast, revealDuration} = game.spells.unlock;
   assert.ok(lockPop > 0 && lockBlast > 0 && changeAt + lockPop + lockBlast <= duration);
   assert.ok(revealDuration > 0);
   for (const key of ['brand', 'heading', 'empty', 'unknown', 'noEffect']) assert.ok(game.startMenu[key], key);
@@ -196,7 +194,7 @@ test('魔法を使った瞬間は Unity 版と同じく、魔法陣と画面枠�
   const {fadeIn, titleDuration, veilFadeOut, circleFadeOut} = game.spellCastIntro;
   for (const ms of [fadeIn, veilFadeOut, circleFadeOut]) assert.ok(ms >= 0);
   assert.ok(titleDuration > fadeIn);
-  assert.equal(game.spellCasts.rescue.type, '脱出魔法');
+  assert.equal(game.spells.rescue.type, '脱出魔法');
   const css = readFileSync(__dirname + '/spell-cast.css', 'utf8');
   const images = [...css.matchAll(/url\("([^"]+)"\)/g)].map(([, path]) => path);
   assert.deepEqual(images.sort(), ['assets/magic/circle.webp', 'assets/magic/frame.webp']);

@@ -6,7 +6,7 @@
 //   トビダース　：ブラウザが枠を飛び出して画面いっぱいに広がる。メッセージアプリは広げない。
 //                 すでに広がっているときに使っても何も起きない
 //   タスケール　：ハートが集まって案内役（ヒント）を呼ぶ。クリア画面で使ったときだけ、隠しの後日談へ進む
-// 文言と時間は content.js の game.spellCastIntro / game.spellCasts、音は sound-settings.js、色と大きさは spell-cast.css、
+// 文言と時間は content.js の game.spellCastIntro と game.spells、音は sound-settings.js、色と大きさは spell-cast.css、
 // 部品の数と散らばり方は下の particles、魔法陣と画面枠の画像は assets/magic。
 const castSpell = (() => {
   // 演出で飛び散る部品の数と散らばり方。
@@ -36,7 +36,7 @@ const castSpell = (() => {
   // 演出の層。通話中はOSバーと一緒に #call の中に置き、通話画面の上に出す。
   // 最初に出す部品（暗くする幕・画面枠・魔法陣・魔法の種類と名前）は spell-cast.css が時間どおりに出し入れする。
   function createLayer(id) {
-    const {changeAt, duration, type} = game.spellCasts[id];
+    const {type, name, effect, changeAt, duration} = game.spells[id];
     const {fadeIn, titleDuration, veilFadeOut, circleFadeOut, quickDuration} = game.spellCastIntro;
     const layer = create('div', {className: 'spell-cast'});
     layer.setAttribute('aria-hidden', 'true');
@@ -46,13 +46,13 @@ const castSpell = (() => {
       // 魔法ごとの演出の部品は名前が消えてから置くので、これらはそこから数える。
       '--cast-change': changeAt, '--cast-after': duration - changeAt
     };
-    for (const [name, ms] of Object.entries(times)) layer.style.setProperty(name, ms + 'ms');
+    for (const [property, ms] of Object.entries(times)) layer.style.setProperty(property, ms + 'ms');
     layer.style.setProperty('--cast-scale', unityScale());
     // 名前の下に小さく、魔法を覚えたダイアログと同じ（ぼかした）効果の説明を出す。Unity 版にはない Web 版だけの行。
     layer.innerHTML = `<div class="cast-veil"></div>
       <div class="cast-border"></div>
       <div class="cast-circle"></div>
-      <p class="cast-title"><span class="cast-type">${type}</span><b class="cast-name">${game.spells[id]}</b><small class="cast-effect">${game.spellEffects[id]}</small></p>`;
+      <p class="cast-title"><span class="cast-type">${type}</span><b class="cast-name">${name}</b><small class="cast-effect">${effect}</small></p>`;
     osbar.parentElement.append(layer);
     return layer;
   }
@@ -95,7 +95,7 @@ const castSpell = (() => {
       const from = screenCenter();
       addPart(layer, 'cast-key', lock, {icon: 'unlock', styles: {'--dx': from.x - lock.x + 'px', '--dy': from.y - lock.y + 'px'}});
       // 鍵を回した瞬間に、錠前がその場で大きくなって消え、同じ場所で爆発する。
-      const {lockPop, lockBlast} = game.spellCasts.unlock;
+      const {lockPop, lockBlast} = game.spells.unlock;
       layer.style.setProperty('--lock-pop', lockPop + 'ms');
       layer.style.setProperty('--lock-blast', lockBlast + 'ms');
       addPart(layer, 'cast-lock', lock, {icon: 'lock-open'});
@@ -139,7 +139,7 @@ const castSpell = (() => {
           {transform: 'translateY(6px) scale(.985)', offset: .45},
           {transform: 'translateY(-14px) scale(1.02)', offset: .85},
           {transform: 'none'}
-        ], {duration: game.spellCasts.expand.changeAt, easing: 'ease-in-out'});
+        ], {duration: game.spells.expand.changeAt, easing: 'ease-in-out'});
       }
       return () => {
         // 広がったら元には戻さない。大きさの変化は魔法の間（leaping）だけ動かす。
@@ -152,7 +152,7 @@ const castSpell = (() => {
     },
 
     rescue(layer) {
-      const {changeAt, duration} = game.spellCasts.rescue;
+      const {changeAt, duration} = game.spells.rescue;
       // クリア画面（call.js の showEnding）で使うと、隠しの後日談へ進む。ハートは画面の中央に集まる。
       const toAfterStory = call.open && call.dataset.scene === 'ending';
       const to = toAfterStory ? screenCenter() : centerOf($('#hint-button')) ?? screenCenter();
@@ -197,7 +197,7 @@ const castSpell = (() => {
   function cast(id) {
     if (casting) return;
     casting = true;
-    const {changeAt, duration} = game.spellCasts[id];
+    const {changeAt, duration} = game.spells[id];
     const {titleDuration, circleFadeOut, quickDuration} = game.spellCastIntro;
     const quick = reducedMotion.matches;
     const layer = createLayer(id);

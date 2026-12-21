@@ -8,7 +8,7 @@ function learnSpell(id, entry) {
   if (state.learnedSpells.has(id)) return;
   state.learnedSpells.add(id);
   for (const button of document.querySelectorAll(`[data-learn="${id}"]`)) button.disabled = true;
-  const notice = create('div', {className: 'learned', textContent: game.spells[id] + 'が使えるようになりました'});
+  const notice = create('div', {className: 'learned', textContent: game.spells[id].name + 'が使えるようになりました'});
   entry.append(notice);
   notice.scrollIntoView({block: 'nearest'});
   startMenu.markNew();
@@ -17,10 +17,10 @@ function learnSpell(id, entry) {
   showSpellDialog(id);
 }
 function showSpellDialog(id) {
+  const {type, name, effect} = game.spells[id];
   // 題名は魔法の種類と名前（例：解錠魔法　カギアケール）。幅が足りないときは種類と名前の間で折り返す。
-  const [type, name] = [game.spellCasts[id].type, game.spells[id]].map(text => create('span', {textContent: text}));
-  $('#spell-title').replaceChildren(type, '　', name);
-  $('#spell-description').textContent = game.spellEffects[id];
+  $('#spell-title').replaceChildren(create('span', {textContent: type}), '　', create('span', {textContent: name}));
+  $('#spell-description').textContent = effect;
   $('#spell-guide').textContent = game.spellGuide;
   spellDialog.showModal();
   pointToStartButton();

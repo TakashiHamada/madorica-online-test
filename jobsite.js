@@ -18,7 +18,7 @@ function jobsitePage({reveal = false} = {}) {
       <p>${!unlocked ? lead : reveal ? `${lead}<span class="voice-rest">${rest}</span>` : lead + rest}</p>
       ${unlocked ? '' : `<div class="locked">🔒 ${site.locked}</div>`}
     </article>`).join('');
-  return `<div class="jobsite" style="--reveal-duration:${game.spellCasts.unlock.revealDuration}ms">
+  return `<div class="jobsite" style="--reveal-duration:${game.spells.unlock.revealDuration}ms">
     <header class="js-mast" data-assemble="header"><div class="js-brand">${icon('hat')}${site.name}</div><small>${site.tagline}</small></header>
     <div class="js-body">
       <section class="js-company" data-assemble>

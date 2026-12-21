@@ -1,5 +1,5 @@
 // 画面左下のスタートボタンとメニュー。覚えた魔法を並べ、選ぶとその魔法を使う（spell-cast.js）。
-// 文言は content.js の game.startMenu と game.spellCasts、見た目は start-menu.css。
+// 文言は content.js の game.startMenu と game.spells、見た目は start-menu.css。
 const startMenu = (() => {
   const button = $('#start-button');
   const menu = $('#start-menu');
@@ -10,7 +10,7 @@ const startMenu = (() => {
 
   const {dismiss} = osbarPopup(button, menu, open => {
     if (!open) return;
-    menu.querySelector('.start-spells').replaceChildren(...Object.keys(game.spellCasts).map(menuItem));
+    menu.querySelector('.start-spells').replaceChildren(...Object.keys(game.spells).map(menuItem));
     empty.hidden = state.learnedSpells.size > 0;
     button.classList.remove('has-new');
     menu.querySelector('.start-spell:enabled')?.focus();
@@ -19,12 +19,13 @@ const startMenu = (() => {
 
   // 魔法1つぶんの行。覚えていない魔法は名前を伏せ、選べないようにする。
   function menuItem(id) {
+    const {name, summary} = game.spells[id];
     const learned = state.learnedSpells.has(id);
     const mark = create('i');
     mark.dataset.icon = learned ? id : 'lock';
     drawIcon(mark);
-    const text = create('span', {}, create('b', {textContent: learned ? game.spells[id] : game.startMenu.unknown}));
-    if (learned) text.append(create('small', {textContent: game.spellCasts[id].summary}));
+    const text = create('span', {}, create('b', {textContent: learned ? name : game.startMenu.unknown}));
+    if (learned) text.append(create('small', {textContent: summary}));
     const entry = create('button', {type: 'button', className: 'start-spell', disabled: !learned}, mark, text);
     entry.setAttribute('role', 'menuitem');
     if (learned) {
