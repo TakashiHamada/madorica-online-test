@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="hint.css">
   <link rel="stylesheet" href="spell-cast.css">
   <link rel="stylesheet" href="volume-control.css">
+  <link rel="stylesheet" href="ending.css">
   <script defer src="art.js"></script>
   <script defer src="sound-settings.js"></script>
   <script defer src="content.js"></script>
@@ -26,6 +27,7 @@
   <script defer src="written-plan.js"></script>
   <script defer src="hint.js"></script>
   <script defer src="company.js"></script>
+  <script defer src="ending.js"></script>
   <script defer src="app.js"></script>
   <script defer src="spell-cast.js"></script>
   <script defer src="volume-control.js"></script>
@@ -77,6 +79,15 @@
       <p class="volume-title" id="volume-title">音量</p>
       <input type="range" class="volume-slider" min="0" max="100" step="1" aria-labelledby="volume-title">
       <label class="volume-mute-label"><input type="checkbox" class="volume-mute">ミュート</label>
+    </div>
+    <!-- 初めて開いたときに、音が鳴ることと切り替える場所を知らせる吹き出し。スピーカーを指す（volume-control.js）。 -->
+    <div class="volume-notice" id="volume-notice" role="dialog" aria-labelledby="volume-notice-title" aria-describedby="volume-notice-text" hidden>
+      <p class="volume-notice-title" id="volume-notice-title">このサイトでは音が鳴ります</p>
+      <p id="volume-notice-text">音のオン・オフと音量は、下のスピーカーのボタンからいつでも変えられます。</p>
+      <div class="volume-notice-actions">
+        <button type="button" data-sound="on">音あり</button>
+        <button type="button" data-sound="off">音なし</button>
+      </div>
     </div>
   </header>
   <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>

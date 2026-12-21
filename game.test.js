@@ -3,10 +3,11 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
-const sources = ['sound-settings.js', 'content.js', 'company.js', 'chat.js', 'spells.js', 'plan-parts.js', 'final-floorplans.js', 'written-plan.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
+const sources = ['sound-settings.js', 'content.js', 'company.js', 'chat.js', 'spells.js', 'plan-parts.js', 'final-floorplans.js', 'written-plan.js', 'ending.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
 const { game, soundSettings, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
-  writtenPlan, writtenMap, learnedSpells, messageSpell, jobsitePage, progressIndex } =
-  runInNewContext(sources.join('\n') + '\n({game,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,jobsitePage,progressIndex})', { icon: () => '' });
+  writtenPlan, writtenMap, learnedSpells, messageSpell, jobsitePage, progressIndex, endingPage, afterStoryPage } =
+  runInNewContext(sources.join('\n') + '\n({game,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,jobsitePage,progressIndex,endingPage,afterStoryPage})',
+    { icon: () => '', URL, location: { href: 'https://example.com/arg/madorica/?debug&start=10' } });
 
 test('会社案内の目次・仮画像と、初回受験と受験中のボタン', () => {
   const home = homepage(false);
@@ -20,18 +21,20 @@ test('会社案内の目次・仮画像と、初回受験と受験中のボタ�
   assert.match(homepage(true), /data-action="start">試験に戻る/);
 });
 
-test('筆記は問1〜4が4択、問5が6択。初回から正解可能で問5の順番違いは不合格', () => {
+test('筆記は問1〜5がすべて4択。初回から正解可能で問5の順番違いは不合格', () => {
   assert.equal(game.questions.length, 5);
-  assert.deepEqual(Array.from(game.questions, ([, options]) => options.length), [4,4,4,4,6]);
-  const answers = [4, 3, 4, 1, 3];
-  const order = [6, 2, 4, 1, 5, 2, 3];
+  assert.deepEqual(Array.from(game.questions, ([, options]) => options.length), [4,4,4,4,4]);
+  // 問５は最後に押した選択肢（廊下）が選ばれた状態で、押した順番の最後の5回が正解の順番なら合格。
+  const answers = [4, 3, 4, 1, 2];
+  const order = [2, 3, 1, 4, 2];
   assert.deepEqual([...gradeWritten(answers, order)], []);
-  assert.deepEqual([...gradeWritten(answers, [2,...order])], []);
-  for (const wrong of [[3], [6,2,4,5,1,2,3], order.slice(0,-1), [6,2,4,1,5,2,2,3], [...order,2,3]]) {
+  assert.deepEqual([...gradeWritten(answers, [1, 4, ...order])], []);
+  for (const wrong of [[2], [2,1,3,4,2], order.slice(0,-1), [2,3,1,4,4,2], [...order,3], [3,1,4,2]]) {
     assert.deepEqual([...gradeWritten(answers, wrong)], [5]);
   }
   for (let i = 0; i < answers.length; i++) {
-    assert.deepEqual([...gradeWritten(answers.with(i, 2), order)], [i+1]);
+    const wrongChoice = answers[i] === 2 ? 1 : 2;
+    assert.deepEqual([...gradeWritten(answers.with(i, wrongChoice), order)], [i+1]);
   }
 });
 
@@ -72,13 +75,21 @@ test('初回送信の台本は選択肢が3つと2つで、どれにも返事が
   assert.equal(typeof game.opening.at(-1)[1], 'string');
 });
 
-test('問５の選択肢は間取り図の部屋名で、トイレから駐車場への道順が正答の順番になり、中庭は実技最終問の枠と一致する', () => {
+test('問５の選択肢は間取り図の部屋名で、トイレから駐車場への道順で通る部屋が正答の順番になり、中庭は実技最終問の枠と一致する', () => {
   const html = writtenPlan();
   const names = [...html.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(match => match[1]);
   const options = game.questions.at(-1)[1];
   for (const option of options) assert.ok(names.includes(option), option);
-  const route = ['トイレ','廊下','キッチン','クローゼット','主寝室','廊下','駐車場'];
+  // 出発点のトイレと行き先の駐車場は問題文で決まっているので、間取り図には書くが選択肢には入れない。
+  for (const end of ['トイレ', '駐車場']) {
+    assert.ok(names.includes(end), end);
+    assert.ok(!options.includes(end), end);
+  }
+  const route = ['廊下','キッチン','クローゼット','主寝室','廊下'];
   assert.deepEqual(route.map(room => options.indexOf(room) + 1), [...game.sequence]);
+  // 問題文（同期が読んでくれる訳）にも、出発点と行き先が書いてある。
+  const translation = game.writtenHelp.find(line => Array.isArray(line) && line[1].includes('どの順番'))[1];
+  assert.match(translation, /トイレ.*駐車場/);
   assert.ok(html.includes(floorplans.areaPath(floorplans.levels.at(-1).courtyard)));
   // 間取り図の家は実技3の白い枠と同じ大きさで、中庭も同じマス。
   const level = floorplans.levels.at(-1);
@@ -218,7 +229,7 @@ test('タスクバーの音量の最初の状態は0〜1で、音量ウィンド
   assert.ok(game.sounds.volumePreview.file);
   const html = readFileSync(__dirname + '/index.html', 'utf8');
   const osbar = html.slice(html.indexOf('id="osbar"'), html.indexOf('</header>'));
-  for (const id of ['volume-button', 'volume-window']) assert.ok(osbar.includes(`id="${id}"`), id);
+  for (const id of ['volume-button', 'volume-window', 'volume-notice']) assert.ok(osbar.includes(`id="${id}"`), id);
   assert.ok(html.indexOf('src="sound-settings.js"') < html.indexOf('src="content.js"'));
   assert.ok(html.indexOf('src="app.js"') < html.indexOf('src="volume-control.js"'));
   assert.ok(html.includes('href="volume-control.css"'));
@@ -376,9 +387,11 @@ test('進行度は全11段階。筆記は初回送信・URLの案内・口コミ
   for (const {id, spells = []} of stages.slice(0, at('hired'))) assert.ok(!spells.includes('expand'), id);
 });
 
-test('後日談で同期に相談するとタスケール、実技の最終問題の右下の魔法文字を送るとトビダースの名前が返事に出る', () => {
+test('問２の問題文を送るとタスケール、実技の最終問題の右下の魔法文字を送るとトビダースの名前が返事に出る', () => {
   const teaches = (lines, id) => lines.some(([sender, text]) => sender in game.group.members && messageSpell(text) === id);
-  assert.ok(teaches(game.consultReplies.rescue, 'rescue'));
+  // タスケールは筆記の問２への返事でだけ覚える。クリア画面で覚え直す救済はない。
+  assert.ok(teaches(game.promptReplies[1], 'rescue'));
+  assert.equal(game.consultReplies, undefined);
   const replies = chatReplies('これ読める？\n' + game.magic.expand[0].replaceAll(' ', '\n'));
   assert.ok(teaches(replies, 'expand'));
   assert.ok(replies[0][1].includes(game.magic.expand[1]));
@@ -386,7 +399,7 @@ test('後日談で同期に相談するとタスケール、実技の最終問�
   assert.ok(!teaches(chatReplies(game.magic.expand[0].slice(0, -3)), 'expand'));
   // トビダースは実技の最終問題の魔法文字への返事でしか出ない。
   const scripted = [...game.opening.flatMap(line => line.choices ? line.choices.flatMap(([, ...replies]) => replies) : [line]),
-    ...game.promptReplies.flat(), ...game.writtenHelp, ...game.jobsiteIntro, ...Object.values(game.consultReplies).flat()];
+    ...game.promptReplies.flat(), ...game.writtenHelp, ...game.jobsiteIntro];
   assert.ok(!scripted.some(line => !line.choices && typeof line[1] === 'string' && teaches([line], 'expand')));
   const normalize = text => text.replace(/\s/g, '');
   for (const other of [game.magic.written, ...Object.values(game.magic.zoom).map(([magic]) => magic)])
@@ -414,6 +427,40 @@ test('ヒントは進行度の全段階にあり、2段以上で最後が答え�
     assert.ok(answer.includes('問' + digit(i + 1) + '：' + digit(correct) + '「' + options[correct - 1] + '」'), '問' + (i + 1));
   });
   assert.ok(answer.includes(game.sequence.map(digit).join('→')));
+});
+
+test('社長の電話は台詞が2〜3行ずつあり、フェードアウトと着信の振動の時間が決まっている', () => {
+  const {call} = game;
+  for (const line of [...call.questions, call.farewell]) {
+    const rows = line.split('\n').length;
+    assert.ok(rows >= 2 && rows <= 3, line);
+  }
+  assert.ok(call.choices.length > 0);
+  for (const value of [call.fadeOut, call.darkBeforeRing, call.goodbye, call.ring.shake, call.ring.pause, call.ring.distance])
+    assert.ok(Number.isFinite(value) && value > 0);
+});
+
+test('クリア画面は物語・Xへの投稿・Switch 2版の案内を1枚に並べ、隠しの後日談はXへの投稿だけでストアの案内はない', () => {
+  const ending = endingPage();
+  const after = afterStoryPage();
+  for (const line of game.ending.story) assert.ok(ending.includes(line), line);
+  for (const line of game.afterStory.story) assert.ok(after.includes(line), line);
+  const shareTexts = html => [...html.matchAll(/href="(https:\/\/twitter\.com\/intent\/tweet[^"]+)"/g)]
+    .map(([, href]) => new URL(href.replaceAll('&amp;', '&')).searchParams);
+  const [endingShare] = shareTexts(ending);
+  const [afterShare] = shareTexts(after);
+  assert.equal(endingShare.get('text'), game.ending.share.text);
+  assert.equal(afterShare.get('text'), game.afterStory.share.text);
+  assert.ok(afterShare.get('text').includes('真の真相'));
+  // siteUrl が空のときは、開いているページのフォルダのURL（?debug などは付けない）を添える。
+  for (const share of [endingShare, afterShare]) {
+    assert.equal(share.get('url'), 'https://example.com/arg/madorica/');
+    assert.ok(share.get('text').includes('#WebARG'));
+  }
+  assert.ok(ending.includes(game.ending.promotion.storeUrl));
+  assert.ok(ending.includes('みんなで探せ！'));
+  assert.ok(!after.includes(game.ending.promotion.storeUrl));
+  assert.ok(!after.includes('store-button'));
 });
 
 test('嵌る影が見えていれば、離す瞬間に座標がぶれてもその位置に嵌る', () => {

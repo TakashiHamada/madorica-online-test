@@ -11,6 +11,8 @@
   --volume-groove:#fffcf6;         /* 溝の中の色 */
   --volume-thumb-width:22px;       /* つまみの横幅 */
   --volume-thumb-height:11px;      /* つまみの縦幅 */
+  --volume-notice-width:270px;     /* 初回の案内の吹き出しの幅 */
+  --volume-notice-arrow:39px;      /* 画面の右端から、吹き出しのしっぽ（スピーカーの中央）までの距離 */
 }
 
 /* 通知領域。Windows 95 の時計が入っていた、へこんだ枠。 */
@@ -91,9 +93,33 @@
 .volume-mute:checked::after{content:"✓";font:bold 11px/1 var(--mono);color:var(--ink)}
 .volume-mute:focus-visible{outline:1px dotted var(--ink);outline-offset:2px}
 
+/* 初めて開いたときの案内の吹き出し。しっぽがスピーカーを指す。色はヒントの案内役の吹き出しと同じ。 */
+.volume-notice{
+  position:fixed;right:8px;bottom:calc(var(--taskbar-height) + 12px);z-index:3;
+  width:min(var(--volume-notice-width),calc(100vw - 16px));padding:12px 14px;
+  background:var(--hint-balloon);color:var(--ink);border:2px solid var(--ink);border-radius:8px;
+  box-shadow:4px 4px 0 #494250;
+  font:normal 13px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;letter-spacing:normal;
+  animation:volume-open .2s ease-out;transform-origin:right bottom;
+}
+.volume-notice::after{
+  content:"";position:absolute;right:calc(var(--volume-notice-arrow) - 17px);bottom:-9px;width:14px;height:14px;
+  background:var(--hint-balloon);border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.volume-notice p{margin:0}
+.volume-notice .volume-notice-title{margin-bottom:4px;font-size:14px;font-weight:bold}
+.volume-notice-actions{display:flex;gap:8px;margin-top:10px}
+.volume-notice-actions button{
+  flex:1;min-height:34px;padding:0 8px;background:var(--hint-face);color:var(--ink);border:1px solid var(--ink);border-radius:2px;
+  box-shadow:inset -2px -2px var(--hint-bevel-dark),inset 2px 2px var(--hint-bevel-light);
+  font:inherit;font-weight:bold;
+}
+.volume-notice-actions button:hover{background:#f4f1ea}
+.volume-notice-actions button:active{box-shadow:inset 2px 2px var(--hint-bevel-dark),inset -1px -1px var(--hint-bevel-light)}
+
 /* スマホでは、タスクバーが細くなる分スピーカーも小さくする。 */
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
-  :root{--volume-icon-size:15px}
+  :root{--volume-icon-size:15px;--volume-notice-arrow:26px}
   .tray-area{padding:0 2px}
 }
-@media(prefers-reduced-motion:reduce){.volume-window{animation:none}}
+@media(prefers-reduced-motion:reduce){.volume-window,.volume-notice{animation:none}}

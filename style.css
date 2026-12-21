@@ -15,7 +15,9 @@ button canvas{pointer-events:none}
 
 
 /* OSバーは Windows のタスクバーのように画面下端に置く。スマホのホームバーの分（safe-area）もこのバーが受け持つ。 */
-.osbar{position:fixed;inset:auto 0 0;z-index:5;display:flex;align-items:center;gap:12px;height:var(--taskbar-height);padding:0 22px env(safe-area-inset-bottom);background:#f7f4ed;border-top:2px solid var(--ink);font: bold 14px var(--mono);letter-spacing:.4px}
+/* 通話・クリア画面・隠しの後日談では、OSバーが #call（白い文字・中央揃えの暗い画面）の中へ移る（app.js の openCall）。
+   その色と揃えを受け継がないよう、文字色と揃えをここで決めておく。 */
+.osbar{position:fixed;inset:auto 0 0;z-index:5;display:flex;align-items:center;gap:12px;height:var(--taskbar-height);padding:0 22px env(safe-area-inset-bottom);background:#f7f4ed;color:var(--ink);text-align:left;border-top:2px solid var(--ink);font: bold 14px var(--mono);letter-spacing:.4px}
 .osbar strong,.system,.titlebar span{display:flex;align-items:center;gap:9px}
 .os-version{font-size:11px;color:#77717b;border-left:1px solid #aaa4ab;padding-left:12px}
 .system{margin-left:auto;gap:12px}
@@ -188,50 +190,23 @@ body{
 }
 #call[open]{display:grid;place-items:center}
 #call::backdrop{background:black}
-.phonebody,.ending,.months{animation:arrive .8s ease-out}
+/* 採用画面から着信までの暗転。画面と背景を透明からゆっくり黒くする（時間は content.js の game.call.fadeOut）。
+   ::backdrop は古いブラウザーで変数を受け継がないため、既定値を同じ長さにしておく。 */
+#call.fading-in,#call.fading-in::backdrop{animation:call-fade-in var(--call-fade-out,2000ms) ease-in both}
+@keyframes call-fade-in{from{background-color:transparent}}
 .phonebody{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  animation:arrive .8s ease-out;display:flex;flex-direction:column;align-items:center;justify-content:center;
   width:min(420px,100%);min-height:min(680px,95dvh);border:1px solid #585366;
   background:linear-gradient(#3b384e,#181822);padding:28px 20px;border-radius:32px;
 }
 .avatar{display:grid;place-items:center;width:92px;height:92px;margin:30px 0 12px;background:#eee3d3;border-radius:50%}
 .avatar i{width:54px;height:54px}
 .phonebody h2{margin:0 0 20px;font-size:22px}
-.phonebody p,.ending p{line-height:2;font-size:16px;margin:14px auto 26px}
+/* 社長の台詞は2〜3行あるので、改行（\n）を活かして左揃えにする。 */
+.phonebody p{line-height:2;font-size:16px;margin:14px auto 26px;white-space:pre-line;text-align:left}
 .responses{display:grid;gap:12px;width:min(270px,100%)}
 .responses button{padding:14px;background:#d7e9d0;border:0;border-radius:30px;color:#293a33;font-weight:bold}
 .responses button:hover{background:white}
-.months{font:20px serif;letter-spacing:.1em}
-/* クリア画面は画面の高さ＋下の余白にして、どの画面サイズでも一番下までのスクロールを要る形にする。 */
-.ending{display:flex;flex-direction:column;align-items:center;width:100%;min-height:var(--screen-height);padding:32px 14px 8px}
-.ending:focus{outline:none}
-.ending-card{width:100%;margin:auto 0}
-.ending .illustration{display:block;margin:18px auto 0;filter:grayscale(.45)}
-.ending h1{font-size:clamp(24px,5vw,38px);letter-spacing:.03em}
-.scroll-cue{flex:none;margin-top:12px;padding:8px 24px;background:none;border:0;color:inherit;font-size:16px;opacity:.7;animation:nudge 1.8s ease-in-out infinite}
-.scroll-cue:hover{opacity:1}
-@keyframes nudge{50%{translate:0 6px}}
-.ending-tail{height:60dvh}
-/* 後日談：トイレの背景の上に招待状を置き、心の声を下の字幕で出す。 */
-.epilogue{
-  position:absolute;inset:0;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;
-  padding:9dvh 16px 8dvh;animation:arrive .8s ease-out;
-}
-.toilet{position:absolute;inset:0;z-index:-1;object-fit:cover;filter:brightness(.62) saturate(.85)}
-.invitation{
-  display:grid;justify-items:center;gap:6px;padding:16px 30px 18px;rotate:-2deg;
-  background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 #0009;
-}
-.invitation i{width:30px;height:30px}
-.invitation strong{white-space:pre-line;font-size:clamp(16px,4.4vw,19px);line-height:1.7}
-.subtitle{
-  grid-row:3;display:grid;place-items:center;width:min(640px,100%);min-height:3.6em;margin:0;padding:10px 20px;
-  background:#09090fcc;border:1px solid #fff3;font-size:clamp(16px,4.3vw,20px);line-height:1.7;
-}
-.subtitle:empty{visibility:hidden}
-.subtitle span{animation:arrive .6s ease-out}
-.narration{display:grid;gap:2em;padding:32px 20px;font:clamp(16px,4.4vw,21px)/2.1 serif;letter-spacing:.1em;white-space:pre-line}
-.narration p{margin:0;animation:arrive 1.4s ease-out}
 
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
   .cloud,#shortcuts,#browser .titlebar,.status,#chat .titlebar{display:none}
@@ -266,7 +241,7 @@ body{
   .compose,.choices{border-radius:0 0 20px 20px}
   .phonebody{min-height:var(--screen-height);width:100%;border-radius:0;border:0}
 }
-@media(prefers-reduced-motion:reduce){.window,.phonebody,.ending,.months,.scroll-cue,.epilogue,.subtitle span,.narration p{animation:none}}
+@media(prefers-reduced-motion:reduce){.window,.phonebody{animation:none}}
 /* ソフトキーボードで表示領域が狭い場合は会話と入力欄を優先する。 */
 @media (max-width:760px) and (max-height:440px), (pointer:coarse) and (max-height:440px){
   .group{padding:6px 14px}
@@ -292,7 +267,3 @@ body{
 .written-plan .plan-site{fill:none;stroke:var(--plan-ink);stroke-width:var(--plan-line);vector-effect:non-scaling-stroke}
 .written-plan .plan-hatch{stroke:var(--plan-ink);stroke-width:.6}
 
-.cast{padding:7px 16px;border:1px solid var(--ink);border-radius:18px;background:#624687;color:white;font-size:14px;font-weight:bold}
-.cast:hover{background:#49336b}
-.rescue-action button{font:700 16px/1.6 sans-serif;padding:12px 24px;color:var(--ink);background:var(--paper);border-radius:30px}
-.rescue-action button:hover{background:#daebce}

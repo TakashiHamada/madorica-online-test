@@ -5,7 +5,7 @@
 //                 鍵が開くのは一度だけ。ほかのページや、鍵を開けたあとに使っても何も起きない
 //   トビダース　：ブラウザが枠を飛び出して画面いっぱいに広がる。メッセージアプリは広げない。
 //                 すでに広がっているときに使っても何も起きない
-//   タスケール　：ハートが集まって案内役（ヒント）を呼ぶ。後日談の選択肢が出ていれば同期を助けに行く
+//   タスケール　：ハートが集まって案内役（ヒント）を呼ぶ。クリア画面で使ったときだけ、隠しの後日談へ進む
 // 文言と時間と音は content.js の game.startMenu / game.spellCastIntro / game.spellCasts、音量は sound-settings.js、
 // 色と大きさは spell-cast.css、魔法陣と画面枠の画像は assets/magic。
 const spellMenu = (() => {
@@ -203,9 +203,9 @@ const spellMenu = (() => {
 
     rescue(layer) {
       const {changeAt, duration} = game.spellCasts.rescue;
-      // 後日談の「タスケールを使う」が出ていれば、同期を助けに行く。
-      const rescueButton = call.open ? call.querySelector('.rescue-action .cast') : null;
-      const to = centerOf(rescueButton) ?? centerOf($('#hint-button')) ?? screenCenter();
+      // クリア画面（app.js の ending）で使うと、隠しの後日談へ進む。ハートは画面の中央に集まる。
+      const toAfterStory = call.open && call.dataset.scene === 'ending';
+      const to = toAfterStory ? screenCenter() : centerOf($('#hint-button')) ?? screenCenter();
       // 画面の下からハートが集まってくる。
       for (let i = 0; i < 14; i++) {
         const heart = piece(layer, 'cast-heart', to, 'rescue');
@@ -219,9 +219,10 @@ const spellMenu = (() => {
       piece(layer, 'cast-big-heart', to, 'rescue');
       burst(layer, to, 10);
       return () => {
-        if (rescueButton) {
-          setTimeout(rescueFriends, reducedMotion.matches ? 0 : duration - changeAt);
-          return '同期を助けに行きます';
+        if (toAfterStory) {
+          // 魔法陣が消えきってから暗転する（app.js の afterStory）。
+          setTimeout(afterStory, reducedMotion.matches ? quickDuration : duration - changeAt + game.spellCastIntro.circleFadeOut);
+          return '隠された後日談へ進みます';
         }
         hintWindow.open();
         if (!reducedMotion.matches) {

@@ -27,7 +27,7 @@ function homepage(reviewingHome) {
       <div class="company-counter">あなたは <b>${visitor}</b> 番目のお客様です。</div>
     </header>
     <div class="company-sky" data-assemble>
-      <img src="${images.city}" alt="海を望む街と、赤い屋根の本社時計塔へほうきで向かう社員">
+      <img src="${images.city}" alt="三栖川の河口に広がる港南地区と、鉄橋を渡る電車、三栖田駅そばの赤い屋根の本社時計塔">
       <h1>この街に、<br>あなたの魔法を。</h1>
     </div>
     <nav aria-label="マドリカ不動産 目次" data-assemble="side">

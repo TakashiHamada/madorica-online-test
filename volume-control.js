@@ -2,6 +2,7 @@
 // スピーカーを押すとウィンドウが開き、縦のつまみで音量、「ミュート」で音のオン・オフを切り替える。
 // つまみを離すと、新しい音量で確認の音（sounds.volumePreview）を鳴らす。Windows 95 と同じふるまい。
 // プレイヤーの設定はこのブラウザーに保存し、次に開いたときも同じ音量にする。
+// 保存した設定がない（初めて開いた）ときは、音が鳴ることを知らせる吹き出しをスピーカーの上に出す。
 // 最初の状態は sound-settings.js の soundSettings.volumeControl、色と大きさは volume-control.css。
 const volumeControl = (() => {
   const storageKey = 'madorica-volume';
@@ -9,16 +10,17 @@ const volumeControl = (() => {
   const panel = $('#volume-window');
   const slider = panel.querySelector('.volume-slider');
   const muteBox = panel.querySelector('.volume-mute');
+  const notice = $('#volume-notice');
   const toUnitRange = value => Math.min(1, Math.max(0, Number(value) || 0));
-  let {volume, muted} = loadSetting();
+  let {volume, muted, saved: alreadySaved} = loadSetting();
 
   function loadSetting() {
     const {initialVolume, initialMuted} = soundSettings.volumeControl;
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
-      if (saved) return {volume: toUnitRange(saved.volume), muted: Boolean(saved.muted)};
+      if (saved) return {volume: toUnitRange(saved.volume), muted: Boolean(saved.muted), saved: true};
     } catch {}
-    return {volume: toUnitRange(initialVolume), muted: Boolean(initialMuted)};
+    return {volume: toUnitRange(initialVolume), muted: Boolean(initialMuted), saved: false};
   }
   function saveSetting() {
     try { localStorage.setItem(storageKey, JSON.stringify({volume, muted})); } catch {}
@@ -36,7 +38,14 @@ const volumeControl = (() => {
     button.setAttribute('aria-label', label);
     button.title = label;
   }
+  // 吹き出しを閉じ、今の設定を保存する（保存があれば、次に開いたときは出さない）。
+  function closeNotice() {
+    if (notice.hidden) return;
+    notice.hidden = true;
+    saveSetting();
+  }
   function setOpen(open) {
+    if (open) closeNotice();
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
     if (open) slider.focus();
@@ -59,6 +68,15 @@ const volumeControl = (() => {
     apply();
     saveSetting();
   });
+  for (const choice of notice.querySelectorAll('[data-sound]')) {
+    choice.onclick = () => {
+      muted = choice.dataset.sound === 'off';
+      apply();
+      closeNotice();
+    };
+  }
+  // ヒントは同じ場所に開くので、重ならないよう吹き出しを閉じる。
+  $('#hint-button').addEventListener('click', closeNotice);
   // ウィンドウの外を押すか Esc で閉じる。
   document.addEventListener('pointerdown', event => {
     if (!panel.hidden && !panel.contains(event.target) && !button.contains(event.target)) setOpen(false);
@@ -72,5 +90,6 @@ const volumeControl = (() => {
   });
 
   apply();
+  notice.hidden = alreadySaved;
   return {panel};
 })();

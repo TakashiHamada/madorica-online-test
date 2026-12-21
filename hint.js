@@ -1,7 +1,7 @@
 // 画面右下のヒント。タスクバーの進行度の左のボタンで、右下に小さなヒントウィンドウを開く。
 // 文章は content.js の game.hints で、いまの進行度（progress.stages）の分だけを出す。
 // 1段ずつ本文の高さいっぱいに並べ、下へスクロールするほど具体的になり、最後が答え。
-// ウィンドウはOSバーの中に置き、通話・クリア画面・後日談でもOSバーごと #call の中へ移る（app.js）。
+// ウィンドウはOSバーの中に置き、通話・クリア画面・隠しの後日談でもOSバーごと #call の中へ移る（app.js）。
 const hintWindow = (() => {
   const button = document.querySelector('#hint-button');
   const panel = document.querySelector('#hint-window');

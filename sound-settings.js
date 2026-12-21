@@ -60,7 +60,7 @@ const soundSettings = {
     answerSelect:    { file: 'assets/sounds/ui_cursor_move.mp3',  volume: 0.1 },
     // 鳴る場面: 筆記試験を提出して不合格だったとき
     // 音源: ゲームオーバーの笑い声（不合格の音は、筆記・実技で共通。下の practicalFailed と同じ）
-    writtenFailed:   { file: 'assets/sounds/game_over_laugh.mp3', volume: 0.6 },
+    writtenFailed:   { file: 'assets/sounds/game_over_laugh.mp3', volume: 0.2 },
     // 鳴る場面: 筆記試験に合格して、実技試験へ進むとき
     // 音源: 決定（合格・正解の音は、筆記・実技で共通。下の puzzleNext と同じ）
     writtenPassed:   { file: 'assets/sounds/ui_ok.mp3',           volume: 0.5 },
@@ -91,13 +91,13 @@ const soundSettings = {
     // ── 実技試験（間取りパズル） ──────────────────────────────
     // 鳴る場面: パーツを盤面の置ける位置に置いたとき
     // 音源: ご褒美の写真を置く
-    piecePlaced:     { file: 'assets/sounds/paper3.mp3',          volume: 0.8 },
+    piecePlaced:     { file: 'assets/sounds/paper3.mp3',          volume: 0.3 },
     // 鳴る場面: 盤面に置いてあったパーツをトレイに戻したとき（トレイの中で動かしただけでは鳴らない）
     // 音源: 魔法コマンドを1文字消す
-    pieceReturned:   { file: 'assets/sounds/command_erase.mp3',   volume: 0.6 },
+    pieceReturned:   { file: 'assets/sounds/command_erase.mp3',   volume: 0.1 },
     // 鳴る場面: パーツを盤面の置けない位置に落として、元に戻ったとき
     // 音源: それ以上動かせない
-    pieceBlocked:    { file: 'assets/sounds/ui_blocked.mp3',      volume: 0.3 },
+    pieceBlocked:    { file: 'assets/sounds/ui_blocked.mp3',      volume: 0.1 },
     // 鳴る場面: 「全部戻す」を押したとき（盤面にパーツが1つもないときは鳴らない）
     // 音源: キャンセル
     puzzleReset:     { file: 'assets/sounds/ui_cancel.mp3',       volume: 0.4 },
@@ -112,7 +112,7 @@ const soundSettings = {
     puzzleNext:      { file: 'assets/sounds/ui_ok.mp3',           volume: 0.5 },
     // 鳴る場面: 実技試験で不正解だったとき
     // 音源: ゲームオーバーの笑い声（不合格の音は、筆記・実技で共通。上の writtenFailed と同じ）
-    practicalFailed: { file: 'assets/sounds/game_over_laugh.mp3', volume: 0.6 },
+    practicalFailed: { file: 'assets/sounds/game_over_laugh.mp3', volume: 0.2 },
     // 鳴る場面: 実技試験の最後の問に正解して、採用が決まったとき
     // 音源: ステージクリア
     hired:           { file: 'assets/sounds/stage_clear.mp3',     volume: 0.7 },
@@ -121,9 +121,9 @@ const soundSettings = {
     // 鳴る場面: かかってきた電話の応答ボタン（返事の選択肢）を押したとき
     // 音源: 決定
     callAnswer:      { file: 'assets/sounds/ui_ok.mp3',           volume: 0.4 },
-    // 鳴る場面: クリア画面で流れる曲。後日談の暗転で musicFadeOut の秒数をかけて消える
+    // 鳴る場面: クリア画面で流れる曲。隠しの後日談へ進む暗転で musicFadeOut の秒数をかけて消える
     // 音源: 30秒版の曲
-    endingMusic:     { file: 'assets/sounds/bgm_ending.mp3',      volume: 0.5 },
+    endingMusic:     { file: 'assets/sounds/bgm_ending.mp3',      volume: 0.15 },
 
     // ── タスクバーの音量 ────────────────────────────────────
     // 鳴る場面: 音量ウィンドウのつまみを動かして指を離したとき（新しい音量の聞こえ方の確認用）
@@ -141,7 +141,7 @@ const soundSettings = {
     // 鳴る場面: トビダースで、ブラウザが枠を飛び出すとき
     // 音源: 鏡のリングをひねって魔法が効いた
     expand: { file: 'assets/sounds/command_repeat.mp3', volume: 0.7 },
-    // 鳴る場面: タスケールで、案内役を呼ぶとき・後日談で同期を助けに行くとき
+    // 鳴る場面: タスケールで、案内役を呼ぶとき・クリア画面から隠しの後日談へ進むとき
     // 音源: タスケールで脱出したときの見え方の変化
     rescue: { file: 'assets/sounds/view_change.mp3',    volume: 0.6 }
   }

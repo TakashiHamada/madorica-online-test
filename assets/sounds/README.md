@@ -19,7 +19,7 @@ Unity 版（`madorica-moa` の `Assets/Sounds`）の wav を mp3 にしたもの
 | paper3.mp3 | SE/Desk/paper3.wav | ストーリーを送る、ご褒美の写真を置く | メッセージを受け取る、実技でパーツを置く |
 | game_over_laugh.mp3 | SE/Stage/ボス接近笑い声.wav | ゲームオーバー | 筆記・実技の不合格（不合格の共通の音） |
 | stage_clear.mp3 | SE/Stage/se_ステージクリアー2.wav | ステージクリア | 採用が決まる |
-| bgm_ending.mp3 | Bgm/Madorika3_30sec.wav | 30秒版の曲 | クリア画面で流し、後日談の暗転でフェードアウト |
+| bgm_ending.mp3 | Bgm/Madorika3_30sec.wav | 30秒版の曲 | クリア画面で流し、隠しの後日談へ進む暗転でフェードアウト |
 
 ## 変換方法
 

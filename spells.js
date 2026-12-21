@@ -9,10 +9,6 @@ function messageSpell(text) {
   return Object.keys(game.spells).find(id => text.includes(game.spells[id]));
 }
 
-function castButton(id) {
-  return `<button type="button" class="cast" data-cast="${id}">${game.spells[id]}を使う</button>`;
-}
-
 // reveal は鍵を開けた瞬間の描き直しだけ true。続きを .voice-rest で包み、ふわっと現れる演出を付ける（style.css）。
 function jobsitePage({reveal = false} = {}) {
   const site = game.jobsite;

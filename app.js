@@ -74,19 +74,33 @@ function updateAddress() {
 // 採用が決まった画面だけは、物語の山場として長い演出にする。
 // 組み上げが終わったら off に戻す。on のままだと、:focus-within で止めた区画からフォーカスが外れたときに
 // 演出が最初から再生し直され、回答した問がちらつく。
+// 新しく開いたタブのページを初めて描くときは、組み上げの前に真っ白な時間（blank）を挟み、読み込み中に見せる。
+// 途中でタブを切り替えるなど、次の setPageEnter が来たら、待っている組み上げは取りやめる。
 function setPageEnter(view, enter, dramatic = false) {
-  view.dataset.pageEnter = enter ? 'on' : 'off';
+  const token = view.pageEnterToken = (view.pageEnterToken || 0) + 1;
+  const blank = enter && newlyOpenedTab === state.tab && tabViews[newlyOpenedTab] === view ? newTabBlankTime() : 0;
+  if (blank) newlyOpenedTab = null;
+  view.dataset.pageEnter = !enter ? 'off' : blank ? 'blank' : 'on';
   view.dataset.pageRender = dramatic ? 'dramatic' : 'normal';
   if (!enter) return;
-  const token = view.pageEnterToken = (view.pageEnterToken || 0) + 1;
   // 描き込み（innerHTML）の後のフレームで、その時点の組み上げを集めて完了を待つ。
   // 途中で止められた演出も待てるよう allSettled にし、新しい画面移動が始まっていたら何もしない。
-  requestAnimationFrame(() => {
+  const assemble = () => requestAnimationFrame(() => {
     const builds = view.getAnimations({subtree: true}).filter(animation => animation.animationName === 'page-assemble');
     Promise.allSettled(builds.map(animation => animation.finished)).then(() => {
       if (view.pageEnterToken === token) view.dataset.pageEnter = 'off';
     });
   });
+  if (!blank) return assemble();
+  setTimeout(() => {
+    if (view.pageEnterToken !== token) return;
+    view.dataset.pageEnter = 'on';
+    assemble();
+  }, blank);
+}
+// 新しいタブの真っ白な時間（ミリ秒）。page-assemble.css の --new-tab-blank-duration（ms で書く）。
+function newTabBlankTime() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--new-tab-blank-duration')) || 0;
 }
 
 // 進行（state.phase）ごとに、どのタブのページに出すか。
@@ -288,9 +302,15 @@ function showTab(id) {
 }
 // タブを増やす。2つ目のタブが開くまでタブ行は出さない。
 // 増えたタブに合わせて、ほかのページのボタンの文言（「試験に戻る」「実技試験に戻る」）も描き直す。
+// 増えたタブは幅が伸びて現れ（page-assemble.css の .tab.opening）、そのページは最初に描くとき真っ白から始まる（setPageEnter）。
+let newlyOpenedTab = null;
 function revealTab(id) {
   if (isTabOpen(id)) return;
-  tabButton(id).hidden = false;
+  const tab = tabButton(id);
+  tab.hidden = false;
+  tab.classList.add('opening');
+  tab.addEventListener('animationend', () => tab.classList.remove('opening'), {once: true});
+  newlyOpenedTab = id;
   $('.tabs').hidden = false;
   if (id === 'written') renderHome();
   if (id === 'practical') renderWritten();
@@ -367,7 +387,6 @@ addEventListener('resize', () => { if (spellDialog.open) pointToStartButton(); }
 
 function showSpellEffect(id) {
   if (id === 'expand') finalPuzzle.updateAction();  // 右下の欄もズーム率に替わる
-  if (id === 'rescue' && $('.rescue-action')) showRescueAction();
 
   // 題名は魔法の種類と名前（例：解錠魔法　カギアケール）。幅が足りないときは種類と名前の間で折り返す。
   const [type, name] = [game.spellCasts[id].type, game.spells[id]].map(text => {
@@ -454,12 +473,6 @@ function appendMessage([sender, text], quiet = false) {
     showUnread();
   }
   scrollMessages();
-}
-// 後日談の「同期に相談する」。まだ覚えていない魔法の名前を同期が出す。
-function consultFriends(id) {
-  bringForward('chat');
-  if (learnedSpells.has(id)) return;
-  game.consultReplies[id].forEach((line, i) => afterMessageDelay(() => appendMessage(line), (i + 1) * game.timing.reply));
 }
 // 効果音と音楽（ファイルと音量は sound-settings.js の soundSettings。content.js の game.sounds から参照する）。
 // ブラウザーは操作の前に音を出せないため、最初の操作で再生環境を作り、そこで全部の音源を読み込む。
@@ -614,20 +627,41 @@ $('#chatform').onsubmit = event => {
   replies.forEach((line, i) => afterMessageDelay(() => appendMessage(line), (i+1) * game.timing.reply));
 };
 
-// 社長の電話は字幕だけで進行する。
+// 社長の電話は字幕だけで進行する。台詞と時間は content.js の game.call。
+// #call の data-scene は今の場面（phone：電話、ending：クリア画面、after-story：隠しの後日談、空：暗転中）。
+// タスケール（spell-cast.js）は、これを見てクリア画面かどうかを判断する。
 const call = $('#call');
 call.oncancel = event => event.preventDefault();
 function blackout(next) {
+  stopRinging();
+  call.dataset.scene = '';
   call.innerHTML = '';
   setTimeout(next, game.timing.blackout);
 }
-function phone(status, text, answers, next) {
+// 着信中は、電話の画面が少し震えて間を置く、を応答するまで繰り返す。
+let ringTimer = null;
+function startRinging(phoneBody) {
+  stopRinging();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const {shake, pause, distance} = game.call.ring;
+  // CSS の登場アニメーション（transform）とぶつからないよう、translate で揺らす。
+  const frames = [0, -1, 1, -1, 1, -1, 1, 0].map(side => ({translate: side * distance + 'px 0'}));
+  ringTimer = setInterval(() => phoneBody.animate(frames, {duration: shake}), shake + pause);
+}
+function stopRinging() {
+  clearInterval(ringTimer);
+  ringTimer = null;
+}
+function phone(status, text, answers, next, ringing = false) {
+  stopRinging();
+  call.dataset.scene = 'phone';
   call.innerHTML = `<section class="phonebody">
     <small class="micro">${status}</small><div class="avatar">${icon('house')}</div>
-    <h2>マドリカ社長</h2><p>${text}</p>
+    <h2>${game.call.name}</h2><p>${text}</p>
     <div class="responses">${answers.map(answer => `<button>${answer}</button>`).join('')}</div>
   </section>`;
   drawIcon(call.querySelector('[data-icon]'));
+  if (ringing) startRinging(call.querySelector('.phonebody'));
   // 通話中はOSバーも #call の中にあるため、応答ボタンだけを対象にする。
   call.querySelectorAll('.responses button').forEach(button => {
     button.onclick = () => {
@@ -636,121 +670,55 @@ function phone(status, text, answers, next) {
     };
   });
 }
+// 採用画面がゆっくり暗くなり、真っ黒になってしばらくしてから着信する（いきなり暗転すると怖いため）。
 function startCall() {
+  const {fadeOut, darkBeforeRing, caller} = game.call;
+  call.dataset.scene = '';
+  call.innerHTML = '';
+  call.style.setProperty('--call-fade-out', fadeOut + 'ms');
+  call.classList.add('fading-in');
   openCall();
-  blackout(() => phone('着信中', 'マドリカ不動産', ['応答する'], () => ask(0)));
+  setTimeout(() => {
+    call.classList.remove('fading-in');
+    phone('着信中', caller, ['応答する'], () => ask(0), true);
+  }, fadeOut + darkBeforeRing);
 }
 function ask(index) {
-  if (index < game.callQuestions.length) {
-    phone('通話中', game.callQuestions[index], game.callChoices, () => ask(index + 1));
+  const {questions, choices, farewell, goodbye} = game.call;
+  if (index < questions.length) {
+    phone('通話中', questions[index], choices, () => ask(index + 1));
     return;
   }
-  phone('通話中', 'あなたは合格ですよ、待ってますね。', []);
-  setTimeout(() => blackout(() => {
-    call.innerHTML = '<p class="months">あれから数ヶ月が経った…</p>';
-    setTimeout(ending, game.timing.months);
-  }), game.timing.goodbye);
+  phone('通話中', farewell, []);
+  setTimeout(() => blackout(ending), goodbye);
 }
-// クリア画面。下に余白を足して必ずスクロールさせ、一番下に着いたら後日談へ進む。
-// ストアへの案内は後日談の最後にまとめる。
-function ending() {
-  showProgress(stageIndex('ending'));
-  playMusic('endingMusic');
-  call.innerHTML = `<section class="ending" tabindex="-1">
-    <div class="ending-card">
-      <small class="micro">MADORICA REAL ESTATE</small>
-      <canvas class="illustration" role="img" aria-label="マドリカ不動産の店舗"></canvas>
-      <p>今日も、退勤したはずの私が<br>会社の玄関に立っている。</p>
-      <h1>マドリカ不動産の出口</h1>
-    </div>
-    <button class="scroll-cue" aria-label="続きを見る">▼</button>
-  </section>
-  <div class="ending-tail"></div>`;
-  drawOffice(call.querySelector('canvas'));
+// クリア画面と隠しの後日談は、下へスクロールして読む1枚のページ（ending.js）。先頭から読み始める。
+function showStoryPage(scene, html) {
+  call.dataset.scene = scene;
+  call.innerHTML = html;
   call.scrollTop = 0;
   call.querySelector('.ending').focus({preventScroll: true});
-  // 端数のスクロール量でも一番下とみなす。
-  const atBottom = () => call.scrollTop + call.clientHeight >= call.scrollHeight - 4;
-  const reachBottom = () => {
-    call.onscroll = null;
-    epilogue();
-  };
-  call.onscroll = () => { if (atBottom()) reachBottom(); };
-  call.querySelector('.scroll-cue').onclick = () => {
-    if (atBottom()) reachBottom();
-    else call.scrollTo({top: call.scrollHeight, behavior: 'smooth'});
-  };
 }
-// 暗転してトイレの個室に移り、同窓会の招待状を前にした心の声を字幕で流す。
-function epilogue() {
-  const {invitation, venue, lines} = game.epilogue;
-  const {epilogueFirstLine, epilogueLine} = game.timing;
+// クリア画面。ここで一旦ゲームはおしまいで、Switch 2版の案内につなぐ。
+function ending() {
+  // デバッグ中（?debug）は、電話から進んできた場合も含め、クリア画面に着いた時点でタスケールを覚えた状態にして、
+  // 隠しの後日談をすぐ試せるようにする。新しく覚えたときは、スタートボタンを光らせて知らせる。
+  if (debugMode && !learnedSpells.has('rescue')) {
+    learnedSpells.add('rescue');
+    // spellMenu は app.js の後に読む spell-cast.js で作られるため、読み込み中の途中開始ではまだない。
+    if (typeof spellMenu !== 'undefined') spellMenu.markNew();
+  }
+  showProgress(stageIndex('ending'));
+  playMusic('endingMusic');
+  showStoryPage('ending', endingPage());
+}
+// クリア画面でタスケールを使ったとき（spell-cast.js）。暗転して隠しの後日談を出す。
+// 魔法を続けて使っても一度だけ進むよう、クリア画面を出しているときだけ受け付ける。
+function afterStory() {
+  if (call.dataset.scene !== 'ending') return;
   showProgress(stageIndex('epilogue'));
   stopMusic();
-  blackout(() => {
-    call.innerHTML = `<section class="epilogue">
-      <canvas class="toilet" role="img" aria-label="トイレの個室"></canvas>
-      <div class="invitation">
-        ${icon('mail')}<small class="micro">INVITATION</small>
-        <strong>${invitation}</strong>
-        <small>会場　${venue}</small>
-      </div>
-      <p class="subtitle" aria-live="polite"></p>
-    </section>`;
-    drawToilet(call.querySelector('.toilet'));
-    drawIcon(call.querySelector('[data-icon]'));
-    const subtitle = call.querySelector('.subtitle');
-    lines.forEach((line, i) => setTimeout(() => {
-      const words = document.createElement('span');
-      words.textContent = line;
-      subtitle.replaceChildren(words);
-    }, epilogueFirstLine + i * epilogueLine));
-    setTimeout(narrate, epilogueFirstLine + lines.length * epilogueLine);
-  });
-}
-// ナレーションの後、同じタブでストアのページを開く。
-// 時間がたった後の window.open はポップアップとして止められるため。
-function narrate() {
-  const {narration} = game.epilogue;
-  blackout(() => {
-    call.innerHTML = '<section class="narration"></section>';
-    const box = call.querySelector('.narration');
-    narration.forEach((text, i) => setTimeout(() => {
-      const paragraph = document.createElement('p');
-      paragraph.textContent = text;
-      box.append(paragraph);
-    }, i * game.timing.narration));
-    setTimeout(() => {
-      const action = document.createElement('div');
-      action.className = 'rescue-action';
-      box.append(action);
-      showRescueAction();
-    }, (narration.length - 1) * game.timing.narration + game.timing.rescueChoice);
-  });
-}
-
-// 後日談で同期を助けに行く。選択肢のボタンと、スタートメニューのタスケールの両方から呼ぶ。
-function rescueFriends() {
-  location.assign(game.storeUrl);
-}
-function showRescueAction() {
-  const action = $('.rescue-action');
-  if (learnedSpells.has('rescue')) {
-    action.innerHTML = castButton('rescue');
-    action.querySelector('button').onclick = rescueFriends;
-    return;
-  }
-  // 通話ダイアログの外にあるメッセージを使えるよう、後日談を一時的に閉じる。
-  action.innerHTML = '<button class="plain">同期に相談する</button>';
-  action.querySelector('button').onclick = () => {
-    call.close();
-    showTab('practical');
-    setPageEnter(viewport, true);
-    pages.practical.innerHTML = result('MESSAGES', '同期の力を借りよう', 'メッセージで同期に相談してみましょう。',
-      '<button class="primary">後日談に戻る</button>');
-    pages.practical.querySelector('button').onclick = openCall;
-    consultFriends('rescue');
-  };
+  blackout(() => showStoryPage('after-story', afterStoryPage()));
 }
 
 // OSバーの進行度。番号は content.js の progress.stages の並び順。
@@ -771,7 +739,7 @@ function showProgress(index) {
   progressStart.value = index;
   hintWindow.show(index);
 }
-// 通話・クリア画面・後日談はモーダルの #call が画面を覆うため、開いている間はOSバーを #call の中に置く。
+// 通話・クリア画面・隠しの後日談はモーダルの #call が画面を覆うため、開いている間はOSバーを #call の中に置く。
 // #call は innerHTML で描き直されるので、そのたびに入れ直す。
 function openCall() {
   call.showModal();
@@ -854,7 +822,8 @@ function startAt(index) {
   }
   if (stage.id === 'epilogue') {
     openCall();
-    epilogue();
+    ending();
+    afterStory();
   }
 }
 

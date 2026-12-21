@@ -1,0 +1,66 @@
+/* クリア画面と隠しの後日談（ending.js）。#call（通話ダイアログ）の中に、下へスクロールして読む1枚のページとして出す。
+   形と配色の考え方は三栖田えれ(β)（elevator-crash-map）のクリア画面に合わせ、背景は #call の暗い色のまま。
+   調整しやすい値は .ending の変数にまとめる。 */
+#call[data-scene="ending"],#call[data-scene="after-story"]{display:block}
+.ending{
+  --ending-serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;
+  --ending-text:#d6d0c2;      /* 物語の本文 */
+  --ending-bright:#f3eee2;    /* 見出し */
+  --ending-muted:#9c9586;     /* 小さな見出し・注記 */
+  --ending-line:#39364a;      /* 区切り線 */
+  --story-gap:3.4em;          /* 物語の段落と段落の間。大きいほどスクロールして読む感じが強まる */
+  width:min(680px,100%);margin:0 auto;padding:72px 32px 64px;color:var(--ending-text);
+  animation:ending-fade-in 1.2s ease-out;
+}
+.ending:focus{outline:none}
+@keyframes ending-fade-in{from{opacity:0}}
+.ending-label{margin:0;font-size:15px;letter-spacing:.08em;color:var(--ending-muted)}
+.ending h1{
+  margin:24px 0 0;font:400 clamp(22px,4.6vw,30px)/2 var(--ending-serif);letter-spacing:.02em;
+  color:var(--ending-bright);white-space:pre-line;
+}
+/* 物語。段落を大きく空けて、下へスクロールしながら読み進める。 */
+.ending-story{
+  display:grid;gap:var(--story-gap);padding:96px 0;
+  font:clamp(16px,3.8vw,18px)/2.2 var(--ending-serif);letter-spacing:.06em;white-space:pre-line;
+}
+.ending-story p{margin:0}
+/* 結び（ナレーション）とXへの投稿。 */
+.ending-close{padding:56px 0 64px;border-top:1px solid var(--ending-line)}
+.ending-afterword{margin:0 0 40px;font:clamp(17px,4vw,20px)/2.2 var(--ending-serif);letter-spacing:.06em;color:var(--ending-bright);white-space:pre-line}
+.after-story .ending-close h1{margin:0 0 40px}
+.share-button{
+  display:inline-flex;align-items:center;gap:13px;padding:10px 16px;border:1px solid #6d6880;
+  color:#d8d2e4;font-size:14px;text-decoration:none;
+}
+.share-button:hover{background:#25233a}
+.share-button > span:first-child{font-size:22px}
+.share-button > span:last-child{margin-left:10px;color:#8d87a0}
+/* Switch 2版の案内。 */
+.ending-promotion{padding:56px 0 64px;border-top:1px solid var(--ending-line)}
+.ending-question{margin:0 0 25px;font-size:14px;letter-spacing:.08em;color:var(--ending-muted)}
+.ending-promotion h2{
+  margin:0 0 28px;font:400 clamp(24px,5vw,32px)/1.9 var(--ending-serif);letter-spacing:.03em;
+  color:var(--ending-bright);white-space:pre-line;
+}
+.ending-promotion > p:not(.ending-question){margin:0;font-size:16px;line-height:2.2;white-space:pre-line}
+.ending-promotion > p:not(.ending-question) + p{margin-top:1em}
+/* ページ全体は #call（dialog）の text-align:center を受け継いで中央揃え。ゲーム名とストアのボタンもそれに合わせる。 */
+.game-wordmark{display:flex;flex-direction:column;align-items:center;padding:44px 0 28px}
+.game-wordmark small{font-size:13px;letter-spacing:.1em;color:var(--ending-muted)}
+.game-wordmark strong{
+  margin:9px 0 6px;font:600 clamp(24px,5.4vw,34px)/1.5 var(--ending-serif);letter-spacing:.05em;
+  color:#f6e7c8;white-space:pre-line;
+}
+.game-wordmark > span{font-size:13px;letter-spacing:.2em;color:#b3abc4}
+.store-button{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;max-width:460px;margin:0 auto;padding:17px 20px;
+  background:#eee3d3;color:#29242f;font-size:15px;font-weight:bold;text-decoration:none;
+}
+.store-button:hover{background:#fff7ea}
+.ending-fiction{margin:0;padding-top:24px;border-top:1px solid var(--ending-line);font-size:13px;line-height:2.2;color:#77718a;white-space:pre-line}
+@media (max-width:760px){
+  .ending{padding:48px 24px 44px}
+  .ending-story{padding:72px 0}
+}
+@media(prefers-reduced-motion:reduce){.ending{animation:none}}
