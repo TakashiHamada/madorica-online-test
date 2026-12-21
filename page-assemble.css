@@ -3,7 +3,7 @@
    data-assemble の値で段を決める：header（段1）／side（段2）／無指定（段3：本文の最初）／late（段4：本文の残り）。
    表示領域（マドリカ不動産のサイトの3タブが共有する #viewport・#jobsite-view）に data-page-enter="on" が付いているときだけ再生する。
    第1作は body に付けていたが、タブを切り替えたときに他方のタブで再生されないよう、表示領域ごとに付ける。
-   切り替えは app.js の setPageEnter() が行う。段2（side）は会社案内の目次に使用。
+   切り替えは browser.js の setPageEnter() が行う。段2（side）は会社案内の目次に使用。
    新しいタブを開いたときは、タブが開くアニメーションと、真っ白なページ（data-page-enter="blank"）を先に挟む（このファイルの末尾）。 */
 :root {
   /* 通常の画面移動の全体時間（上限500ms）と、山場（採用決定）の直後だけ使う全体時間。0msで無効 */
@@ -20,7 +20,7 @@
   --page-render-body-length: .65;
   --page-render-late-delay: .35;
   --page-render-time: clamp(0ms, var(--page-render-duration), 500ms);
-  /* 新しいタブが開くとき：タブの幅が伸びて現れる時間と、ページが真っ白のまま待つ時間（app.js が読むので ms で書く）。
+  /* 新しいタブが開くとき：タブの幅が伸びて現れる時間と、ページが真っ白のまま待つ時間（browser.js が読むので ms で書く）。
      真っ白の時間が過ぎてから、上の段階描画が始まる。どちらも 0ms で無効 */
   --new-tab-open-duration: 260ms;
   --new-tab-blank-duration: 700ms;
@@ -56,12 +56,12 @@
 /* キーボードでフォーカスした区画は、演出の終わりを待たずにすぐ表示して操作できるようにする */
 :where([data-page-enter="on"] [data-assemble]:focus-within) { animation: none; }
 
-/* 新しいタブ：タブは左から幅が伸びて現れる（app.js の revealTab）。最大幅は style.css の .tab の max-width まで。 */
+/* 新しいタブ：タブは左から幅が伸びて現れる（browser.js の revealTab）。最大幅は style.css の .tab の max-width まで。 */
 .tab.opening { overflow: hidden; animation: tab-open var(--new-tab-open-duration) ease-out; }
 @keyframes tab-open {
   from { max-width: 0; padding-inline: 0; border-inline-width: 0; opacity: 0; }
 }
-/* 新しいタブのページは、読み込み前の真っ白な画面から始める（app.js の setPageEnter が data-page-enter="blank" にする）。
+/* 新しいタブのページは、読み込み前の真っ白な画面から始める（browser.js の setPageEnter が data-page-enter="blank" にする）。
    中身は見えないだけで配置は済んでいるので、真っ白が終わるとそのまま段階描画に移る。 */
 #viewport[data-page-enter="blank"], #jobsite-view[data-page-enter="blank"] { background: #fff; }
 [data-page-enter="blank"] > * { visibility: hidden; }

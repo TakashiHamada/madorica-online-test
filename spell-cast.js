@@ -1,4 +1,4 @@
-// 画面左下のスタートボタンとメニュー、そこから使う魔法の演出。app.js の後に読み込む。
+// 画面左下のスタートボタンとメニュー、そこから使う魔法の演出。
 // 魔法を使うと、まず Unity 版の魔法成功演出と同じく、画面を暗転させて周囲に魔法陣を回し、
 // 中央に魔法の種類と名前を出す。名前が消えると魔法ごとの演出が始まり、その途中でOSの要素が変わる。
 //   カギアケール：魔法就職のページで使うと、鍵が飛んでいってアドレスバーの錠前がその場で爆発して消え、口コミの鍵が開く。
@@ -13,7 +13,6 @@ const spellMenu = (() => {
   const menu = $('#start-menu');
   const list = menu.querySelector('.start-spells');
   const empty = menu.querySelector('.start-empty');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   // 演出を減らす設定のときは、名前だけを短く出してすぐに変化させる。
   const quickDuration = 900;
   let casting = false;
@@ -30,7 +29,7 @@ const spellMenu = (() => {
   // ---- メニュー ----
   function render() {
     list.replaceChildren(...Object.keys(game.spellCasts).map(id => {
-      const learned = learnedSpells.has(id);
+      const learned = state.learnedSpells.has(id);
       const item = document.createElement('li');
       item.setAttribute('role', 'none');
       const entry = document.createElement('button');
@@ -59,7 +58,7 @@ const spellMenu = (() => {
       item.append(entry);
       return item;
     }));
-    empty.hidden = learnedSpells.size > 0;
+    empty.hidden = state.learnedSpells.size > 0;
   }
   function setOpen(open) {
     if (open) render();
@@ -163,7 +162,7 @@ const spellMenu = (() => {
   // 何も起きないときは部品を置かずに null を返す（魔法陣と名前の演出だけで終わる）。
   const effects = {
     unlock(layer) {
-      // アドレスバーの錠前は、鍵の開いていない魔法就職のページを開いている間だけ出ている（app.js の updateAddress）。
+      // アドレスバーの錠前は、鍵の開いていない魔法就職のページを開いている間だけ出ている（browser.js の updateAddress）。
       // それが見えていれば（スマホでメッセージの裏に隠れていなければ）、ページの鍵を開ける。見えていなければ何も起きない。
       const lockPoint = $('.address').classList.contains('has-lock') && !$('#browser').inert && centerOf($('.address i'));
       return lockPoint ? breakLock(layer, screenCenter(), lockPoint) : null;
@@ -203,7 +202,7 @@ const spellMenu = (() => {
 
     rescue(layer) {
       const {changeAt, duration} = game.spellCasts.rescue;
-      // クリア画面（app.js の ending）で使うと、隠しの後日談へ進む。ハートは画面の中央に集まる。
+      // クリア画面（call.js の showEnding）で使うと、隠しの後日談へ進む。ハートは画面の中央に集まる。
       const toAfterStory = call.open && call.dataset.scene === 'ending';
       const to = toAfterStory ? screenCenter() : centerOf($('#hint-button')) ?? screenCenter();
       // 画面の下からハートが集まってくる。
@@ -220,8 +219,8 @@ const spellMenu = (() => {
       burst(layer, to, 10);
       return () => {
         if (toAfterStory) {
-          // 魔法陣が消えきってから暗転する（app.js の afterStory）。
-          setTimeout(afterStory, reducedMotion.matches ? quickDuration : duration - changeAt + game.spellCastIntro.circleFadeOut);
+          // 魔法陣が消えきってから暗転する（call.js の showAfterStory）。
+          setTimeout(showAfterStory, reducedMotion.matches ? quickDuration : duration - changeAt + game.spellCastIntro.circleFadeOut);
           return '隠された後日談へ進みます';
         }
         hintWindow.open();
@@ -281,7 +280,7 @@ const spellMenu = (() => {
   function cast(id) {
     if (casting) return;
     casting = true;
-    const {changeAt, duration, changeSound} = game.spellCasts[id];
+    const {changeAt, duration} = game.spellCasts[id];
     const {titleDuration, circleFadeOut} = game.spellCastIntro;
     const quick = reducedMotion.matches;
     const layer = stage(id);
@@ -300,11 +299,11 @@ const spellMenu = (() => {
         log.textContent = game.startMenu.noEffect;
         return;
       }
-      layer.querySelectorAll('.cast-piece[data-icon]').forEach(drawIcon);
+      drawIcons(layer);
       setTimeout(() => {
         log.textContent = change();
         // 唱える音は変化の後も鳴り続けることがあるので、変化の音はその上に重ねる。
-        playSound(changeSound, {holdsQuiet: false});
+        playSound(soundSettings.spellChangeSounds[id], {holdsQuiet: false});
       }, quick ? 0 : changeAt);
     }, quick ? 0 : titleDuration);
   }

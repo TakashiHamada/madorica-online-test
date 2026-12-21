@@ -8,10 +8,6 @@ const game = {
     // 筆記の初回の不合格が出てから、メッセージが立ち上がって同期の会話が始まるまで
     chatAfterFirstFail: 1000
   },
-  // 効果音と音楽。ファイルと音量は sound-settings.js の soundSettings で調整する。
-  masterVolume: soundSettings.masterVolume,
-  sounds: soundSettings.sounds,
-  musicFadeOut: soundSettings.musicFadeOut,
   // Xへの投稿に添えるURL（クリア画面と隠しの後日談）。空なら、いま開いているページのフォルダのURLを使う。
   // 公開先が決まったら書いておくと、ローカルや ?debug 付きで遊んだときも公開先のURLで投稿される。
   siteUrl: '',
@@ -21,7 +17,7 @@ const game = {
   // spells は途中開始したときに覚えている魔法。通常プレイでその場面までに覚えている想定で、
   // その場面で覚える流れ（実技の最終問題の右下の魔法文字）を試せるよう、その場面で使う魔法は入れていない。
   // ただしタスケールはクリア画面では覚えられないので、クリア画面からは覚えた状態で始め、隠しの後日談へ進む流れを試せるようにする。
-  // 途中開始で電話から進んだときも、デバッグ中はクリア画面に着いた時点でタスケールを覚える（app.js の ending）。
+  // 途中開始で電話から進んだときも、デバッグ中はクリア画面に着いた時点でタスケールを覚える（call.js の showEnding）。
   // jobsite1 以降から途中開始すると、魔法就職のURLを案内した会話（jobsiteIntro）も済んだ状態で始まる。
   progress: {
     debug: false,
@@ -39,7 +35,7 @@ const game = {
       { id: 'epilogue', label: '隠しの後日談', note: 'クリア画面でタスケールを使うと読める物語。最後にXへの投稿がある（ストアの案内はない）。', spells: ['unlock', 'expand', 'rescue'] }
     ]
   },
-  // 採用画面のあとにかかってくる社長の電話。字幕だけで進む（app.js の startCall）。時間はミリ秒。
+  // 採用画面のあとにかかってくる社長の電話。字幕だけで進む（call.js の startCall）。時間はミリ秒。
   // 社長の口調は、会社案内の「社長ご挨拶」（company.js）に合わせる（わたくし／〜かしら／〜てね。〜ですわ は使わない）。
   call: {
     caller: 'マドリカ不動産',
@@ -162,9 +158,9 @@ const game = {
   // type: 名前の前（上）に出す魔法の種類。魔法を覚えたダイアログと、使ったときの演出に出す。
   //       タスケールの「脱出魔法」は Unity 版の文言。トビダースの「拡大魔法」は Web 版で付けた仮の名前。
   // changeAt: OSに変化が起きる時刻、duration: 魔法ごとの演出の長さ。
-  // 唱えたときはどの魔法も sounds.spellCast（Unity 版の魔法成功音）。changeSound は変化したときの音（sound-settings.js の spellChangeSounds）。
+  // 音は sound-settings.js。唱えたときはどの魔法も sounds.spellCast（Unity 版の魔法成功音）、変化したときは spellChangeSounds の魔法ごとの音。
   spellCasts: {
-    // 魔法就職のページで使うと、口コミの鍵を開ける（app.js の unlockJobsite）。鍵が開くのは一度だけで、
+    // 魔法就職のページで使うと、口コミの鍵を開ける（jobsite.js の unlockJobsite）。鍵が開くのは一度だけで、
     // ほかのページや鍵を開けたあとに使っても、魔法陣と名前の演出だけで何も起きない（startMenu.noEffect）。
     // 鍵が開くとき、アドレスバーの錠前はその場で大きくなって消え（lockPop）、同じ場所で爆発する（lockBlast）。
     // lockPop + lockBlast は duration - changeAt 以内に収める（演出の層が消えると途中で切れる）。
@@ -173,22 +169,19 @@ const game = {
       type: '解錠魔法',
       summary: '鍵のかかったページで使うと、鍵が開く',
       changeAt: 1150, duration: 2000,
-      changeSound: soundSettings.spellChangeSounds.unlock,
       lockPop: 400, lockBlast: 450,
       revealDuration: 1000
     },
     expand: {
       type: '拡大魔法',
       summary: 'ブラウザが枠を飛び出す',
-      changeAt: 800, duration: 1500,
-      changeSound: soundSettings.spellChangeSounds.expand
+      changeAt: 800, duration: 1500
     },
     rescue: {
       type: '脱出魔法',
       // クリア画面で使ったときだけ隠しの後日談へ進む（spell-cast.js）。隠しなので、メニューの説明には書かない。
       summary: '案内役を呼ぶ',
-      changeAt: 1300, duration: 2100,
-      changeSound: soundSettings.spellChangeSounds.rescue
+      changeAt: 1300, duration: 2100
     }
   },
   // 問１〜４は問題文を貼り付けたときだけこの台詞を返す。
@@ -446,37 +439,3 @@ game.hints = {
     ]
   }
 };
-
-function magicSolved(history) {
-  const recent = history.slice(-game.sequence.length);
-  return game.sequence.every((value, i) => recent[i] === value);
-}
-
-function gradeWritten(answers, history) {
-  const wrong = [];
-  game.questions.forEach(([, , correct], index) => {
-    const isMagic = index === game.questions.length - 1;
-    const valid = isMagic
-      ? answers[index] === game.sequence.at(-1)
-        && magicSolved(history)
-      : answers[index] === correct;
-    if (!valid) wrong.push(index + 1);
-  });
-  return wrong;
-}
-
-// 表示中の画面が進行度の何番目かを返す（0始まり）。実技の不合格は落ちた問の番号のまま。
-// 筆記（不合格画面を含む）は、初回の送信の前後、魔法就職のURLを教わったか（jobsiteShared）、
-// 魔法就職のページでカギアケールを使って口コミの鍵を開けたか（jobsiteUnlocked）で進む。
-// 鍵は魔法就職のページを開いて使うと開くので、鍵だけ開いてURLを知らない状態はない。
-// Web試験合格の中間ページ（passed）は、実技の第1問と同じ段階として扱う。
-// クリア画面と隠しの後日談は通話ダイアログの中で進むため、app.js が直接番号を指定する。
-function progressIndex(phase, { practicalStep = 0, attempts = 0, jobsiteShared = false, jobsiteUnlocked = false } = {}) {
-  const writtenStage = !attempts ? 'written'
-    : jobsiteUnlocked ? 'jobsite2'
-    : jobsiteShared ? 'jobsite1' : 'consult';
-  const id = { home: 'home', written: writtenStage, failed: writtenStage, hired: 'hired' }[phase]
-    ?? (phase === 'passed' ? 'practical1' : null)
-    ?? (phase === 'practical' || phase === 'retry' ? 'practical' + (practicalStep + 1) : null);
-  return game.progress.stages.findIndex(stage => stage.id === id);
-}

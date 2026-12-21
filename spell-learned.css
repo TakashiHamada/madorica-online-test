@@ -45,7 +45,7 @@
 .spell-actions button:hover { color:var(--spell-bg); background:var(--spell-text) }
 .spell-actions button:focus-visible { outline:2px solid var(--spell-text); outline-offset:3px }
 
-/* 画面左下のスタートボタンを上から指す下向き矢印。位置は app.js の pointToStartButton が入れる。 */
+/* 画面左下のスタートボタンを上から指す下向き矢印。位置は spell-learned.js の pointToStartButton が入れる。 */
 .spell-pointer {
   position:fixed; left:var(--pointer-x); top:calc(var(--pointer-y) - var(--pointer-gap));
   width:var(--pointer-size); height:calc(var(--pointer-size) * 1.4);

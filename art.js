@@ -1,3 +1,8 @@
+// ドット絵のアイコン。HTML には icon('名前') を書いておき、画面に出したあとに drawIcons で絵を描き込む。
+const icon = name => `<i aria-hidden="true" data-icon="${name}"></i>`;
+function drawIcons(root) {
+  root.querySelectorAll('[data-icon]').forEach(drawIcon);
+}
 // 低解像度のキャンバスに描き、整数ピクセルの輪郭を残して拡大する。
 function painter(canvas) {
   const ctx = canvas.getContext('2d');

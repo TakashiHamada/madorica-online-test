@@ -1,4 +1,4 @@
-// タスクバー右端の通知領域にあるスピーカーと、押すと出る音量ウィンドウ（Windows 95 の音量コントロール風）。app.js の後に読み込む。
+// タスクバー右端の通知領域にあるスピーカーと、押すと出る音量ウィンドウ（Windows 95 の音量コントロール風）。
 // スピーカーを押すとウィンドウが開き、縦のつまみで音量、「ミュート」で音のオン・オフを切り替える。
 // つまみを離すと、新しい音量で確認の音（sounds.volumePreview）を鳴らす。Windows 95 と同じふるまい。
 // プレイヤーの設定はこのブラウザーに保存し、次に開いたときも同じ音量にする。
@@ -11,7 +11,6 @@ const volumeControl = (() => {
   const slider = panel.querySelector('.volume-slider');
   const muteBox = panel.querySelector('.volume-mute');
   const notice = $('#volume-notice');
-  const toUnitRange = value => Math.min(1, Math.max(0, Number(value) || 0));
   let {volume, muted, saved: alreadySaved} = loadSetting();
 
   function loadSetting() {

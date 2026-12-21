@@ -104,7 +104,7 @@
 }
 
 /* ---- 魔法で変わるOSの要素 ---- */
-/* アドレスバーの錠前は、鍵の開いていない魔法就職のページでだけ出す（app.js の updateAddress）。 */
+/* アドレスバーの錠前は、鍵の開いていない魔法就職のページでだけ出す（browser.js の updateAddress）。 */
 .address:not(.has-lock) i{display:none}
 /* トビダース：枠を飛び出したブラウザ（メッセージアプリは広げない）。広がる動きは魔法の間（.leaping）だけ付ける。 */
 #browser.popped-out{inset:0 auto auto 0;width:100%;height:var(--screen-height);border-radius:0}

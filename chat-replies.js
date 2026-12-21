@@ -1,5 +1,6 @@
+// メッセージの自由入力への、同期の返事。前半は返事の原稿、後半は送られた文から返事を選ぶ処理。
 // 話し手は content.js の group.members の呼び名で指定する。画面には魔法文字の名前で出る。
-// 最初の会話は content.js の opening。ここには台本が終わった後の自由入力への返事を置く。
+// 最初の会話や、問題文を送ったときの会話（台本）は content.js、ウィンドウの表示は chat-window.js。
 
 // 短い挨拶は単独のときだけ反応させる。「よう」が「おはよう」に混ざるのを防ぐ。
 const smallTalk = [
@@ -111,52 +112,34 @@ const topics = [
   ['時間|何時','レン','制限時間はないよ。焦らずやってみな。']
 ];
 
+// ---- 送られた文から返事を選ぶ ----
+// 空白と句読点、全角と半角、大文字と小文字の違いは無視して比べる。
 const normalizeChat = text => text.normalize('NFKC').toLowerCase().replace(/[\s。、!?.,〜~]/gu, '');
+// 送られた文（normalizeChat したもの）に、原稿の文 part がそのまま入っているか。
+const hasPart = (text, part) => text.includes(normalizeChat(part));
+
+// 上の表を [語句, [話し手, 台詞]] に開き、長い語句から順に並べる。
 function keywords(rows) {
   return rows.flatMap(([aliases, ...reply]) => aliases.split('|').map(word => [normalizeChat(word), reply]))
     .sort(([a], [b]) => b.length - a.length);
 }
 const greetings = new Map(keywords(smallTalk));
 const hintWords = keywords(questionHints);
-const phrases = keywords(topics);
+const topicWords = keywords(topics);
 
-// 魔法就職の口コミを貼り付けたときの案内。口コミは日本語で、鍵が開くまでは続き（rest）がページに出ない。
-// カギアケールを覚えただけでは開かず、魔法就職のページを開いたまま左下のボタンから使うと開く。
-function jobsiteReplies(text) {
-  const {voices, locked, help} = game.jobsite;
-  const includes = part => text.includes(normalizeChat(part));
-  const matches = voices.filter(({title, lead, rest}) => includes(lead) || includes(title) || includes(rest));
-  if (!matches.length && !includes(locked)) return;
-
-  if (!learnedSpells.has('unlock')) return [['ミオ', help.unlock]];
-  if (!unlockedPlaces.has('jobsite')) return [['ミオ', help.cast]];
-  if (!matches.length) return [['ミオ', 'もう鍵は開いてるよ。魔法就職で続きを読んでみて。']];
-  const questions = matches.map(({question}) => '問' + '０１２３４５'[question]).join('・');
-  return [['ミオ', '魔法就職の記事だね。筆記の' + questions + 'の参考になりそうだよ。']];
-}
-
-// 魔法就職のURLは、game.jobsiteIntroQuestions（問２〜４）の問題文を初めて送ったときに一度だけ、返事のあとに案内する。
-// 問１は会社案内の社長挨拶へ誘導するだけで、URLは出さない。途中開始では app.js が案内済みにする。
-let jobsiteIntroduced = false;
-function promptReplies(question) {
-  const replies = game.promptReplies[question];
-  if (jobsiteIntroduced || !game.jobsiteIntroQuestions.includes(question + 1)) return replies;
-  jobsiteIntroduced = true;
-  return [...replies, ...game.jobsiteIntro];
-}
-
+// 返事の台詞の配列を返す。形は content.js の台本と同じで、[話し手, 台詞] のほかに choices が入ることもある。
+// 問題文や口コミを貼り付けたものを先に見分け、どれでもなければ問題番号・挨拶・言葉から選ぶ。
 function chatReplies(message) {
   const text = normalizeChat(message);
-  if (text.includes(normalizeChat(game.magic.written))) {
-    return game.writtenHelp;
-  }
-  if (text.includes(normalizeChat(game.magic.expand[0]))) return game.expandHelp;
-  const question = game.questions.findIndex(([prompt]) => prompt && text.includes(normalizeChat(prompt)));
+  if (hasPart(text, game.magic.written)) return game.writtenHelp;
+  if (hasPart(text, game.magic.expand[0])) return game.expandHelp;
+  const question = game.questions.findIndex(([prompt]) => prompt && hasPart(text, prompt));
   if (question !== -1) return promptReplies(question);
-  const zoomHint = Object.values(game.magic.zoom).find(([magic]) => text.includes(normalizeChat(magic)));
+  const zoomHint = Object.values(game.magic.zoom).find(([magic]) => hasPart(text, magic));
   if (zoomHint) return [['ミオ', '「' + zoomHint[1] + '」って書いてあるよ。'], ['レン', 'なるほど、そういうことか！']];
   const reviews = jobsiteReplies(text);
   if (reviews) return reviews;
+  // ここまでに当てはまらない魔法文字は、全文ではなく一部だけを送ったもの。
   if (/[∴∵⊕⊗⋈∇◒⋀⇄⊸⏁⧗◆⊖ϟ⨂⋎⟡⏣⏢⦾⨷⋕⟘◫⊡]/u.test(text)) return [['ミオ', '途中で切れてるみたい。魔法文字を最初から最後まで送ってみて。']];
   const number = text.match(/(?:第|問|問題)([1-5一二三四五])|([1-5一二三四五])問/);
   if (number) {
@@ -164,8 +147,39 @@ function chatReplies(message) {
     const index = Number(digit) || '〇一二三四五'.indexOf(digit);
     return [questionHints[index - 1].slice(1)];
   }
+  const greeting = greetings.get(text);
+  if (greeting) return [greeting];
+  // 問題の言葉を話題より優先する。ただし「企業理念」と書いてあれば、会社の話として答える。
   const hint = hintWords.find(([word]) => text.includes(word));
-  const topic = phrases.find(([word]) => text.includes(word));
-  const reply = greetings.get(text) || (text.includes('企業理念') ? topic : hint || topic)?.[1];
-  return [reply || ['ソラ', 'ん？ 試験のことなら問題番号か、わからない言葉を送ってみて。']];
+  const topic = topicWords.find(([word]) => text.includes(word));
+  const [, reply] = (text.includes('企業理念') ? topic : hint || topic) ?? [];
+  return [reply ?? ['ソラ', 'ん？ 試験のことなら問題番号か、わからない言葉を送ってみて。']];
+}
+
+// 魔法就職のURLは、game.jobsiteIntroQuestions（問２〜４）の問題文を初めて送ったときに一度だけ、返事のあとに案内する。
+// 問１は会社案内の社長挨拶へ誘導するだけで、URLは出さない。
+function promptReplies(question) {
+  const replies = game.promptReplies[question];
+  if (state.jobsiteIntroduced || !game.jobsiteIntroQuestions.includes(question + 1)) return replies;
+  state.jobsiteIntroduced = true;
+  return [...replies, ...game.jobsiteIntro];
+}
+
+// 魔法就職の口コミを貼り付けたときの案内。口コミではなければ何も返さない。
+function jobsiteReplies(text) {
+  const {voices, locked, help} = game.jobsite;
+  const matches = voices.filter(({title, lead, rest}) => [lead, title, rest].some(part => hasPart(text, part)));
+  if (!matches.length && !hasPart(text, locked)) return;
+
+  if (!state.learnedSpells.has('unlock')) return [['ミオ', help.unlock]];
+  if (!state.jobsiteUnlocked) return [['ミオ', help.cast]];
+  if (!matches.length) return [['ミオ', 'もう鍵は開いてるよ。魔法就職で続きを読んでみて。']];
+  const questions = matches.map(({question}) => '問' + fullWidthDigit(question)).join('・');
+  return [['ミオ', '魔法就職の記事だね。筆記の' + questions + 'の参考になりそうだよ。']];
+}
+
+// 台詞に出てくる魔法の id。なければ undefined。
+// 魔法文字を訳す魔法はない。魔法文字はコピーしてメッセージに送ると、同期が意味を教えてくれる。
+function messageSpell(text) {
+  return Object.keys(game.spells).find(id => text.includes(game.spells[id]));
 }

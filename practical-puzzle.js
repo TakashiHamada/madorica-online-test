@@ -321,12 +321,13 @@ const practicalPuzzle = (() => {
       paint(step + 1);
     }
   }
+  const magicText = text => `<span class="magic">${text}</span>`;
   // 右下の欄。トビダースを覚えるまでは同期に送る魔法文字、覚えた後はズーム率を出す。
   function updateFrameStatus() {
     const status = document.querySelector('.frame-status');
     status.hidden = !root || !level.courtyard.size;
     if (status.hidden) status.replaceChildren();
-    else if (!learnedSpells.has('expand')) status.innerHTML = magicText(game.magic.expand[0]);
+    else if (!state.learnedSpells.has('expand')) status.innerHTML = magicText(game.magic.expand[0]);
     else status.textContent = Math.round(zoom * 100) + '%';
   }
   function updateZoomHint() {
@@ -339,7 +340,7 @@ const practicalPuzzle = (() => {
     if (!root || !level.courtyard.size) return;
     updateFrameStatus();
     // トビダースは覚えた時点で効く。使うボタンや−／＋は出さず、ホイールとピンチだけで拡大縮小する。
-    if (!learnedSpells.has('expand') || zoomEnabled) return;
+    if (!state.learnedSpells.has('expand') || zoomEnabled) return;
     zoomEnabled = true;
     updateZoomHint();
     measure();

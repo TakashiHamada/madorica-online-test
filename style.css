@@ -15,7 +15,7 @@ button canvas{pointer-events:none}
 
 
 /* OSバーは Windows のタスクバーのように画面下端に置く。スマホのホームバーの分（safe-area）もこのバーが受け持つ。 */
-/* 通話・クリア画面・隠しの後日談では、OSバーが #call（白い文字・中央揃えの暗い画面）の中へ移る（app.js の openCall）。
+/* 通話・クリア画面・隠しの後日談では、OSバーが #call（白い文字・中央揃えの暗い画面）の中へ移る（call.js の openCall）。
    その色と揃えを受け継がないよう、文字色と揃えをここで決めておく。 */
 .osbar{position:fixed;inset:auto 0 0;z-index:5;display:flex;align-items:center;gap:12px;height:var(--taskbar-height);padding:0 22px env(safe-area-inset-bottom);background:#f7f4ed;color:var(--ink);text-align:left;border-top:2px solid var(--ink);font: bold 14px var(--mono);letter-spacing:.4px}
 .osbar strong,.system,.titlebar span{display:flex;align-items:center;gap:9px}
@@ -106,7 +106,7 @@ body{
 .tab[aria-selected="true"]{background:#eeeae4;border-bottom-color:#eeeae4;color:var(--ink)}
 .tab i{width:16px;height:16px}
 .tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* タブは進行に合わせて増える。合格した試験のタブには印を付ける（app.js の markPassed）。 */
+/* タブは進行に合わせて増える。合格した試験のタブには印を付ける（site.js の renderWritten・renderPractical）。 */
 .tab[hidden]{display:none}
 .tab[data-passed]::after{
   content:"合格";flex:none;padding:0 5px;border-radius:3px;

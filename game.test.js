@@ -3,10 +3,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
-const sources = ['sound-settings.js', 'content.js', 'company.js', 'chat-replies.js', 'spells.js', 'plan-parts.js', 'floorplans.js', 'written-plan.js', 'ending.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
+const sources = ['sound-settings.js', 'content.js', 'state.js', 'chat-replies.js', 'floorplans.js', 'plan-parts.js', 'written-plan.js', 'company.js', 'jobsite.js', 'ending.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
 const { game, soundSettings, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
-  writtenPlan, writtenMap, learnedSpells, messageSpell, jobsitePage, progressIndex, endingPage, afterStoryPage } =
-  runInNewContext(sources.join('\n') + '\n({game,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,jobsitePage,progressIndex,endingPage,afterStoryPage})',
+  writtenPlan, writtenMap, messageSpell, jobsitePage, progressIndex, endingPage, afterStoryPage } =
+  runInNewContext(sources.join('\n') + '\n({game,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,messageSpell,jobsitePage,progressIndex,endingPage,afterStoryPage})',
     { icon: () => '', URL, location: { href: 'https://example.com/arg/madorica/?debug&start=10' } });
 
 test('会社案内の目次・仮画像と、初回受験と受験中のボタン', () => {
@@ -102,7 +102,7 @@ test('問題文全文の返信は番号やキーワードへの返信と区別�
   const spells = [undefined,'rescue',undefined,'unlock',undefined];
   // 魔法就職の案内は一度きりなので、先に済ませた状態で返事だけを比べる。
   const {game, chatReplies, messageSpell} = runInNewContext(
-    sources.join('\n') + '\njobsiteIntroduced = true;\n({game,chatReplies,messageSpell})', { icon: () => '' });
+    sources.join('\n') + '\nstate.jobsiteIntroduced = true;\n({game,chatReplies,messageSpell})', { icon: () => '' });
   game.questions.forEach(([prompt, options], i) => {
     const full = prompt ?? game.magic.written;
     const replies = chatReplies(full);
@@ -132,8 +132,8 @@ test('魔法就職のURLは、問２〜４の問題文を初めて送ったと�
 });
 
 test('魔法就職は最初から日本語で、鍵が開くまで続きは出ない。記事を貼ると進行に合う案内が返る', () => {
-  const {game, jobsitePage, chatReplies, learnedSpells, unlockedPlaces, messageSpell} = runInNewContext(
-    sources.join('\n') + '\n({game,jobsitePage,chatReplies,learnedSpells,unlockedPlaces,messageSpell})', { icon: () => '' });
+  const {game, state, jobsitePage, chatReplies, messageSpell} = runInNewContext(
+    sources.join('\n') + '\n({game,state,jobsitePage,chatReplies,messageSpell})', { icon: () => '' });
   const {voices, locked} = game.jobsite;
   const articles = () => Array.from(jobsitePage().matchAll(/<article class="voice">([\s\S]*?)<\/article>/g),
     ([, html]) => [html.match(/<p>(.*?)<\/p>/)[1], html.replace(/<[^>]+>/g, '\n')]);
@@ -153,10 +153,10 @@ test('魔法就職は最初から日本語で、鍵が開くまで続きは出�
     assert.equal(messageSpell(reply(text)), undefined);
   }
   // カギアケールを覚えただけでは開かない。魔法就職のページで使うよう案内する。
-  learnedSpells.add('unlock');
+  state.learnedSpells.add('unlock');
   assert.equal(jobsitePage(), initial);
   for (const text of [...articles().flat(), locked]) assert.equal(reply(text), game.jobsite.help.cast);
-  unlockedPlaces.add('jobsite');
+  state.jobsiteUnlocked = true;
   const unlocked = jobsitePage();
   // 鍵を開けた瞬間だけ、続きを包んでふわっと出す。
   const revealed = jobsitePage({reveal: true});
@@ -179,11 +179,11 @@ test('魔法は３つで、どれにも効果説明がある。魔法文字を�
 
 test('スタートメニューから使う演出は３つの魔法すべてにあり、変化は演出の途中で起きる', () => {
   assert.deepEqual(Object.keys(game.spellCasts).sort(), Object.keys(game.spells).sort());
-  for (const [id, {type, summary, changeAt, duration, changeSound}] of Object.entries(game.spellCasts)) {
+  for (const [id, {type, summary, changeAt, duration}] of Object.entries(game.spellCasts)) {
     assert.ok(type, id);
     assert.ok(summary, id);
     assert.ok(changeAt > 0 && changeAt < duration, id);
-    assert.ok(changeSound, id);
+    assert.ok(soundSettings.spellChangeSounds[id], id);
   }
   // 魔法就職で錠前が外れて爆発する演出は、演出の層が消える前に終わる。
   const {changeAt, duration, lockPop, lockBlast, revealDuration} = game.spellCasts.unlock;
@@ -206,32 +206,31 @@ test('魔法を使った瞬間は Unity 版と同じく、魔法陣と画面枠�
 });
 
 test('効果音と曲の音源はすべて assets/sounds にあり、音量は0（鳴らない）〜1（最大）。魔法を唱える音は Unity 版の魔法成功音', () => {
-  const sounds = [...Object.entries(game.sounds), ...Object.entries(game.spellCasts).map(([id, cast]) => [id, cast.changeSound])];
-  for (const [name, {file, volume}] of sounds) {
+  const {sounds, spellChangeSounds, masterVolume, musicFadeOut} = soundSettings;
+  for (const [name, {file, volume}] of [...Object.entries(sounds), ...Object.entries(spellChangeSounds)]) {
     if (file === null) continue;
     assert.match(file, /^assets\/sounds\/.+\.mp3$/, name);
     assert.ok(require('node:fs').existsSync(__dirname + '/' + file), file);
     assert.ok(volume >= 0 && volume <= 1, name);
   }
-  assert.equal(game.sounds.spellCast.file, 'assets/sounds/magic_cast.mp3');
+  assert.equal(sounds.spellCast.file, 'assets/sounds/magic_cast.mp3');
   // 不合格の音は筆記・実技で共通（Unity 版のゲームオーバーの笑い声）。
-  assert.equal(game.sounds.writtenFailed.file, game.sounds.practicalFailed.file);
-  assert.equal(game.sounds.practicalFailed.file, 'assets/sounds/game_over_laugh.mp3');
+  assert.equal(sounds.writtenFailed.file, sounds.practicalFailed.file);
+  assert.equal(sounds.practicalFailed.file, 'assets/sounds/game_over_laugh.mp3');
   // 筆記の合格と実技の正解の音も共通（決定音）。
-  assert.equal(game.sounds.writtenPassed.file, game.sounds.puzzleNext.file);
-  assert.ok(game.masterVolume >= 0 && game.masterVolume <= 1 && game.musicFadeOut > 0);
+  assert.equal(sounds.writtenPassed.file, sounds.puzzleNext.file);
+  assert.ok(masterVolume >= 0 && masterVolume <= 1 && musicFadeOut > 0);
 });
 
-test('タスクバーの音量の最初の状態は0〜1で、音量ウィンドウはタスクバーの中にあり app.js の後に読み込む', () => {
+test('タスクバーの音量の最初の状態は0〜1で、音量ウィンドウはタスクバーの中にあり、音の設定と音を鳴らす仕組みの後に読み込む', () => {
   const {initialVolume, initialMuted} = soundSettings.volumeControl;
   assert.ok(initialVolume >= 0 && initialVolume <= 1);
   assert.equal(typeof initialMuted, 'boolean');
-  assert.ok(game.sounds.volumePreview.file);
+  assert.ok(soundSettings.sounds.volumePreview.file);
   const html = readFileSync(__dirname + '/index.html', 'utf8');
   const osbar = html.slice(html.indexOf('id="osbar"'), html.indexOf('</header>'));
   for (const id of ['volume-button', 'volume-window', 'volume-notice']) assert.ok(osbar.includes(`id="${id}"`), id);
-  assert.ok(html.indexOf('src="sound-settings.js"') < html.indexOf('src="content.js"'));
-  assert.ok(html.indexOf('src="app.js"') < html.indexOf('src="volume-control.js"'));
+  for (const needed of ['sound-settings.js', 'sound.js']) assert.ok(html.indexOf(`src="${needed}"`) < html.indexOf('src="volume-control.js"'), needed);
   assert.ok(html.includes('href="volume-control.css"'));
 });
 

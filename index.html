@@ -16,21 +16,39 @@
   <link rel="stylesheet" href="spell-cast.css">
   <link rel="stylesheet" href="volume-control.css">
   <link rel="stylesheet" href="ending.css">
+  <!-- スクリプトは上から順に実行され、名前（const・function）は全ファイルで共有する。 -->
+  <!-- 共通の小道具 -->
+  <script defer src="dom.js"></script>
   <script defer src="art.js"></script>
+  <!-- 人が調整する設定と原稿 -->
   <script defer src="sound-settings.js"></script>
   <script defer src="content.js"></script>
+  <!-- 進行の状態と判定。画面には触らない（game.test.js で確かめる） -->
+  <script defer src="state.js"></script>
   <script defer src="chat-replies.js"></script>
-  <script defer src="spells.js"></script>
-  <script defer src="plan-parts.js"></script>
   <script defer src="floorplans.js"></script>
-  <script defer src="practical-puzzle.js"></script>
+  <!-- ページと間取り図の中身（HTML と SVG を組み立てる） -->
+  <script defer src="plan-parts.js"></script>
   <script defer src="written-plan.js"></script>
-  <script defer src="hint.js"></script>
   <script defer src="company.js"></script>
+  <script defer src="jobsite.js"></script>
   <script defer src="ending.js"></script>
-  <script defer src="app.js"></script>
-  <script defer src="spell-cast.js"></script>
+  <!-- 音と、画面下端のOSバー -->
+  <script defer src="sound.js"></script>
+  <script defer src="osbar.js"></script>
+  <script defer src="hint.js"></script>
   <script defer src="volume-control.js"></script>
+  <!-- ウィンドウの中身と操作 -->
+  <script defer src="desktop.js"></script>
+  <script defer src="browser.js"></script>
+  <script defer src="practical-puzzle.js"></script>
+  <script defer src="site.js"></script>
+  <script defer src="chat-window.js"></script>
+  <script defer src="spell-learned.js"></script>
+  <script defer src="call.js"></script>
+  <script defer src="spell-cast.js"></script>
+  <!-- 起動。必ず最後に読み込む -->
+  <script defer src="app.js"></script>
 </head>
 <body>
   <!-- 画面下端のタスクバー。進行度（N / 全体）とヒント、デバッグ用の途中開始もここに出す。通話中は #call の中へ移す。 -->
@@ -98,7 +116,7 @@
   <main class="window front" id="browser" aria-label="ブラウザ">
     <header class="titlebar"><span><i data-icon="browser"></i>Madorica Browser</span></header>
     <div class="tabs" role="tablist" aria-label="タブ" hidden>
-      <!-- タブは進行に合わせて増える（app.js の revealTab）。Web試験と実技試験には、合格すると印が付く。 -->
+      <!-- タブは進行に合わせて増える（browser.js の revealTab）。Web試験と実技試験には、合格すると印が付く。 -->
       <button class="tab" role="tab" data-tab="madorica" aria-controls="viewport" aria-selected="true"><i data-icon="house"></i><span>マドリカ不動産</span></button>
       <button class="tab" role="tab" data-tab="written" aria-controls="viewport" aria-selected="false" hidden><i data-icon="exam"></i><span>Web試験</span></button>
       <button class="tab" role="tab" data-tab="jobsite" aria-controls="jobsite-view" aria-selected="false" hidden><i data-icon="hat"></i><span></span></button>
