@@ -3,6 +3,8 @@ const writtenSequence = [5, 2, 4, 1, 4, 2, 3];
 const game = {
   timing: {
     reply: 550, conversation: 1250, hired: 3300, blackout: 1000, goodbye: 3500, months: 3000,
+    // 筆記の初回の不合格が出てから、メッセージが立ち上がって同期の会話が始まるまで
+    chatAfterFirstFail: 1000,
     // 後日談：招待状が出てから最初の字幕まで／字幕の間隔／ナレーションの間隔／最後のナレーションから選択肢まで
     epilogueFirstLine: 2000, epilogueLine: 2400, narration: 3600, rescueChoice: 4000
   },

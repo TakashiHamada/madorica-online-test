@@ -242,7 +242,7 @@ viewport.addEventListener('submit', event => {
   state.phase = state.wrong.length ? 'failed' : 'passed';
   playSound(state.wrong.length ? 'writtenFailed' : 'writtenPassed');
   render();
-  if (state.attempts === 1) unlockChat();
+  if (state.attempts === 1) setTimeout(unlockChat, game.timing.chatAfterFirstFail);
 });
 
 // タブは進行に合わせて増える：マドリカ不動産 → Web試験（受験開始）→ 魔法就職（同期のURL）→ 実技試験（Web試験合格後）。
