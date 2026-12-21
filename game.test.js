@@ -268,3 +268,20 @@ test('後日談で同期に相談するとタスケール、実技の最終問�
   for (const other of [game.magic.written, ...Object.values(game.magic.zoom).map(([magic]) => magic)])
     assert.ok(!normalize(other).includes(normalize(game.magic.expand[0])) && !normalize(game.magic.expand[0]).includes(normalize(other)));
 });
+
+test('ヒントは進行度の全段階にあり、2段以上で最後が答え。筆記の答えは正答と問５の順番に合う', () => {
+  const {stages} = game.progress;
+  const {hints} = game;
+  assert.deepEqual([...Object.keys(hints.stages).sort()], [...stages.map(({id}) => id).sort()]);
+  for (const [id, steps] of Object.entries(hints.stages)) {
+    assert.ok(steps.length >= 2, id);
+    for (const text of steps) assert.ok(typeof text === 'string' && text.trim(), id);
+  }
+  for (const label of ['stepHeading', 'answerHeading', 'more', 'toAnswer']) assert.ok(hints[label], label);
+  const answer = hints.stages.jobsite2.at(-1);
+  const digit = n => '０１２３４５６７８９'[n];
+  game.questions.slice(0, -1).forEach(([, options, correct], i) => {
+    assert.ok(answer.includes('問' + digit(i + 1) + '：' + digit(correct) + '「' + options[correct - 1] + '」'), '問' + (i + 1));
+  });
+  assert.ok(answer.includes(game.sequence.map(digit).join('→')));
+});

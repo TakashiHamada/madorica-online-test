@@ -612,17 +612,25 @@ function showProgress(index) {
   number.innerHTML = `${index + 1}<span> / </span>${progressStages.length}`;
   number.setAttribute('aria-label', `進行度 全${progressStages.length}中${index + 1}`);
   progressStart.value = index;
+  hintWindow.show(index);
 }
 // 通話・クリア画面・後日談はモーダルの #call が画面を覆うため、開いている間はOSバーを #call の中に置く。
 // #call は innerHTML で描き直されるので、そのたびに入れ直す。
 function openCall() {
   call.showModal();
   call.append(osbar);
+  hintWindow.restoreScroll();
 }
+// 付け替えるとヒントの本文のスクロール位置が先頭に戻るため、そのたびに戻す。
 new MutationObserver(() => {
-  if (call.open && osbar.parentElement !== call) call.append(osbar);
+  if (!call.open || osbar.parentElement === call) return;
+  call.append(osbar);
+  hintWindow.restoreScroll();
 }).observe(call, {childList: true});
-call.addEventListener('close', () => document.body.prepend(osbar));
+call.addEventListener('close', () => {
+  document.body.prepend(osbar);
+  hintWindow.restoreScroll();
+});
 
 // デバッグ用の途中開始。?debug（または progress.debug）でメニューを出し、?start=番号 で読み込み直して始める。
 // その場で切り替えると、会話や通話のタイマーが新しい場面に割り込むため、必ず読み込み直す。

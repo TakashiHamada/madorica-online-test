@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="spell-effect.css">
   <link rel="stylesheet" href="progress.css">
   <link rel="stylesheet" href="page-assemble.css">
+  <link rel="stylesheet" href="hint.css">
   <script defer src="art.js"></script>
   <script defer src="content.js"></script>
   <script defer src="chat.js"></script>
@@ -19,10 +20,11 @@
   <script defer src="final-floorplans.js"></script>
   <script defer src="final-puzzle.js"></script>
   <script defer src="written-plan.js"></script>
+  <script defer src="hint.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
-  <!-- 画面下端のタスクバー。進行度（N / 全体）とデバッグ用の途中開始もここに出す。通話中は #call の中へ移す。 -->
+  <!-- 画面下端のタスクバー。進行度（N / 全体）とヒント、デバッグ用の途中開始もここに出す。通話中は #call の中へ移す。 -->
   <header class="osbar" id="osbar">
     <strong><i data-icon="house"></i>MADORICA OS</strong>
     <form class="progress-debug" id="progress-debug" hidden>
@@ -30,7 +32,19 @@
       <select id="progress-start"></select>
       <button type="submit">ここから開始</button>
     </form>
-    <span class="system"><span class="page-number" id="progress-number"></span></span>
+    <span class="system">
+      <button type="button" class="hint-button" id="hint-button" aria-controls="hint-window" aria-expanded="false"><span class="hint-mark" aria-hidden="true">?</span>ヒント</button>
+      <span class="page-number" id="progress-number"></span>
+    </span>
+    <!-- ヒントウィンドウ。OSバーと一緒に通話画面の中へも移るよう、OSバーの中に置く。 -->
+    <aside class="hint-window" id="hint-window" aria-labelledby="hint-title" hidden>
+      <div class="titlebar"><span id="hint-title"><i data-icon="hint"></i>ヒント</span><button type="button" class="hint-close" aria-label="ヒントを閉じる">×</button></div>
+      <div class="hint-guide">
+        <i data-icon="helper"></i>
+        <p class="hint-balloon"><small>いまの場面</small><strong class="hint-stage"></strong></p>
+      </div>
+      <div class="hint-body" tabindex="0" aria-label="ヒントの本文"></div>
+    </aside>
   </header>
   <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
   <aside id="shortcuts" aria-label="デスクトップ">
