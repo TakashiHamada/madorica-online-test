@@ -176,6 +176,7 @@
     </div>
     <div class="spell-pointer" aria-hidden="true" hidden></div>
   </dialog>
-  <dialog id="call" aria-label="マドリカ社長からの電話"></dialog>
+  <!-- 電話とクリア画面。場面が変わると .call-screen の中だけを描き直す。始まったら閉じられないように closedby="none" を付ける（call.js）。 -->
+  <dialog id="call" closedby="none" aria-label="マドリカ社長からの電話"><div class="call-screen"></div></dialog>
 </body>
 </html>

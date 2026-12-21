@@ -3,30 +3,31 @@
 // #call の data-scene は今の場面（phone：電話、ending：クリア画面、after-story：隠しの後日談、空：暗転中）。
 // タスケール（spell-cast.js）は、これを見てクリア画面かどうかを判断する。
 const call = $('#call');
-call.oncancel = event => event.preventDefault();
+// 場面の中身を描くところ。#call の中のOSバーや魔法の演出を消さないよう、描き直すのはこの中だけにする。
+const callScreen = call.querySelector('.call-screen');
 
-// 通話・クリア画面・隠しの後日談はモーダルの #call が画面を覆うため、開いている間はOSバーを #call の中に置く。
-// #call は innerHTML で描き直されるので、そのたびに入れ直す。
+// #call はモーダルで画面を覆うため、開いたらOSバーを中へ移し、ヒントや魔法を使えるようにする。
 function openCall() {
   call.showModal();
   call.append(osbar);
+  // 移すとヒントの本文のスクロール位置が先頭に戻るため、元に戻す。
   hintWindow.restoreScroll();
 }
-// 付け替えるとヒントの本文のスクロール位置が先頭に戻るため、そのたびに戻す。
-new MutationObserver(() => {
-  if (!call.open || osbar.parentElement === call) return;
-  call.append(osbar);
-  hintWindow.restoreScroll();
-}).observe(call, {childList: true});
-call.addEventListener('close', () => {
-  document.body.prepend(osbar);
-  hintWindow.restoreScroll();
-});
+// 一度始まったら最後まで閉じない。閉じると電話に出られず、先へ進めなくなる。
+// Esc などで閉じる操作は、index.html の closedby="none" で受け付けないようにしている。
+// それに対応していないブラウザーでは cancel を止める。続けて押すとそれでも閉じるので、そのときは開き直す。
+call.oncancel = event => event.preventDefault();
+call.onclose = openCall;
+
+// 場面を切り替える。scene の種類は上の説明のとおり。
+function showScene(scene, html = '') {
+  stopRinging();
+  call.dataset.scene = scene;
+  callScreen.innerHTML = html;
+}
 // 暗転させ、しばらくしてから次の場面を出す。
 function blackout(next) {
-  stopRinging();
-  call.dataset.scene = '';
-  call.innerHTML = '';
+  showScene('');
   setTimeout(next, game.timing.blackout);
 }
 
@@ -34,8 +35,7 @@ function blackout(next) {
 // 採用画面がゆっくり暗くなり、真っ黒になってしばらくしてから着信する（いきなり暗転すると怖いため）。
 function startCall() {
   const {fadeOut, darkBeforeRing, caller} = game.call;
-  call.dataset.scene = '';
-  call.innerHTML = '';
+  showScene('');
   call.style.setProperty('--call-fade-out', fadeOut + 'ms');
   call.classList.add('fading-in');
   openCall();
@@ -56,16 +56,13 @@ function askQuestion(index) {
   setTimeout(() => blackout(showEnding), goodbye);
 }
 function showPhone(status, text, answers, next) {
-  stopRinging();
-  call.dataset.scene = 'phone';
-  call.innerHTML = `<section class="phonebody">
+  showScene('phone', `<section class="phonebody">
     <small class="micro">${status}</small><div class="avatar">${icon('house')}</div>
     <h2>${game.call.name}</h2><p>${text}</p>
     <div class="responses">${answers.map(answer => `<button>${answer}</button>`).join('')}</div>
-  </section>`;
-  drawIcon(call.querySelector('[data-icon]'));
-  // 通話中はOSバーも #call の中にあるため、応答ボタンだけを対象にする。
-  call.querySelectorAll('.responses button').forEach(button => {
+  </section>`);
+  drawIcons(callScreen);
+  callScreen.querySelectorAll('button').forEach(button => {
     button.onclick = () => {
       playSound('callAnswer');
       next();
@@ -76,7 +73,7 @@ function showPhone(status, text, answers, next) {
 let ringTimer = null;
 function startRinging() {
   if (reducedMotion.matches) return;
-  const phoneBody = call.querySelector('.phonebody');
+  const phoneBody = callScreen.querySelector('.phonebody');
   const {shake, pause, distance} = game.call.ring;
   // CSS の登場アニメーション（transform）とぶつからないよう、translate で揺らす。
   const frames = [0, -1, 1, -1, 1, -1, 1, 0].map(side => ({translate: side * distance + 'px 0'}));
@@ -89,10 +86,9 @@ function stopRinging() {
 // ---- クリア画面と隠しの後日談 ----
 // どちらも下へスクロールして読む1枚のページ。先頭から読み始める。
 function showStoryPage(scene, html) {
-  call.dataset.scene = scene;
-  call.innerHTML = html;
+  showScene(scene, html);
   call.scrollTop = 0;
-  call.querySelector('.ending').focus({preventScroll: true});
+  callScreen.querySelector('.ending').focus({preventScroll: true});
 }
 // クリア画面。ここで一旦ゲームはおしまいで、Switch 2版の案内につなぐ。
 function showEnding() {

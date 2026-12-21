@@ -5,6 +5,8 @@
   color:#fffaf0;background:#09090f;border:none;box-shadow:none;overflow:auto;
 }
 #call[open]{display:grid;place-items:center}
+/* 場面の中身を入れる箱。並びは #call がそのまま受け持つ。 */
+.call-screen{display:contents}
 #call::backdrop{background:black}
 /* 採用画面から着信までの暗転。画面と背景を透明からゆっくり黒くする（時間は content.js の game.call.fadeOut）。
    ::backdrop は古いブラウザーで変数を受け継がないため、既定値を同じ長さにしておく。 */

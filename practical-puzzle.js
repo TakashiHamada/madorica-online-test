@@ -7,7 +7,7 @@ const practicalPuzzle = (() => {
   // 画面の部品。root は実技のページで、パズルを出していない間は null。
   let root = null, board, layer, tray, observer;
   // 今の問（0始まり）とその間取り、mount で受け取った呼び出し先。
-  let step, level, onStep, onFinish;
+  let step, level, onNextStep, onFinish;
   // 盤面に置いたパーツ。id → 左上のマス [列, 行]
   const placed = new Map();
   // 盤面の見え方。offset は中央から動かした量（px）、revealed は本当の枠を見つけたか。
@@ -276,6 +276,7 @@ const practicalPuzzle = (() => {
     if (!passed || isLastLevel()) onFinish(passed);
     else {
       playSound('puzzleNext');
+      onNextStep(step + 1);
       paint(step + 1);
     }
   }
@@ -287,7 +288,6 @@ const practicalPuzzle = (() => {
     placed.clear();
     step = index;
     level = levels[step];
-    onStep(step);
     zoom = 1;
     offsetX = offsetY = 0;
     revealed = false;
@@ -338,11 +338,11 @@ const practicalPuzzle = (() => {
     measure();
   }
 
-  // page にパズルを出す。startStep の問（0始まり）から始め、問が切り替わるたびに onStep(番号)、
+  // page にパズルを出す。startStep の問（0始まり）から始め、次の問へ進むときに onNextStep(番号)、
   // 不正解か全問正解で終わると onFinish(合格したか) を呼ぶ。
   function mount(page, startStep, handlers) {
     root = page;
-    ({onStep, onFinish} = handlers);
+    ({onNextStep, onFinish} = handlers);
     observer = new ResizeObserver(measure);
     root.onpointerdown = onDown;
     root.onpointermove = onMove;
