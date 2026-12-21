@@ -44,14 +44,13 @@ function jobsitePage() {
       ${unlocked ? '' : `<div class="locked">🔒 ${show(site.locked)}</div>`}
     </article>`).join('');
   return `<div class="jobsite">
-    <div class="site-action">${nextJobsiteSpell() ? '<button type="button" class="consult">同期に相談する</button>' : ''}</div>
-    <header class="js-mast"><div class="js-brand">${icon('hat')}${show(site.name)}</div><small>${show(site.tagline)}</small></header>
+    <header class="js-mast" data-assemble="header"><div class="js-brand">${icon('hat')}${show(site.name)}</div><small>${show(site.tagline)}</small></header>
     <div class="js-body">
-      <section class="js-company">
+      <section class="js-company" data-assemble>
         <h1>${show(site.company)}</h1>
         <nav>${tabs}</nav>
       </section>
-      <section class="js-voices">${reviews}</section>
+      <section class="js-voices" data-assemble="late">${reviews}</section>
     </div>
   </div>`;
 }

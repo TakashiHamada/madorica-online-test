@@ -14,12 +14,11 @@ canvas{width:100%;height:100%;image-rendering:pixelated}
 button canvas{pointer-events:none}
 
 
-.osbar{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:12px;height:37px;padding:0 22px;background:#f7f4ed;border-bottom:2px solid var(--ink);font: bold 14px var(--mono);letter-spacing:.4px}
+/* OSバーは Windows のタスクバーのように画面下端に置く。スマホのホームバーの分（safe-area）もこのバーが受け持つ。 */
+.osbar{position:fixed;inset:auto 0 0;z-index:5;display:flex;align-items:center;gap:12px;height:var(--taskbar-height);padding:0 22px env(safe-area-inset-bottom);background:#f7f4ed;border-top:2px solid var(--ink);font: bold 14px var(--mono);letter-spacing:.4px}
 .osbar strong,.system,.titlebar span{display:flex;align-items:center;gap:9px}
 .os-version{font-size:11px;color:#77717b;border-left:1px solid #aaa4ab;padding-left:12px}
 .system{margin-left:auto;gap:12px}
-.system i{width:20px;height:20px}
-.system time{font-size:13px}
 .cloud{position:fixed;z-index:-1;background:#f3eff8;opacity:.85;clip-path:polygon(0 70%,10% 70%,10% 48%,25% 48%,25% 23%,39% 23%,39% 0,59% 0,59% 20%,72% 20%,72% 47%,87% 47%,87% 66%,100% 66%,100% 100%,0 100%);width:132px;height:44px}
 .c1{left:13%;top:11%}
 .c2{right:2%;top:20%;width:170px;height:50px}
@@ -39,23 +38,9 @@ button canvas{pointer-events:none}
 .dot{display:inline-block;width:7px;height:7px;background:#83aa82;border:1px solid #58685b}
 
 
-.mast{height:63px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c5bfc0;padding:0 5%;background:#fffcf4}
-.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px;letter-spacing:-1px}
-.brand i{width:30px;height:30px}
-.mast small,.micro{font:bold 10px var(--mono);letter-spacing:1.6px}
-.mast small{color:#7f7481}
+.micro{font:bold 10px var(--mono);letter-spacing:1.6px}
 
-.home{padding:20px 5% 26px}
-.hero{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;min-height:180px}
-.hero .micro{display:inline-block;background:#eadfea;padding:4px 7px;border-left:3px solid #85718d}
-.hero h1{font-size:clamp(32px,4vw,55px);line-height:1.2;letter-spacing:-2.8px;margin:13px 0 10px;font-weight:900}
-.hero p{font-size:14px;line-height:1.9;margin:0;color:#68606b}
 .illustration{width:min(100%,316px);height:auto;justify-self:end}
-.guide{border:1.5px solid var(--ink);background:#fffcf5;box-shadow:3px 3px 0 #d5cbd0}
-.guide-title{background:#eee7f1;border-bottom:1px solid var(--ink);padding:7px 15px;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:bold}
-.guide-title i{width:19px;height:19px}
-.guide-body{padding:13px 18px 15px}
-.guide-body p{font-size:13px;line-height:1.8;margin:0 0 12px}
 
 .primary{background:#f2b5be;border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:10px 23px;font-weight:bold;border-radius:3px;font-size:14px}
 .primary:hover{background:#f5c5cd}
@@ -63,14 +48,6 @@ button canvas{pointer-events:none}
 .primary span{margin-left:16px}
 
 
-.inner{padding:24px 5%}
-.inner h2{font-size:23px;margin:8px 0}
-.muted{color:#6e6572;font-size:13px;line-height:1.9}
-.question{margin:18px 0;border:1px solid #b6aab6;padding:14px;background:#fffdf8}
-.question legend{font:bold 14px var(--mono);background:#eae2ef;padding:3px 10px}
-.question p{white-space:pre-line;margin:0 0 13px;font-weight:bold;line-height:1.8;font-size:14px}
-.option{display:flex;align-items:baseline;gap:8px;line-height:1.7;font-size:13px;margin:5px 0;padding:6px;cursor:pointer}
-.option:has(input:checked){background:#f8e1e5}
 
 .messages{flex:1;overflow:auto;padding:16px 4%;background:#eff2e9}
 .msg{margin:6px 0 12px;font-size:11px}
@@ -90,15 +67,23 @@ to{opacity:1;transform:none}
 
 [hidden]{display:none!important}
 body{
-  margin:0; overflow:hidden; position:relative; height:var(--screen-height); isolation:isolate;
+  margin:0; overflow:hidden; position:relative; height:100dvh; isolation:isolate;
   background-color:#dcd8ec;
   background-image:linear-gradient(#bfbacf55 1px,transparent 1px),linear-gradient(90deg,#bfbacf55 1px,transparent 1px);
   background-size:24px 24px;
-  --browser-width:min(74vw,1100px);
-  --browser-left:max(90px,calc(44vw - var(--browser-width) / 2));
-  --chat-width:clamp(296px,29vw,390px);
+  /* ウィンドウの大きさ。ブラウザは左のアイコン列とチャットの見える分を除いた幅いっぱいに広げる。 */
+  --window-gap:12px;           /* OSバー・画面の端とウィンドウの間 */
+  --shortcuts-width:96px;      /* 左のアイコン列の幅 */
+  --browser-max-width:1500px;
+  --chat-width:clamp(296px,27vw,400px);
+  --chat-overlap:.5;           /* チャットがブラウザに重なる割合（チャットの幅に対して） */
+  --chat-drop:28px;            /* チャットをブラウザより下げる量 */
+  --browser-width:min(var(--browser-max-width),
+    calc(100vw - var(--shortcuts-width) - var(--chat-width) * (1 - var(--chat-overlap)) - var(--window-gap)));
+  --browser-left:max(var(--shortcuts-width),
+    calc((100vw - var(--browser-width) - var(--chat-width) * (1 - var(--chat-overlap))) / 2));
 }
-#shortcuts{position:absolute;left:6px;top:75px;display:grid;gap:20px}
+#shortcuts{position:absolute;left:6px;top:calc(var(--window-gap) + 4px);display:grid;gap:20px}
 #shortcuts button{border:0;background:none;display:grid;justify-items:center;gap:6px;font-size:11px;font-weight:bold;padding:6px}
 #shortcuts i{width:36px;height:36px}
 #shortcuts button:hover{background:#fff5}
@@ -122,30 +107,17 @@ body{
 .titlebar:after{content:'';flex:1;height:10px;margin-left:16px;background:repeating-linear-gradient(#38334260 0 1px,transparent 1px 3px)}
 #browser{
   width:var(--browser-width);left:var(--browser-left);
-  height:min(86dvh,880px,calc(var(--screen-height) - 65px));top:calc(50% + 17px);translate:0 -50%;
+  top:var(--window-gap);height:calc(var(--screen-height) - var(--window-gap) * 2);
 }
 .viewport{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;background:var(--paper)}
-.hero{padding-bottom:18px}
-.hero h1{font-size:clamp(30px,3.65vw,53px);letter-spacing:-.05em;line-height:1.28}
-.guide-body p:last-child{margin:0}
-.guide-body h2{font-size:14px;margin:0 0 3px}
-.recruit{display:flex;align-items:center;gap:24px;padding:24px 0 4px}
-.recruit h2{font-size:20px;margin:3px 0}
-.recruit p{font-size:13px;line-height:1.8;margin:0}
-.recruit .primary{flex:none}
-.question{min-inline-size:0}
-.option:hover{background-color:#f8ece7}
-.result{padding:clamp(32px,12vh,120px) 6%;text-align:center}
-.result h2{margin:12px auto}
-.result p{line-height:1.9;font-size:15px;margin-bottom:28px}
-.question .magic{display:block;margin:8px 0}
 .magic{
   font:600 18px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic","Segoe UI Symbol",sans-serif;
   color:#563d70;letter-spacing:.08em;cursor:text;-webkit-user-select:all;user-select:all;
 }
 #chat{
-  right:max(1.5vw,calc(100vw - var(--browser-left) - var(--browser-width) - var(--chat-width) * .6));
-  top:calc(50% + 32px);translate:0 -50%;width:var(--chat-width);height:min(76dvh,740px,calc(var(--screen-height) - 96px));
+  left:calc(var(--browser-left) + var(--browser-width) - var(--chat-width) * var(--chat-overlap));
+  top:calc(var(--window-gap) + var(--chat-drop));width:var(--chat-width);
+  height:calc(var(--screen-height) - var(--window-gap) * 2 - var(--chat-drop));
 }
 #chat .titlebar{background-color:#aed3ae}
 #chat .titlebar:after{order:-1;margin-left:0;margin-right:12px}
@@ -171,7 +143,6 @@ body{
 
 /* 魔法就職：マドリカ不動産とは別のサイトに見せる。 */
 .jobsite{min-height:100%;background:#f6f3fb;font-family:var(--symbol-font);overflow-wrap:anywhere}
-.site-action:not(:empty){position:sticky;top:0;display:flex;justify-content:center;padding:6px;background:#eeeae4;border-bottom:1px solid var(--line)}
 .js-mast{display:flex;align-items:center;justify-content:space-between;gap:12px;height:63px;padding:0 5%;background:#5b4a7d;color:#fff9ef}
 .js-brand{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:900;letter-spacing:.04em}
 .js-brand i{width:30px;height:30px}
@@ -191,7 +162,7 @@ body{
 .titlebar .unread{margin-left:6px}
 #open-chat,#close-chat{display:none}
 
-/* 暗転中はダイアログの黒背景だけを残す。 */
+/* 暗転中はダイアログの黒背景だけを残す。下端はOSバーの分を空ける（OSバーは通話中この中へ移る）。 */
 #call{
   width:100%;height:var(--screen-height);max-width:none;max-height:none;margin:0;
   color:#fffaf0;background:#09090f;border:none;box-shadow:none;overflow:auto;
@@ -244,35 +215,22 @@ body{
 .narration p{margin:0;animation:arrive 1.4s ease-out}
 
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
-  .osbar,.cloud,#shortcuts,#browser .titlebar,.status,#chat .titlebar{display:none}
-  #browser{inset:0;width:100%;height:var(--screen-height);translate:none;border:0;border-radius:0;animation:none}
+  .cloud,#shortcuts,#browser .titlebar,.status,#chat .titlebar{display:none}
+  #browser{inset:0 0 auto;width:100%;height:var(--screen-height);border:0;border-radius:0;animation:none}
   .tabs{padding:4px 8px 0}
   .tab{padding:4px 10px;font-size:11px}
   .toolbar{padding:5px 10px;height:40px}
   .address{font-size:11px;white-space:nowrap}
-  .mast{height:50px}
-  .mast small{font-size:8px;letter-spacing:.5px}
-  .brand{font-size:16px}
-  .home{padding:12px 4% 22px}
-  .hero{min-height:155px;grid-template-columns:1.35fr 1fr}
-  .hero h1{font-size:clamp(22px,6.7vw,36px);margin:10px 0}
-  .hero p{font-size:12px}
-  .hero .micro{font-size:9px}
-  .guide-body{padding:12px}
-  .recruit{flex-direction:column;align-items:stretch;gap:14px}
-  .inner{padding:18px 4%}
-  .question{padding:12px 8px}
-  .option{padding:8px 4px}
   .magic{font-size:16px}
-  body:has(#open-chat:not([hidden])) #page:not(:has(.puzzle)){padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  body:has(#open-chat:not([hidden])) #page:not(:has(.puzzle)){padding-bottom:72px}
   /* 魔法就職はチャットを開いた後にしか出ないため、常にメッセージボタンの分を空ける。 */
-  .jobsite{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .jobsite{padding-bottom:72px}
   .js-mast{height:50px}
   .js-brand{font-size:17px}
   .js-mast small{display:none}
   .js-body{padding:16px 4% 22px}
   #open-chat,#close-chat{
-    display:grid;place-items:center;position:fixed;z-index:4;bottom:calc(12px + var(--progress-bar-height) + env(safe-area-inset-bottom));
+    display:grid;place-items:center;position:fixed;z-index:4;bottom:calc(12px + var(--taskbar-height));
     border:2px solid var(--ink);border-radius:28px;box-shadow:2px 3px var(--ink);
   }
   #open-chat{right:14px;width:54px;height:54px;background:#d3efc9}
@@ -280,9 +238,9 @@ body{
   #open-chat .unread{position:absolute;top:-4px;right:-3px}
   #close-chat{left:14px;height:46px;padding:0 18px;background:var(--paper);font-weight:bold}
   #chat{
-    position:fixed;inset:auto 3% calc(80px + var(--progress-bar-height) + env(safe-area-inset-bottom));
-    width:auto;height:min(82dvh,calc(var(--screen-height) - 98px - env(safe-area-inset-bottom)));
-    translate:none;overflow:visible;border-radius:22px;z-index:3;
+    position:fixed;inset:auto 3% calc(80px + var(--taskbar-height));
+    width:auto;height:min(82dvh,calc(var(--screen-height) - 98px));
+    overflow:visible;border-radius:22px;z-index:3;
   }
   #chat:after{content:'';position:absolute;bottom:-12px;right:22px;width:20px;height:20px;transform:rotate(45deg);background:#f7f4ec;border:solid var(--ink);border-width:0 2px 2px 0}
   .group{border-radius:20px 20px 0 0}
@@ -300,22 +258,23 @@ body{
 }
 
 .question .prompt{cursor:text;-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}
-.question .magic,.spell{font-family:var(--symbol-font)}
-.spell{font-size:17px}
+.question .magic{font-family:var(--symbol-font)}
 .option input{
-  appearance:none;flex:none;width:16px;height:16px;border:2px solid #000;
-  border-radius:50%;background:white;align-self:flex-start;margin:3px 0 0;cursor:pointer
+  appearance:none;flex:none;width:16px;height:16px;border:2px solid var(--ink);
+  border-radius:50%;background:white;align-self:flex-start;margin:calc(.875em - 8px) 0 0;cursor:pointer
 }
-.spell input{margin-top:6px}
-.option input:checked{background:black}
-.plan-controls{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px}
-.plan-controls button{background:white;border:1px solid var(--line);border-radius:5px;width:40px;height:36px;font-size:20px}
-.plan-controls button:disabled{opacity:.4}
-.plan-controls output{font:14px var(--mono);width:5ch;text-align:center}
-.written-plan{overflow:auto;aspect-ratio:1040/890;width:100%;margin-bottom:12px;user-select:none}
+.option input:checked{background:var(--ink)}
+.written-plan{width:100%;margin-bottom:12px;user-select:none}
 .written-plan svg{display:block;width:100%;height:auto;font:17px var(--symbol-font)}
+/* 筆記の間取り図の文字と細線。印刷シートと同じく黒一色で、魔法文字は書かない（壁・部品の線は plan-parts.css）。 */
+.written-plan text{fill:var(--plan-ink);text-anchor:middle}
+.written-plan .plan-room{font:bold 16px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.written-plan .plan-sub{font:13px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.written-plan .plan-site{fill:none;stroke:var(--plan-ink);stroke-width:var(--plan-line);vector-effect:non-scaling-stroke}
+.written-plan .plan-thin{fill:none;stroke:var(--plan-ink);stroke-width:var(--plan-line)}
+.written-plan .plan-hatch{stroke:var(--plan-ink);stroke-width:.6}
 
-.cast,.consult{padding:7px 16px;border:1px solid var(--ink);border-radius:18px;background:#624687;color:white;font-size:14px;font-weight:bold}
-.cast:hover,.consult:hover{background:#49336b}
+.cast{padding:7px 16px;border:1px solid var(--ink);border-radius:18px;background:#624687;color:white;font-size:14px;font-weight:bold}
+.cast:hover{background:#49336b}
 .rescue-action button{font:700 16px/1.6 sans-serif;padding:12px 24px;color:var(--ink);background:var(--paper);border-radius:30px}
 .rescue-action button:hover{background:#daebce}

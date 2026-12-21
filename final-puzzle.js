@@ -6,34 +6,100 @@ const finalPuzzle = (() => {
   let step, level, zoom, zoomEnabled, revealed, drag, pinch, pan;
   let offsetX = 0, offsetY = 0;
 
-  const furniture={
-    sofa:'<rect width="1.2" height=".48" rx=".08"/><path d="M.12 .12h.96"/>',
-    table:'<ellipse cx=".65" cy=".25" rx=".59" ry=".26"/>',
-    bed:'<rect width="1.32" height=".6" rx=".04"/><path d="M.34 0v.6"/>',
-    desk:'<path d="M0 0h1.25v.55H.85V.32H0z"/>',
-    sink:'<rect width="1.3" height=".54"/><rect x=".13" y=".08" width=".44" height=".35" rx=".08"/><circle cx="1" cy=".27" r=".15"/>',
-    entry:'<path d="M.2 .1h.9m-.9 .15h.9m-.9 .15h.9"/>',
-    bath:'<rect width="1.25" height=".58" rx=".2"/><circle cx=".23" cy=".28" r=".06"/>'
+  // 家具は、隣り合う2マス（以下「2マス帯」）の長い辺を壁として、その内側に置く。
+  // 座標は帯の中で、壁の中心線が v=0、壁に沿って u=0..2、部屋の奥へ v が増える。
+  const wallItems={
+    // [幅, 奥行き]。Madoris の配置物と同じ縦横比にしてある。
+    sofa:[1.2,.48], bed:[1.32,.6], desk:[1.25,.55], kitchen:[1.3,.37], bath:[1,.4], washroom:[.5,.32]
   };
   function tilePath(cells){
     return cells.map(([x,y])=>'M'+x+' '+y+'h1v1h-1z').join('');
   }
   function edgeDrawing({x,y,side,type}){
-    const transform={N:[x,y,0],E:[x+1,y,90],S:[x+1,y+1,180],W:[x,y+1,270]}[side];
-    const [a,b,angle]=transform;
-    const opening=type!=='wall';
-    let paths='<path class="plan-wall" d="'+(opening?'M0 0h.18 M.82 0H1':'M0 0H1')+'"/>';
-    if(type==='entry' || (opening && (side==='E'||side==='S'))){
-      paths+='<path class="plan-door" d="M.18 0v.64 M.18 .64A.64 .64 0 0 0 .82 0"/>';
+    const [a,b,angle]={N:[x,y,0],E:[x+1,y,90],S:[x+1,y+1,180],W:[x,y+1,270]}[side];
+    // この座標では辺が x=0..1、部屋の内側が +y。
+    const wall=settings.wallThickness;
+    let opening='';
+    if(type==='entry'){
+      // 玄関は Madoris の出口と同じ両開き戸で、家の外へ開く。
+      const width=settings.entryWidth;
+      opening=`<g transform="translate(${(1-width)/2} 0)">${planParts.doubleDoor(width,wall,-1)}</g>`;
+    }else if(type==='door'){
+      // 扉は隣の部屋と重なって1枚になるので、弧は東・南の辺を持つ側だけが描く。
+      const width=settings.doorWidth;
+      opening=`<g transform="translate(${(1-width)/2} 0)">${planParts.door(width,wall,side==='E'||side==='S'?1:0)}</g>`;
     }
-    if(type==='entry')paths+='<path class="entry-sill" d="M.18 .06h.64 M.18 .14h.64"/>';
-    return '<g transform="translate('+a+' '+b+') rotate('+angle+')">'+paths+'</g>';
+    return {
+      wall:`<path transform="translate(${a} ${b}) rotate(${angle})" d="M0 0H1"/>`,
+      opening:opening && `<g transform="translate(${a} ${b}) rotate(${angle})">${opening}</g>`
+    };
+  }
+  // 壁のままの辺に面した2マス帯を、北・南・西・東の順に探す。
+  function wallBands(plan){
+    const has=(x,y)=>plan.cells.some(([a,b])=>a===x && b===y);
+    const isWall=(x,y,side)=>plan.edges.some(edge=>edge.x===x && edge.y===y && edge.side===side && edge.type==='wall');
+    const bands=[];
+    for(const side of ['N','S','W','E']){
+      for(const [x,y] of plan.cells){
+        const horizontal=side==='N'||side==='S';
+        const [nx,ny]=horizontal?[x+1,y]:[x,y+1];
+        if(!has(nx,ny) || !isWall(x,y,side) || !isWall(nx,ny,side))continue;
+        const transform={N:`translate(${x} ${y})`, S:`translate(${x+2} ${y+1}) rotate(180)`,
+          W:`translate(${x} ${y+2}) rotate(-90)`, E:`translate(${x+1} ${y}) rotate(90)`}[side];
+        bands.push({cells:[[x,y],[nx,ny]], transform});
+      }
+    }
+    return bands;
+  }
+  function furnitureDrawing(plan){
+    const bands=wallBands(plan), used=new Set(), half=settings.wallThickness/2;
+    // 他の家具とマスが重ならない帯だけを使う。見つからなければ描かずに知らせる（重ねて描かない）。
+    const free=name=>{
+      const band=bands.find(band=>!band.cells.some(cell=>used.has(cell.join())));
+      if(!band){console.warn('家具を置ける壁がありません:',plan.name,name);return null;}
+      band.cells.forEach(cell=>used.add(cell.join()));
+      return band;
+    };
+    // 配列で書いた家具（浴槽と洗面台など）は、1本の帯に左から並べる。
+    return plan.furniture.map(name=>{
+      const group=[].concat(name);
+      if(group.every(item=>item in wallItems)){
+        const band=free(name);
+        if(!band)return '';
+        const gap=.06, total=group.reduce((sum,item)=>sum+wallItems[item][0],0)+gap*(group.length-1);
+        let u=(2-total)/2;
+        const drawing=group.map(item=>{
+          const [width,depth]=wallItems[item];
+          let figure=planParts[item](u,half,width,depth);
+          // 机には、机に向かう椅子を添える。
+          if(item==='desk')figure+=`<g transform="rotate(180 ${u+.42} ${half+.43})">${planParts.chair(u+.31,half+.33,.22,.2)}</g>`;
+          u+=width+gap;
+          return figure;
+        }).join('');
+        return `<g transform="${band.transform}">${drawing}</g>`;
+      }
+      if(name==='table'){
+        // 食堂のテーブルと、向かい合う2脚ずつの椅子（Madoris の2つ並び椅子）。
+        const band=free(name);
+        if(!band)return '';
+        const chairs=[.6,1.2].map(u=>planParts.chair(u,.08,.2,.18)+
+          `<g transform="rotate(180 ${u+.1} .83)">${planParts.chair(u,.74,.2,.18)}</g>`).join('');
+        return `<g transform="${band.transform}">${planParts.table(.45,.28,1.1,.44)}${chairs}</g>`;
+      }
+      if(name==='underfloor'){
+        // 床下収納は、家具の無いマスの真ん中へ。
+        const size=.26;
+        const cell=plan.cells.find(cell=>!used.has(cell.join()));
+        if(cell)return planParts.underfloor(cell[0]+.5-size/2,cell[1]+.5-size/2,size,size);
+        console.warn('床下収納を置く空きマスがありません:',plan.name);
+        return '';
+      }
+      return '';
+    }).join('');
   }
   function piece(id){
     const plan=level.plans[id];
-    const horizontal=plan.cells.find(([x,y])=>plan.cells.some(([a,b])=>a===x+1 && b===y));
-    const [fx,fy]=horizontal || plan.cells[0];
-    const furniturePosition=horizontal ? `translate(${fx+.34} ${fy+.24})` : `translate(${fx+.76} ${fy+.34}) rotate(90)`;
+    const edges=plan.edges.map(edgeDrawing);
     const el=document.createElement('div');
     el.className='plan-piece';
     el.dataset.plan=id;
@@ -41,7 +107,8 @@ const finalPuzzle = (() => {
     el.style.setProperty('--rows',plan.height);
     el.setAttribute('role','img');
     el.setAttribute('aria-label',plan.name);
-    el.innerHTML=`<svg viewBox="0 0 ${plan.width} ${plan.height}" aria-hidden="true"><path class="plan-fill" fill="${plan.tint}" d="${tilePath(plan.cells)}"/><g class="plan-furniture" transform="${furniturePosition}">${furniture[plan.furniture]}</g>${plan.edges.map(edgeDrawing).join('')}</svg>`;
+    // 床（つかむ当たり判定を兼ねる）→家具→壁→開口の順に重ねる。開口は壁の上を紙色で抜く。
+    el.innerHTML=`<svg viewBox="0 0 ${plan.width} ${plan.height}" aria-hidden="true"><path class="plan-fill" d="${tilePath(plan.cells)}"/>${furnitureDrawing(plan)}<g class="plan-wall" stroke-width="${settings.wallThickness}">${edges.map(edge=>edge.wall).join('')}</g>${edges.map(edge=>edge.opening).join('')}</svg>`;
     return el;
   }
 
@@ -67,7 +134,7 @@ const finalPuzzle = (() => {
   function drawBoard() {
     const side = Math.min(board.clientWidth, board.clientHeight);
     const span = Math.max(level.width, level.height);
-    const base = level.courtyard.size ? side / span : Math.min(settings.maxCell, side / (span + settings.boardMargin));
+    const base = level.courtyard.size ? side / settings.framedViewCells : Math.min(settings.maxCell, side / (span + settings.boardMargin));
     const unit = base * zoom;
     const limitX = Math.max(0, (unit * level.width - board.clientWidth) / 2);
     const limitY = Math.max(0, (unit * level.height - board.clientHeight) / 2);
@@ -95,7 +162,7 @@ const finalPuzzle = (() => {
     zoom = Math.max(settings.minZoom, Math.min(settings.maxZoom, value));
     // 一度見つけた外枠は拡大し直しても使える。
     if (level.courtyard.size) {
-      if (zoom <= settings.revealZoom) revealed = true;
+      if (zoom <= floorplans.revealZoom(level)) revealed = true;
       updateFrameStatus();
     }
     drawBoard();
@@ -136,7 +203,7 @@ const finalPuzzle = (() => {
   function move(event) {
     if (!pointers.has(event.pointerId)) return;
     pointers.set(event.pointerId, event);
-    if (pinch) zoomTo(pinch.zoom * distance() / pinch.distance);
+    if (pinch) zoomTo(pinch.zoom * (distance() / pinch.distance) ** settings.pinchRate);
     else if (drag) moveGhost(event);
     else if (pan) {
       offsetX = event.clientX - pan.x;
@@ -199,21 +266,12 @@ const finalPuzzle = (() => {
   }
   function updateAction() {
     if (!root || !level.courtyard.size) return;
-    const action = root.querySelector('.frame-action');
     updateFrameStatus();
     // トビダースは覚えた時点で効く。使うボタンや−／＋は出さず、ホイールとピンチだけで拡大縮小する。
-    const learned = learnedSpells.has('expand');
-    action.hidden = learned;
-    if (learned) {
-      if (zoomEnabled) return;
-      zoomEnabled = true;
-      action.replaceChildren();
-      updateZoomHint();
-      measure();
-    } else {
-      action.innerHTML = '<button class="plain">同期に相談する</button>';
-      action.firstElementChild.onclick = () => consultFriends('expand');
-    }
+    if (!learnedSpells.has('expand') || zoomEnabled) return;
+    zoomEnabled = true;
+    updateZoomHint();
+    measure();
   }
   function paint(index) {
     resetPointers();
@@ -230,15 +288,14 @@ const finalPuzzle = (() => {
     updateFrameStatus();
     revealed = false;
     root.innerHTML = `<section class="puzzle">
-      <header class="puzzle-heading">
+      <header class="puzzle-heading" data-assemble>
         <strong>実技試験 <span>${step+1} / ${levels.length}</span></strong>
         <div class="puzzle-rules">枠内に収めること<br>間取りがちゃんと繋がるようにすること</div>
         <div class="puzzle-actions">
           <button class="plain puzzle-reset">全部戻す</button><button class="primary puzzle-submit">解答する</button>
         </div>
       </header>
-      ${level.courtyard.size ? '<div class="frame-action"></div>' : ''}
-      <div class="puzzle-layout">
+      <div class="puzzle-layout" data-assemble="late">
         <div class="plan-tray" aria-label="間取り図パーツ"></div>
         <div class="plan-space">
           <div class="plan-board" aria-label="間取り図"><div class="plan-layer"></div></div>

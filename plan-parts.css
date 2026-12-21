@@ -1,0 +1,19 @@
+/* 印刷シートに合わせた間取り図の線（plan-parts.js の部品と、実技・筆記の壁）。
+   色は使わず、白い紙に黒の壁・細線だけで描く。太さはここの変数で調整する。 */
+:root {
+  --plan-ink: #111;
+  --plan-paper: #fff;
+  /* 家具・建具の細線。印刷シートの 0.25mm 線に当たる。拡大しても太らない。 */
+  --plan-line: 1px;
+  /* 扉の軌跡（四分円）。細線より少しだけ太い。 */
+  --plan-door-line: 1.4px;
+}
+.part, .part * {
+  fill: none; stroke: var(--plan-ink); stroke-width: var(--plan-line);
+  stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+}
+.part .paper { fill: var(--plan-paper) }
+.part .door-swing { stroke-width: var(--plan-door-line); stroke-linecap: butt }
+.part-paper { fill: var(--plan-paper); stroke: none }
+/* 壁。太さは描く側が stroke-width で渡す（実技は floorplans.settings、筆記は writtenPlanStyle）。 */
+.plan-wall { fill: none; stroke: var(--plan-ink); stroke-linecap: square }

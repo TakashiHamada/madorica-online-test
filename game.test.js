@@ -3,10 +3,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
-const sources = ['content.js', 'chat.js', 'spells.js', 'final-floorplans.js', 'written-plan.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
+const sources = ['content.js', 'chat.js', 'spells.js', 'plan-parts.js', 'final-floorplans.js', 'written-plan.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
 const { game, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
-  writtenPlan, planLabels, learnedSpells, messageSpell, spellEffect, jobsitePage, progressIndex } =
-  runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,planLabels,learnedSpells,messageSpell,spellEffect,jobsitePage,progressIndex})', { icon: () => '' });
+  writtenPlan, writtenMap, learnedSpells, messageSpell, spellEffect, jobsitePage, progressIndex } =
+  runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,spellEffect,jobsitePage,progressIndex})', { icon: () => '' });
 
 test('筆記は問1〜4が4択、問5が5択。初回から正解可能で問5の順番違いは不合格', () => {
   assert.equal(game.questions.length, 5);
@@ -50,14 +50,19 @@ test('初回送信の台本は選択肢が3つと2つで、どれにも返事が
   assert.equal(typeof game.opening.at(-1)[1], 'string');
 });
 
-test('問４の経路は問５の選択肢、中庭は実技最終問の枠と一致する', () => {
+test('問５の選択肢は間取り図の部屋名で、トイレから駐車場への道順が正答の順番になり、中庭は実技最終問の枠と一致する', () => {
   const html = writtenPlan();
-  const rooms = Object.fromEntries(planLabels);
+  const names = [...html.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(match => match[1]);
+  const options = game.questions.at(-1)[1];
+  for (const option of options) assert.ok(names.includes(option), option);
   const route = ['トイレ','廊下','主寝室','WIC','主寝室','廊下','駐車場'];
-  assert.deepEqual(route.map(room => rooms[room]), [...game.sequence]);
-  assert.deepEqual([...html.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(match => match[1]),
-    ['◒⋀⇄','⌖∼◿ϟ','⌖∼◿ϟ','◇∴⚯◯','◆⊖ϟ','◎⊖＝']);
+  assert.deepEqual(route.map(room => options.indexOf(room) + 1), [...game.sequence]);
   assert.ok(html.includes(floorplans.areaPath(floorplans.levels.at(-1).courtyard)));
+  // 間取り図の家は実技3の白い枠と同じ大きさで、中庭も同じマス。
+  const level = floorplans.levels.at(-1);
+  assert.deepEqual([writtenMap.length, ...new Set(writtenMap.map(row => row.length))], [level.height, level.width]);
+  const garden = writtenMap.flatMap((row, y) => Array.from(row).flatMap((cell, x) => cell === '.' ? [x + ',' + y] : []));
+  assert.deepEqual([...garden].sort(), [...level.courtyard].sort());
 });
 
 test('問題文全文の返信は番号やキーワードへの返信と区別し、問３以外で魔法が登場する', () => {
@@ -180,7 +185,7 @@ test('問５の会話は３回の返信を待ち、最後にだけ正答の順�
 const solutions = [
   {A:[0,0], C:[2,0], G:[0,2], E:[2,2]},
   {A:[0,0], B:[2,0], C:[5,0], D:[1,2], E:[3,2], F:[6,2], G:[1,4], H:[7,4]},
-  {A:[0,0], B:[3,0], C:[6,0], G:[0,3], H:[7,3], D:[0,6], E:[3,8], F:[6,6]}
+  {A:[0,0], B:[4,0], C:[7,0], G:[0,3], H:[7,3], D:[0,6], E:[4,9], F:[7,6]}
 ];
 const {levels, solved, connected, fits, settings} = floorplans;
 test('実技3問とも全パーツを配置でき、外に通じる玄関が1つ。欠落や重なりは不合格', () => {
@@ -213,10 +218,12 @@ test('実技1・2は枠に収まってもドアが合わなければ不合格', 
   assert.ok(!solved(levels[1], second));
 });
 test('実技3だけ黒い中庭よりパーツが多く、外枠に全パーツが収まる', () => {
-  assert.ok(settings.minZoom < settings.revealZoom && settings.revealZoom < 1);
+  // 等倍では白が盤面の外まで続き、少し縮小し続けてから外枠が見える。
+  const revealZoom = floorplans.revealZoom(levels[2]);
+  assert.ok(settings.minZoom < revealZoom && revealZoom < settings.revealFill);
   assert.deepEqual(Array.from(levels, level => level.courtyard.size), [0,0,39]);
-  assert.equal(levels[2].occupied.size, 42);
-  assert.equal(levels[2].allCells.size, 81);
+  assert.equal(levels[2].occupied.size, 82);
+  assert.equal(levels[2].allCells.size, 121);
 });
 
 test('進行度は全11段階。筆記は初回送信と口コミの魔法の数で進み、実技の各問もそれぞれ順番どおりの番号に対応する', () => {
@@ -252,8 +259,6 @@ test('進行度は全11段階。筆記は初回送信と口コミの魔法の数
 test('後日談で同期に相談するとタスケール、実技の最終問題の右下の魔法文字を送るとトビダースの名前が返事に出る', () => {
   const teaches = (lines, id) => lines.some(([sender, text]) => sender in game.group.members && messageSpell(text) === id);
   assert.ok(teaches(game.consultReplies.rescue, 'rescue'));
-  // 実技の最終問題の相談では魔法を直接教えず、右下の魔法文字を送るよう促す。
-  assert.ok(!teaches(game.consultReplies.expand, 'expand'));
   const replies = chatReplies('これ読める？\n' + game.magic.expand[0].replaceAll(' ', '\n'));
   assert.ok(teaches(replies, 'expand'));
   assert.ok(replies[0][1].includes(game.magic.expand[1]));

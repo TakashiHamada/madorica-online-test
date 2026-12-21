@@ -7,25 +7,24 @@ const state = {
   front: 'browser', unread: 0, reviewingHome: false, examScroll: 0, tab: 'madorica', practicalStep: 0
 };
 const icon = name => `<i aria-hidden="true" data-icon="${name}"></i>`;
-const mast = `<div class="mast"><div class="brand">${icon('house')}マドリカ不動産</div><small>MADORICA REAL ESTATE</small></div>`;
+// サイトのヘッダー。data-assemble は画面移動のときの段階描画の段（page-assemble.css）。
+const mast = `<header class="site-header" data-assemble="header"><span class="site-brand">マドリカ不動産</span><small>MADORICA REAL ESTATE</small></header>`;
 
 function homepage() {
   return mast + `<div class="home">
-    <section class="hero">
-      <div><span class="micro">ABOUT US</span><h1>オバケのいない<br>お部屋探し。</h1>
+    <section class="hero" data-assemble>
+      <div><small class="micro">ABOUT US</small><h1>オバケのいない<br>お部屋探し。</h1>
       <p>物件探しからオバケ退治まで。<br>魔法のある暮らしをお手伝いします。</p></div>
       <canvas class="illustration" role="img" aria-label="ピンクの瓦屋根のマドリカ不動産"></canvas>
     </section>
-    <section class="guide">
-      <div class="guide-title">${icon('paper')}会社案内</div>
-      <div class="guide-body">
-        <p>マドリカ不動産は、オバケの出るこの町で、安心して暮らせる物件をご紹介しています。物件の調査、間取り図の作成、魔法によるオバケ退治まで、すべて私たちにお任せください。</p>
-        <h2>企業理念</h2>
-        <p>企業とは、従業員個人の生活および人生そのもの。社員一人ひとりが経営方針と事業の執行に責任を負います。</p>
-      </div>
+    <section class="guide" data-assemble="late">
+      <h2 class="section-title">会社案内</h2>
+      <p>マドリカ不動産は、オバケの出るこの町で、安心して暮らせる物件をご紹介しています。物件の調査、間取り図の作成、魔法によるオバケ退治まで、すべて私たちにお任せください。</p>
+      <h3>企業理念</h3>
+      <p>企業とは、従業員個人の生活および人生そのもの。社員一人ひとりが経営方針と事業の執行に責任を負います。</p>
     </section>
-    <section class="recruit"><div><small class="micro">RECRUIT</small><h2>採用情報</h2>
-      <p>物件担当者を募集中です。選択式のWeb試験（全5問）と実技試験（全3問）で選考します。制限時間はありません。</p></div>
+    <section class="recruit" data-assemble="late"><h2 class="section-title">採用情報</h2>
+      <p>物件担当者を募集中です。選択式のWeb試験（全5問）と実技試験（全3問）で選考します。制限時間はありません。</p>
       <button class="primary" data-action="start">${state.reviewingHome ? '試験に戻る' : 'Web試験を受ける'}　→</button>
     </section>
   </div>`;
@@ -38,24 +37,24 @@ function magicText(text) {
 function writtenExam() {
   const questions = game.questions.map(([prompt, options], index) => {
     const isMagic = prompt === null;
-    const choices = options.map((text, i) => `<label class="option${isMagic ? ' spell' : ''}">
+    const choices = options.map((text, i) => `<label class="option">
       <input type="radio" ${isMagic ? 'data-spell' : 'required'} name="q${index}" data-question="${index}" value="${i+1}" ${state.answers[index] === i+1 ? 'checked' : ''}>
       <b>${i+1}</b> ${text}</label>`).join('');
-    return `<fieldset class="question"><legend>問 ${index+1}</legend>
+    return `<fieldset class="question" data-assemble="late"><legend>問 ${index+1}</legend>
       <p class="prompt${prompt ? '' : ' magic'}">${prompt ?? game.magic.written}</p>
-      ${index === 3 ? writtenPlan() : ''}
+      ${isMagic ? writtenPlan() : ''}
       ${choices}
     </fieldset>`;
   }).join('');
-  return mast + `<div class="inner"><small class="micro">RECRUITMENT EXAM</small>
-    <h2>これより、マドリカ不動産適性検査を行います。</h2>
+  return mast + `<div class="inner"><div data-assemble><small class="micro">RECRUITMENT EXAM</small>
+    <h2 class="section-title">これより、マドリカ不動産適性検査を行います。</h2>
     <p class="muted">あなたの考えに最も近いものを正直に答えてください。</p>
-    <span id="progress"></span>
-    <form id="examform">${questions}<button class="primary">回答を送信する　→</button></form></div>`;
+    <span class="exam-progress" id="progress"></span></div>
+    <form id="examform">${questions}<button class="primary" data-assemble="late">回答を送信する　→</button></form></div>`;
 }
 
 function result(label, heading, text, next) {
-  return mast + `<section class="result"><small class="micro">${label}</small>
+  return mast + `<section class="result" data-assemble><small class="micro">${label}</small>
     <h2>${heading}</h2><p>${text}</p>${next || ''}</section>`;
 }
 // URL欄と←→は、表示中のタブに合わせる。
@@ -68,9 +67,29 @@ function updateAddress() {
     ? 'https://www.madorica.local/' + (phase === 'home' ? '' : 'recruit/' + phase)
     : game.jobsite.url;
 }
+// 昔のブラウザー風の段階描画（page-assemble.css）を、そのタブの次の描き直しで再生するかどうか。
+// 画面移動のときだけ再生し、タブの切り替えや魔法を覚えたときの描き直しでは止める。
+// 採用が決まった画面だけは、物語の山場として長い演出にする。
+// 組み上げが終わったら off に戻す。on のままだと、:focus-within で止めた区画からフォーカスが外れたときに
+// 演出が最初から再生し直され、回答した問がちらつく。
+function setPageEnter(view, enter, dramatic = false) {
+  view.dataset.pageEnter = enter ? 'on' : 'off';
+  view.dataset.pageRender = dramatic ? 'dramatic' : 'normal';
+  if (!enter) return;
+  const token = view.pageEnterToken = (view.pageEnterToken || 0) + 1;
+  // 描き込み（innerHTML）の後のフレームで、その時点の組み上げを集めて完了を待つ。
+  // 途中で止められた演出も待てるよう allSettled にし、新しい画面移動が始まっていたら何もしない。
+  requestAnimationFrame(() => {
+    const builds = view.getAnimations({subtree: true}).filter(animation => animation.animationName === 'page-assemble');
+    Promise.allSettled(builds.map(animation => animation.finished)).then(() => {
+      if (view.pageEnterToken === token) view.dataset.pageEnter = 'off';
+    });
+  });
+}
 function render() {
   finalPuzzle.unmount();
   const phase = state.reviewingHome ? 'home' : state.phase;
+  setPageEnter(viewport, true, phase === 'hired');
   updateAddress();
   showProgress(currentProgress());
   viewport.scrollTop = 0;
@@ -89,6 +108,8 @@ function render() {
         render();
         if (passed) setTimeout(startCall, game.timing.hired);
       }, state.practicalStep, step => {
+        // 次の問へ進むときも画面移動として組み上げる（タブを切り替えた後でも再生されるように入れ直す）。
+        setPageEnter(viewport, true);
         state.practicalStep = step;
         showProgress(currentProgress());
       });
@@ -131,8 +152,6 @@ page.addEventListener('click', event => {
     window.getSelection().selectAllChildren(prompt);
     return;
   }
-  const zoom = event.target.closest('[data-zoom]');
-  if (zoom) return zoomWrittenPlan(zoom);
   // 同じ番号を続けて押しても change は発生しないため、問５の順番はクリックごとに記録する。
   if (event.target.matches('input[data-spell]')) {
     state.history.push(Number(event.target.value));
@@ -169,21 +188,22 @@ page.addEventListener('submit', event => {
 // タブごとにスクロール領域を分け、切り替えでは隠すだけにする。
 // render() で描き直すと、実技の途中の配置や筆記のスクロール位置が失われるため。
 const tabViews = { madorica: viewport, jobsite: $('#jobsite-view') };
-function renderJobsite() {
+// enter は初めて開くときだけ true。魔法を覚えて描き直すときは段階描画をしない。
+function renderJobsite(enter = false) {
   const view = tabViews.jobsite;
   const scroll = view.scrollTop;
+  setPageEnter(view, enter);
   view.innerHTML = jobsitePage();
   view.querySelectorAll('[data-icon]').forEach(drawIcon);
   view.scrollTop = scroll;
 }
-tabViews.jobsite.addEventListener('click', event => {
-  if (event.target.closest('.consult')) bringForward('chat');
-});
 const tabScroll = {};
 function showTab(id) {
   if (id === state.tab) return;
   tabScroll[state.tab] = tabViews[state.tab].scrollTop;
   state.tab = id;
+  // 非表示から戻すとアニメーションが最初から再生されるため、先に止めておく。
+  setPageEnter(tabViews[id], false);
   for (const [name, view] of Object.entries(tabViews)) {
     view.hidden = name !== id;
     $('.tab[data-tab="' + name + '"]').setAttribute('aria-selected', String(name === id));
@@ -195,11 +215,11 @@ function showTab(id) {
 // 2つ目のタブが開くまでタブ行は出さない。スマホの実技で縦幅を使うため。
 function openTab(id) {
   const view = tabViews[id];
-  if (!view.firstElementChild) {
-    renderJobsite();
-    $('.tabs').hidden = false;
-  }
+  const firstOpen = !view.firstElementChild;
+  if (firstOpen) $('.tabs').hidden = false;
   showTab(id);
+  // 初めて開くときは、表示してから描くことで段階描画を再生する。
+  if (firstOpen) renderJobsite(true);
   bringForward('browser');
 }
 $('.tab[data-tab="jobsite"] span').textContent = game.jobsite.name;
@@ -324,7 +344,7 @@ function appendMessage([sender, text], quiet = false) {
   }
   scrollMessages();
 }
-// 実技の最終問題と後日談の「同期に相談する」。まだ覚えていない魔法の名前を同期が出す。
+// 後日談の「同期に相談する」。まだ覚えていない魔法の名前を同期が出す。
 function consultFriends(id) {
   bringForward('chat');
   if (learnedSpells.has(id)) return;
@@ -469,7 +489,7 @@ function phone(status, text, answers, next) {
     <div class="responses">${answers.map(answer => `<button>${answer}</button>`).join('')}</div>
   </section>`;
   drawIcon(call.querySelector('[data-icon]'));
-  // 通話中は進行度バーも #call の中にあるため、応答ボタンだけを対象にする。
+  // 通話中はOSバーも #call の中にあるため、応答ボタンだけを対象にする。
   call.querySelectorAll('.responses button').forEach(button => { button.onclick = next; });
 }
 function startCall() {
@@ -571,6 +591,7 @@ function showRescueAction() {
   action.querySelector('button').onclick = () => {
     call.close();
     showTab('madorica');
+    setPageEnter(viewport, true);
     page.innerHTML = result('MESSAGES', '同期の力を借りよう', 'メッセージで同期に相談してみましょう。',
       '<button class="primary">後日談に戻る</button>');
     page.querySelector('button').onclick = openCall;
@@ -578,8 +599,8 @@ function showRescueAction() {
   };
 }
 
-// 画面下部の進行度バー。番号は content.js の progress.stages の並び順。
-const progressBar = $('#progress-bar');
+// OSバーの進行度。番号は content.js の progress.stages の並び順。
+const osbar = $('#osbar');
 const progressStages = game.progress.stages;
 const progressStart = $('#progress-start');
 const stageIndex = id => progressStages.findIndex(stage => stage.id === id);
@@ -592,16 +613,16 @@ function showProgress(index) {
   number.setAttribute('aria-label', `進行度 全${progressStages.length}中${index + 1}`);
   progressStart.value = index;
 }
-// 通話・クリア画面・後日談はモーダルの #call が画面を覆うため、開いている間はバーを #call の中に置く。
+// 通話・クリア画面・後日談はモーダルの #call が画面を覆うため、開いている間はOSバーを #call の中に置く。
 // #call は innerHTML で描き直されるので、そのたびに入れ直す。
 function openCall() {
   call.showModal();
-  call.append(progressBar);
+  call.append(osbar);
 }
 new MutationObserver(() => {
-  if (call.open && progressBar.parentElement !== call) call.append(progressBar);
+  if (call.open && osbar.parentElement !== call) call.append(osbar);
 }).observe(call, {childList: true});
-call.addEventListener('close', () => document.body.append(progressBar));
+call.addEventListener('close', () => document.body.prepend(osbar));
 
 // デバッグ用の途中開始。?debug（または progress.debug）でメニューを出し、?start=番号 で読み込み直して始める。
 // その場で切り替えると、会話や通話のタイマーが新しい場面に割り込むため、必ず読み込み直す。
@@ -665,10 +686,5 @@ function startAt(index) {
   }
 }
 
-function clock() {
-  $('#clock').textContent = new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'});
-}
-clock();
-setInterval(clock, 10000);
 document.querySelectorAll('[data-icon]').forEach(drawIcon);
 startAt(requestedStart());

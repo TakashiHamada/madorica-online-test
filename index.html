@@ -5,22 +5,32 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
   <title>マドリカ不動産 | Web採用試験</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="plan-parts.css">
   <link rel="stylesheet" href="final-puzzle.css">
   <link rel="stylesheet" href="spell-effect.css">
-  <link rel="stylesheet" href="progress-bar.css">
+  <link rel="stylesheet" href="progress.css">
+  <link rel="stylesheet" href="page-assemble.css">
   <script defer src="art.js"></script>
   <script defer src="content.js"></script>
   <script defer src="chat.js"></script>
   <script defer src="spells.js"></script>
+  <script defer src="plan-parts.js"></script>
   <script defer src="final-floorplans.js"></script>
   <script defer src="final-puzzle.js"></script>
   <script defer src="written-plan.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
-  <header class="osbar">
+  <!-- 画面下端のタスクバー。進行度（N / 全体）とデバッグ用の途中開始もここに出す。通話中は #call の中へ移す。 -->
+  <header class="osbar" id="osbar">
     <strong><i data-icon="house"></i>MADORICA OS</strong>
-    <span class="system"><i data-icon="wifi"></i><i data-icon="battery"></i><time id="clock"></time></span>
+    <form class="progress-debug" id="progress-debug" hidden>
+      <label for="progress-start">デバッグ</label>
+      <select id="progress-start"></select>
+      <button type="submit">ここから開始</button>
+    </form>
+    <span class="system"><span class="page-number" id="progress-number"></span></span>
   </header>
   <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
   <aside id="shortcuts" aria-label="デスクトップ">
@@ -74,14 +84,5 @@
     </div>
   </dialog>
   <dialog id="call" aria-label="マドリカ社長からの電話"></dialog>
-  <!-- 第1作のフッターと同じく、物語の外側（メタ情報）として進行度を出す。通話中は #call の中へ移す。 -->
-  <footer class="progress-bar" id="progress-bar">
-    <form class="progress-debug" id="progress-debug" hidden>
-      <label for="progress-start">デバッグ</label>
-      <select id="progress-start"></select>
-      <button type="submit">ここから開始</button>
-    </form>
-    <span class="page-number" id="progress-number"></span>
-  </footer>
 </body>
 </html>

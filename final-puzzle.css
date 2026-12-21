@@ -37,11 +37,8 @@
 .plan-piece,.plan-ground { width:calc(var(--cols) * var(--unit)); height:calc(var(--rows) * var(--unit)) }
 .plan-piece { pointer-events:none; user-select:none; -webkit-user-select:none; line-height:0 }
 .plan-piece svg { width:100%; height:100%; overflow:visible }
-.plan-fill { pointer-events:visiblePainted; cursor:grab; touch-action:none }
-.plan-wall,.plan-door,.entry-sill { fill:none; stroke:#373340; stroke-width:.08; stroke-linecap:square }
-.plan-door { stroke:#665767; stroke-width:.033 }
-.entry-sill { stroke:#735334; stroke-width:.045 }
-.plan-furniture { fill:#fff9ee; stroke:#756c71; stroke-width:.035 }
+/* 床は紙色。塗りを消すとつかめなくなる（当たり判定を兼ねる）。壁の太さは floorplans.settings.wallThickness、壁の色は plan-parts.css。 */
+.plan-fill { fill:var(--plan-paper); pointer-events:visiblePainted; cursor:grab; touch-action:none }
 
 /* 空き領域の短辺を一辺とし、盤面内のズームとは独立させる。 */
 .plan-space { container-type:size; display:grid; place-items:center }
@@ -55,13 +52,13 @@
   left:50%; top:50%; transform:translate(-50%,-50%);
   width:calc(var(--cols) * var(--unit)); height:calc(var(--rows) * var(--unit));
 }
-.plan-ground { left:0; top:0; fill:#211e23; pointer-events:none; shape-rendering:crispEdges }
-.framed.revealed { background:#211e23 }
-.framed.revealed .plan-layer { background:white; outline:2px solid #211e23 }
+.plan-ground { left:0; top:0; fill:var(--plan-ink); pointer-events:none; shape-rendering:crispEdges }
+.framed.revealed { background:var(--plan-ink) }
+.framed.revealed .plan-layer { background:var(--plan-paper); outline:2px solid var(--plan-ink) }
 .plan-ghost { position:fixed; z-index:10; opacity:.88; filter:drop-shadow(1px 3px 2px #30273555) }
 .plan-ghost * { pointer-events:none }
 @media (max-width:760px), (pointer:coarse) and (max-height:540px) {
-  .puzzle { padding-bottom:calc(74px + env(safe-area-inset-bottom)) }
+  .puzzle { padding-bottom:74px }
   .puzzle-heading { padding:5px 8px; gap:4px; grid-template-columns:1fr minmax(0,max-content) 1fr }
   .puzzle-heading strong { font-size:12px; text-align:center; white-space:nowrap }
   .puzzle-heading strong span { display:block }
@@ -70,7 +67,7 @@
   .puzzle-heading button { padding:4px 6px; font-size:12px }
   #browser:not([data-active-tab="jobsite"]) .status:has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) {
     /* 右端はメッセージを開く丸ボタン（右14px・幅54px）を避ける。 */
-    display:flex; position:absolute; left:12px; right:80px; bottom:calc(12px + env(safe-area-inset-bottom));
+    display:flex; position:absolute; left:12px; right:80px; bottom:12px;
     padding:0; height:44px; border:0; background:none;
   }
   #browser:not([data-active-tab="jobsite"]) .status:has(.frame-status:not([hidden])) .connection { display:none }
@@ -92,13 +89,10 @@
   .puzzle { padding:0 75px 0 0; min-height:260px }
   .puzzle header { padding:4px 8px }
   .puzzle-actions { flex-direction:row }
-  .puzzle:has(.framed) .plan-tray { margin-bottom:calc(54px + env(safe-area-inset-bottom)) }
+  .puzzle:has(.framed) .plan-tray { margin-bottom:54px }
   .puzzle-layout { grid-template-columns:30% 1fr; grid-template-rows:minmax(0,1fr) }
   .plan-space { grid-column:2 }
   .plan-tray { flex-direction:column; overflow:auto }
   .plan-slot { width:100%; height:calc(var(--rows) * var(--unit) + 31px) }
   .plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-y }
 }
-.frame-action[hidden] { display:none }
-.frame-action { display:flex; align-items:center; justify-content:center; gap:12px; padding:4px; background:#ede8f2 }
-.frame-action button { padding:6px 14px; font-size:14px }

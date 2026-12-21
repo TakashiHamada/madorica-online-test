@@ -1,16 +1,26 @@
 // 同じ文字のマスが1枚のパーツ。扉の座標は、そのマスから開口する方角を表す。
 const floorplans = (() => {
+  // 部屋名と、置く家具（plan-parts.js の部品名）。印刷シートに合わせて色は付けず、家具で見分ける。
+  // 玄関は家具の代わりに、出入口の両開き戸が目印になる。[[a, b]] と書いた家具は、同じ壁に並べて置く。
   const rooms = {
-    A: ['居間', '#edcdbb', 'sofa'], B: ['食堂', '#e9dbb9', 'table'],
-    C: ['寝室', '#cbdce7', 'bed'], D: ['書斎', '#d8cee2', 'desk'],
-    E: ['台所', '#cbded3', 'sink'], F: ['子ども室', '#ebcfda', 'bed'],
-    G: ['玄関', '#ded5bf', 'entry'], H: ['浴室', '#c5dddf', 'bath']
+    A: ['居間', ['sofa']], B: ['食堂', ['table']],
+    C: ['寝室', ['bed']], D: ['書斎', ['desk']],
+    E: ['台所', ['kitchen', 'underfloor']], F: ['子ども室', ['bed']],
+    G: ['玄関', []], H: ['浴室', [['bath', 'washroom']]]
   };
   const directions = { N:[0,-1], E:[1,0], S:[0,1], W:[-1,0] };
   const opposite = { N:'S', E:'W', S:'N', W:'E' };
   const settings = {
-    minZoom:.55, maxZoom:2.2, wheelStep:1.12, revealZoom:.96, snapRadius:.5,
+    // ズームの速さ。wheelStep はホイール1回ぶんの倍率、pinchRate は指の開き具合に対する効き（1で指と同じだけ、小さいほど遅い）。
+    minZoom:.55, maxZoom:2.2, wheelStep:1.02, pinchRate:.3, snapRadius:.5,
+    // 実技3の盤面。等倍で一辺に映すマス数（枠の一辺より少ないので、白が画面の外まで続いて見える）と、
+    // 枠の一辺が盤面のこの割合以下まで縮んだら外の黒が見えた（外枠を見つけた）ことにする割合。
+    framedViewCells:9, revealFill:.96,
     boardMargin:1.4, maxCell:70, trayMaxCell:42, trayTileInset:16, mobileLabelSpace:32,
+    // パーツの見た目（1マス＝1）。壁厚・扉の開口幅・玄関の両開き戸の開口幅。
+    // 印刷シートの比率は壁厚 .056・扉 .17（タイル45mmに対し2.5mm・7.5mm）。ここは画面で
+    // 扉の繋がりを読み取れるよう、壁を太く、扉を広くしてある。
+    wallThickness:.09, doorWidth:.36, entryWidth:.6,
     order:['D','C','G','B','H','A','F','E']
   };
   const designs = [
@@ -25,9 +35,21 @@ const floorplans = (() => {
       entrance:[1,5,'S']
     },
     {
-      // 黒い39マスの中庭に対し、周囲の白い42マスを全パーツで埋める。
-      map:['AAABBBCCC','AAA...CCC','AAA...CCC','GG.....HH','G.......H','G.......H','D.......F','D.......F','DDDEEEFFF'],
-      doors:[[2,0,'E'],[5,0,'E'],[0,2,'S'],[8,2,'S'],[0,5,'S'],[8,5,'S'],[2,8,'E'],[5,8,'E']],
+      // 黒い39マスの中庭に対し、周囲の白い82マスを全パーツで埋める。
+      map:[
+        'AAAABBBCCCC',
+        'AAAABBBCCCC',
+        'AAAA...CCCC',
+        'GGGG...HHHH',
+        'GGG.....HHH',
+        'GG.......HH',
+        'DD.......FF',
+        'DD.......FF',
+        'DD.......FF',
+        'DDDDEEEFFFF',
+        'DDDDEEEFFFF'
+      ],
+      doors:[[3,0,'E'],[6,0,'E'],[0,2,'S'],[10,2,'S'],[0,5,'S'],[10,5,'S'],[3,10,'E'],[6,10,'E']],
       entrance:[0,4,'W']
     }
   ];
@@ -38,7 +60,7 @@ const floorplans = (() => {
     map.forEach((line,y)=>Array.from(line).forEach((cell,x)=>{
       if(cell==='.')courtyard.add(key(x,y));
     }));
-    for(const [id,[name,tint,furniture]] of Object.entries(rooms)){
+    for(const [id,[name,furniture]] of Object.entries(rooms)){
       const coords=[];
       map.forEach((line,y)=>Array.from(line).forEach((cell,x)=>{
         if(cell===id){coords.push([x,y]);occupied.add(key(x,y));}
@@ -46,7 +68,7 @@ const floorplans = (() => {
       if(!coords.length)continue;
       const xs=coords.map(([x])=>x), ys=coords.map(([,y])=>y);
       const left=Math.min(...xs), top=Math.min(...ys);
-      plans[id]={name,tint,furniture,width:Math.max(...xs)-left+1,height:Math.max(...ys)-top+1,
+      plans[id]={name,furniture,width:Math.max(...xs)-left+1,height:Math.max(...ys)-top+1,
         cells:coords.map(([x,y])=>[x-left,y-top]), edges:[]};
       for(const [x,y] of coords){
         for(const [side,[dx,dy]] of Object.entries(directions)){
@@ -103,5 +125,9 @@ const floorplans = (() => {
   function areaPath(area) {
     return Array.from(area, cell => 'M' + cell + 'h1v1h-1z').join('');
   }
-  return {levels:designs.map(build),fits,connected,solved,settings,areaPath};
+  // 実技3でこの倍率以下まで縮小すると、枠の外の黒が見える。
+  function revealZoom(level) {
+    return settings.revealFill * settings.framedViewCells / Math.max(level.width, level.height);
+  }
+  return {levels:designs.map(build),fits,connected,solved,settings,areaPath,revealZoom};
 })();

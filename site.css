@@ -1,0 +1,127 @@
+/* ブラウザの中に表示する「マドリカ不動産」のサイト。
+   第1作（三栖田えれ(β)）と同じく、2010年前後の手作りの会社サイトらしい素朴な見た目にする。
+   OSの枠・チャット・通話画面は物語の外側なので、配色と文字はこの #viewport の中だけで定義する。
+   角丸なし、1pxの罫線で区切る、影は付けない、赤は「サイトの色」として一点だけ使う。 */
+#viewport {
+  --paper: #f5f4ee;      /* ページ背景。紙っぽいオフホワイト */
+  --white: #fffefa;      /* 確認ダイアログ・浮いたパネル */
+  --ink: #303632;        /* 本文。真っ黒にしない */
+  --muted: #74786f;      /* 補足文 */
+  --line: #d2d3c8;       /* 薄い罫線 */
+  --line-dark: #a7aa9b;  /* 区切りの強い罫線・入力欄の枠 */
+  --red: #a7372c;        /* サイト名・主要ボタン・ヘッダー下線 */
+  --red-dark: #8a2b22;   /* 主要ボタンの枠と押したとき */
+  --row-hover: #ecebe2;  /* 行に重ねたときの薄い背景 */
+  --tray: #ebeae2;       /* 実技のパーツ置き場 */
+  --mincho: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif;
+  --monospace: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  /* 文字サイズ。rem なのでブラウザーの文字サイズ設定に追従する */
+  --body-size: 1.125rem;
+  --text-small: 1rem;
+  --text-caption: .875rem;
+  --text-lead: 1.25rem;
+  --brand-size: 2.0625rem;
+  --hero-size: clamp(1.75rem, 3vw, 2.5rem);
+  --page-padding: 30px;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  font-size: var(--body-size);
+  line-height: 1.75;
+}
+
+/* ヘッダー：明朝・赤・詰めたサイト名で、ロゴ画像を作らずに手作りのロゴにする */
+.site-header {
+  min-height: 73px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 4px 16px; padding: 9px var(--page-padding); border-bottom: 2px solid var(--red);
+}
+.site-brand {
+  font-family: var(--mincho); font-size: var(--brand-size); font-weight: 700; letter-spacing: -.075em;
+  color: var(--red); line-height: 1.4; white-space: nowrap;
+}
+.site-header small { font-family: var(--monospace); font-size: var(--text-caption); color: var(--muted); letter-spacing: .08em }
+
+/* 英字の小見出し（ABOUT US など）は、等幅の小さな補足文にする */
+#viewport .micro { display: block; font: var(--text-caption)/1.6 var(--monospace); letter-spacing: .12em; color: var(--muted) }
+#viewport .muted { color: var(--muted); font-size: var(--text-small) }
+
+/* 見出しは太さ600程度＋下に罫線 */
+.section-title {
+  margin: 0 0 14px; padding: 0 2px 6px; border-bottom: 1px solid var(--line-dark);
+  font-size: var(--text-lead); font-weight: 600; line-height: 1.6;
+}
+
+/* トップページ */
+.home { padding: 26px var(--page-padding) 40px }
+.hero {
+  display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: center; gap: 20px;
+  padding-bottom: 26px; margin-bottom: 30px; border-bottom: 1px solid var(--line);
+}
+.hero h1 { margin: 10px 0 14px; font-family: var(--mincho); font-size: var(--hero-size); font-weight: 600; line-height: 1.45; letter-spacing: .02em }
+.hero p { margin: 0; color: var(--muted); font-size: var(--text-small); line-height: 2 }
+.hero .illustration { justify-self: end }
+.guide { margin-bottom: 34px }
+.guide p { margin: 0 0 18px; line-height: 2 }
+.guide h3 { margin: 0 0 4px; padding-left: 9px; border-left: 3px solid var(--red); font-size: var(--text-small); font-weight: 600 }
+.guide p:last-child { margin: 0 }
+.recruit p { margin: 0 0 20px; line-height: 2 }
+
+/* 主要ボタンは赤、そのほかは白地に罫線。角丸と影は付けない */
+#viewport .primary, #viewport .plain { border-radius: 0; box-shadow: none }
+/* 余白と文字の大きさはページ本文のボタンだけ。実技の見出しのボタンは final-puzzle.css の大きさのまま */
+:is(.home, .inner, .result) :is(.primary, .plain) { padding: 9px 22px; font-size: var(--text-small); line-height: 1.5 }
+#viewport .primary { background: var(--red); border: 1px solid var(--red-dark); color: #fff; font-weight: 600 }
+#viewport .primary:hover { background: var(--red-dark) }
+#viewport .primary:active { transform: none; background: var(--red-dark) }
+#viewport .plain { background: var(--white); border: 1px solid var(--line-dark); color: var(--ink) }
+#viewport .plain:hover { background: var(--row-hover) }
+#viewport :is(button, input):focus-visible { outline: 2px solid var(--red); outline-offset: 2px }
+
+/* 筆記試験 */
+.inner { padding: 26px var(--page-padding) 40px }
+.inner .section-title { margin-top: 4px }
+.exam-progress { display: block; margin-top: 4px; font: var(--text-caption) var(--monospace); color: var(--muted) }
+.question { min-inline-size: 0; margin: 26px 0; padding: 0; border: 0 }
+.question legend {
+  width: 100%; margin-bottom: 10px; padding: 0 2px 4px; border-bottom: 1px solid var(--line-dark);
+  font-weight: 600; color: var(--red);
+}
+.question p { white-space: pre-line; margin: 0 0 12px; line-height: 2 }
+.question .magic { display: block; margin: 8px 0 }
+/* 選択肢は表の行のように罫線で区切る。選んだ行は塗らず、左に赤の縦棒を出す */
+.option {
+  display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 9px 8px;
+  border-bottom: 1px solid var(--line); font-size: var(--text-small); line-height: 1.75; cursor: pointer;
+}
+.question p + .option, .written-plan + .option { border-top: 1px solid var(--line) }
+.option:hover { background: var(--row-hover) }
+.option:has(input:checked) { box-shadow: inset 3px 0 var(--red); font-weight: 600 }
+.option b { font-family: var(--monospace); font-weight: 400; color: var(--muted) }
+#examform > .primary { margin-top: 6px }
+
+/* 結果画面 */
+.result { padding: clamp(32px, 12vh, 120px) var(--page-padding); text-align: center }
+.result h2 { margin: 8px auto 12px; font-family: var(--mincho); font-size: var(--hero-size); font-weight: 600; line-height: 1.5 }
+.result p { margin: 0 0 28px; line-height: 2 }
+
+
+/* 実技試験。スマホ横向きでも盤面を広く取るため、文字の大きさと余白は変えずに配色と形だけ揃える */
+#viewport .puzzle { background: var(--paper); font-size: 16px; line-height: normal }
+#viewport .puzzle-heading { border-bottom: 2px solid var(--red) }
+#viewport .plan-tray { background: var(--tray); border-color: var(--line) }
+#viewport .plan-slot { background: var(--white); border-color: var(--line) }
+#viewport dialog { border: 1px solid var(--line-dark); background: var(--white); box-shadow: 0 4px 16px #3036322e }
+
+@media (max-width: 1100px) {
+  #viewport { --page-padding: 24px }
+}
+@media (max-width: 760px), (pointer: coarse) and (max-height: 540px) {
+  #viewport { --page-padding: 14px; --brand-size: 1.5rem; --body-size: 1rem; --text-small: .9375rem; --text-lead: 1.125rem }
+  .site-header { min-height: 52px; padding-block: 6px }
+  .site-header small { font-size: .75rem; letter-spacing: .04em }
+  .home { padding-top: 16px }
+  .hero { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 10px }
+  .hero h1 { font-size: clamp(1.375rem, 6.4vw, 2rem); margin: 6px 0 10px }
+  .hero p { font-size: var(--text-caption) }
+  .inner { padding-top: 18px }
+  .option { padding: 9px 4px }
+}
