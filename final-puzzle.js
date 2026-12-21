@@ -373,7 +373,7 @@ const finalPuzzle = (() => {
         </div>
       </div>
       <dialog aria-labelledby="answer-title">
-        <h2 id="answer-title">この配置で解答しますか？</h2><p>間違えると実技試験は終了します。</p>
+        <h2 id="answer-title">この配置で解答しますか？</h2><p>間違えると不合格になりますが、この問からやり直せます。</p>
         <button class="plain">いいえ</button> <button class="primary">はい</button>
       </dialog>
     </section>`;
