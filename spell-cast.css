@@ -1,6 +1,6 @@
 /* 画面左下のスタートボタンとメニュー、そこから使う魔法の演出（spell-cast.js）。
    ボタンとメニューはヒントと同じ Windows 95 風の立体（hint.css の変数を使う）。
-   演出の時間は content.js の game.spellCasts、色と大きさはここの変数で調整する。 */
+   演出の時間は content.js の game.spellCastIntro / game.spellCasts、色と大きさはここの変数で調整する。 */
 :root{
   --start-menu-width:310px;
   --start-band-top:#8a64ad;     /* メニュー左の縦帯（上） */
@@ -9,11 +9,31 @@
   --start-new:#c98a1c;          /* 新しい魔法を覚えたときのスタートボタンの光 */
   --cast-gold:#ffdc93;
   --cast-light:#fff8cf;
-  --cast-violet:#352654;
-  --cast-circle-size:min(230px,52vmin);
+  /* 魔法を使った瞬間の演出（Unity 版の魔法成功演出）。大きさは Unity 版の 1920×1080 の画面での px で書き、
+     spell-cast.js が画面の大きさから求めた倍率（--cast-scale）を掛ける。 */
+  --cast-veil-color:#000000;    /* 名前を出している間、画面を暗転させる色（Unity 版はまぶたを閉じて真っ黒）。#00000099 のように末尾2桁を足すと薄くなる */
+  --cast-circle-size:3200px;    /* 魔法陣の画像の一辺。画面より大きいので、輪が画面の周囲に見える */
+  --cast-circle-turn:18s;       /* 魔法陣が時計回りに1周する時間（Unity 版は毎秒20°） */
+  --cast-title-font:"Noto Serif JP","Noto Serif CJK JP","Hiragino Mincho ProN","Yu Mincho","YuMincho",serif; /* Unity 版は Noto Serif CJK JP Medium */
+  --cast-title-color:#ffffff;
+  --cast-type-size:36px;        /* 1行目：魔法の種類（Unity 版 36px） */
+  --cast-name-size:64px;        /* 2行目：魔法の名前（Unity 版 64px） */
+  --cast-type-min:15px;         /* 画面が小さいときも、これより小さくしない */
+  --cast-name-min:28px;
+  --cast-title-gap:58px;        /* 種類と名前の間（Unity 版は行の中心どうしが 108px 離れている） */
+  --cast-effect-size:26px;      /* 3行目：魔法の効果（Unity 版にはない Web 版だけの行） */
+  --cast-effect-min:13px;
+  --cast-effect-gap:40px;       /* 名前と効果の間 */
+  --cast-effect-color:#ffffffcc; /* 名前より少し控えめにする */
+  --cast-title-shadow:none;     /* 文字の影。真っ暗な中に出すので Unity 版と同じく付けない（暗転を薄くするなら 0 0 18px #000000b3 など） */
   --cast-key-size:76px;
   --cast-heart-size:30px;
-  --unlocked-address:#fff1c4;   /* 錠前が開いたアドレスバー */
+  --cast-lock-size:26px;        /* 魔法就職で鍵が開くとき、アドレスバーの錠前に重ねて出す錠前 */
+  --cast-lock-grow:2.6;         /* その錠前がその場で何倍まで大きくなってから消えるか */
+  --cast-blast-size:120px;      /* 錠前が爆発したときの閃光 */
+  --cast-blast-hot:#fffbe8;     /* 爆発の中心 */
+  --cast-blast-fire:#ff9a3c;    /* 爆発の炎 */
+  --cast-shard:#8f9c9a;         /* 飛び散る錠前のかけら */
   --window-leap:.55s;           /* トビダースでウィンドウが広がる・戻る速さ */
 }
 
@@ -84,12 +104,10 @@
 }
 
 /* ---- 魔法で変わるOSの要素 ---- */
-/* カギアケール：錠前が開いたアドレスバー */
-.address.unlocked{background:var(--unlocked-address);border-color:#c89a3c;color:#6b4d16}
-/* トビダース：枠を飛び出したウィンドウ。広がる・戻る動きは魔法の間（.leaping）だけ付ける。 */
-#browser.popped-out,#chat.popped-out{inset:0 auto auto 0;width:100%;height:var(--screen-height);border-radius:0}
-#chat.popped-out::after{display:none}
-#chat.popped-out .group,#chat.popped-out .compose,#chat.popped-out .choices{border-radius:0}
+/* アドレスバーの錠前は、鍵の開いていない魔法就職のページでだけ出す（app.js の updateAddress）。 */
+.address:not(.has-lock) i{display:none}
+/* トビダース：枠を飛び出したブラウザ（メッセージアプリは広げない）。広がる・戻る動きは魔法の間（.leaping）だけ付ける。 */
+#browser.popped-out{inset:0 auto auto 0;width:100%;height:var(--screen-height);border-radius:0}
 .window.leaping{transition-property:left,top,width,height;transition-duration:var(--window-leap);transition-timing-function:cubic-bezier(.3,1.35,.5,1)}
 .window-restore{
   order:1;flex:none;height:22px;margin-left:10px;padding:0 8px;
@@ -101,40 +119,48 @@
 
 /* ---- 演出の層。画面全体を覆うが、操作は下に通す。 ---- */
 .spell-cast{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
-.cast-veil{
-  position:absolute;inset:0;
-  background:radial-gradient(circle at 50% 42%,#a273c24d,#35265499 75%);
-  animation:cast-veil var(--cast-duration) ease-out both;
-}
-@keyframes cast-veil{0%{opacity:0}12%{opacity:1}70%{opacity:.75}100%{opacity:0}}
 
-/* 唱えたときに画面の中央に出る魔法陣と名前 */
-.cast-circle{
-  position:absolute;left:50%;top:42%;width:var(--cast-circle-size);aspect-ratio:1;translate:-50% -50%;
-  display:grid;place-items:center;border-radius:50%;border:2px solid var(--cast-gold);
-  background:
-    radial-gradient(circle,#3f306999 0 44%,transparent 45%),
-    repeating-conic-gradient(from 5deg,#ffeabe40 0deg 5deg,transparent 5deg 15deg);
-  box-shadow:0 0 24px #ffe6a580,inset 0 0 18px #ffe6a560;
-  animation:cast-circle var(--cast-duration) ease-out both;
+/* 唱えた瞬間に出す、Unity 版と同じ演出。暗くする幕・画面枠・魔法陣・名前が同時に現れ、
+   名前を出す時間（--cast-title）が過ぎると名前が消えて暗さが戻り、魔法ごとの演出が始まる。
+   魔法陣と画面枠は魔法ごとの演出が終わるまで回り続け、最後にフェードアウトする。 */
+.cast-veil,.cast-border,.cast-circle,.cast-title{position:absolute;opacity:0}
+.cast-veil{
+  inset:0;background:var(--cast-veil-color);
+  animation:cast-fade-in var(--cast-fade-in) linear forwards,cast-fade-out var(--cast-veil-out) var(--cast-title) linear forwards;
 }
-.cast-circle::before,.cast-circle::after{content:"";position:absolute;border:1px solid var(--cast-gold)}
-.cast-circle::before{inset:13%;rotate:45deg}
-.cast-circle::after{inset:5%;border-radius:50%;border-style:dashed}
-.cast-circle i{width:36%;height:36%;filter:drop-shadow(0 0 10px var(--cast-gold))}
-@keyframes cast-circle{
-  0%{opacity:0;transform:scale(.2) rotate(-120deg)}
-  18%{opacity:1;transform:scale(1.06) rotate(0deg)}
-  60%{opacity:1;transform:scale(1) rotate(30deg)}
-  100%{opacity:0;transform:scale(1.5) rotate(70deg)}
+.cast-title{
+  /* 左右いっぱいに広げて中央にそろえる（left:50% にすると、効果の行が画面の半分の幅で折り返してしまう） */
+  left:0;right:0;top:50%;translate:0 -50%;margin:0;
+  display:flex;flex-direction:column;align-items:center;
+  font-family:var(--cast-title-font);font-weight:500;line-height:1;white-space:nowrap;
+  color:var(--cast-title-color);text-shadow:var(--cast-title-shadow);
+  /* Unity 版は2秒たつと名前をぱっと消す */
+  animation:cast-fade-in var(--cast-fade-in) linear forwards,cast-fade-out 0s var(--cast-title) forwards;
 }
+.cast-type{font-size:max(var(--cast-type-min),calc(var(--cast-type-size) * var(--cast-scale)))}
 .cast-name{
-  position:absolute;left:50%;top:calc(42% + var(--cast-circle-size) / 2 + 10px);translate:-50% 0;margin:0;
-  font:bold clamp(26px,7vw,40px) var(--symbol-font);letter-spacing:.2em;white-space:nowrap;
-  color:var(--cast-light);text-shadow:0 0 14px var(--cast-gold),3px 3px 0 var(--cast-violet);
-  animation:cast-name var(--cast-duration) ease-out both;
+  margin-top:calc(var(--cast-title-gap) * var(--cast-scale));
+  font-size:max(var(--cast-name-min),calc(var(--cast-name-size) * var(--cast-scale)));font-weight:inherit;
 }
-@keyframes cast-name{0%{opacity:0;letter-spacing:.8em}20%{opacity:1;letter-spacing:.2em}75%{opacity:1}100%{opacity:0}}
+/* 効果は長いことがあるので、画面の幅に収まらなければ折り返す */
+.cast-effect{
+  margin-top:calc(var(--cast-effect-gap) * var(--cast-scale));max-width:min(90vw,32em);
+  font-size:max(var(--cast-effect-min),calc(var(--cast-effect-size) * var(--cast-scale)));line-height:1.6;
+  white-space:normal;text-align:center;text-wrap:balance;color:var(--cast-effect-color);
+}
+.cast-border{
+  inset:0;background:url("assets/magic/frame.webp") center/100% 100% no-repeat;
+  animation:cast-fade-in var(--cast-fade-in) linear forwards,cast-fade-out var(--cast-circle-out) var(--cast-circle-out-at) linear forwards;
+}
+.cast-circle{
+  left:50%;top:50%;width:calc(var(--cast-circle-size) * var(--cast-scale));aspect-ratio:1;translate:-50% -50%;
+  background:url("assets/magic/circle.webp") center/contain no-repeat;
+  animation:cast-fade-in var(--cast-fade-in) linear forwards,cast-fade-out var(--cast-circle-out) var(--cast-circle-out-at) linear forwards,
+    cast-circle-spin var(--cast-circle-turn) linear infinite;
+}
+@keyframes cast-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes cast-fade-out{from{opacity:1}to{opacity:0}}
+@keyframes cast-circle-spin{to{rotate:360deg}}
 
 /* 部品は JS が left / top に置いた点を中心にする */
 .cast-piece{position:absolute;translate:-50% -50%}
@@ -156,13 +182,12 @@
   100%{opacity:0;transform:rotate(var(--angle)) translateY(-58px) scale(1)}
 }
 
-/* カギアケール：鍵が中央から錠前まで飛び、差し込んで回す。閉めるときは逆に回す。 */
+/* カギアケール：鍵が中央から錠前まで飛び、差し込んで回す。 */
 .cast-key{
   width:var(--cast-key-size);height:var(--cast-key-size);--turn:90deg;
   filter:drop-shadow(0 0 10px var(--cast-gold));
   animation:cast-key var(--cast-change) ease-in-out both,cast-out var(--cast-after) var(--cast-change) ease-in forwards;
 }
-.spell-cast[data-mode="close"] .cast-key{--turn:-90deg}
 @keyframes cast-key{
   0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.5) rotate(-25deg)}
   12%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1.6) rotate(-25deg)}
@@ -171,6 +196,43 @@
   100%{opacity:1;transform:translate(0,0) scale(.55) rotate(var(--turn))}
 }
 @keyframes cast-out{to{opacity:0}}
+
+/* カギアケール（魔法就職）：鍵を回した瞬間に、錠前がその場で大きくなって消え、同じ場所で爆発する。動かない。 */
+.cast-lock{
+  width:var(--cast-lock-size);height:var(--cast-lock-size);opacity:0;
+  filter:drop-shadow(0 0 6px var(--cast-gold));
+  animation:cast-lock var(--lock-pop) var(--cast-change) ease-out both;
+}
+@keyframes cast-lock{
+  0%{opacity:1;transform:none}
+  75%{opacity:1;transform:scale(var(--cast-lock-grow))}
+  100%{opacity:0;transform:scale(calc(var(--cast-lock-grow) * 1.1))}
+}
+.cast-blast,.cast-blast-ring,.cast-shard{opacity:0;animation-delay:calc(var(--cast-change) + var(--lock-pop));animation-fill-mode:both}
+.cast-blast{
+  width:var(--cast-blast-size);height:var(--cast-blast-size);border-radius:50%;
+  background:radial-gradient(circle,var(--cast-blast-hot) 0 22%,var(--cast-gold) 38%,var(--cast-blast-fire) 58%,#ff9a3c00 72%);
+  animation-name:cast-blast;animation-duration:var(--lock-blast);animation-timing-function:ease-out;
+}
+@keyframes cast-blast{
+  0%{opacity:1;transform:scale(.15)}
+  30%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.5)}
+}
+.cast-blast-ring{
+  width:30px;height:30px;border-radius:50%;border:4px solid var(--cast-blast-hot);box-shadow:0 0 18px var(--cast-blast-fire);
+  animation-name:cast-blast-ring;animation-duration:var(--lock-blast);animation-timing-function:ease-out;
+}
+@keyframes cast-blast-ring{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(6)}}
+.cast-shard{
+  width:9px;height:5px;border-radius:1px;background:var(--cast-shard);box-shadow:0 0 4px var(--cast-gold);
+  animation-name:cast-shard;animation-duration:var(--lock-blast);animation-timing-function:cubic-bezier(.1,.8,.3,1);
+}
+@keyframes cast-shard{
+  0%{opacity:1;transform:rotate(var(--angle)) translateY(0) rotate(0deg)}
+  70%{opacity:1}
+  100%{opacity:0;transform:rotate(var(--angle)) translateY(calc(var(--reach) * -1)) rotate(var(--spin))}
+}
 
 /* トビダース：ウィンドウの縁が光り、四隅の矢じりが外へ飛ぶ。戻すときは外から内へ。 */
 .cast-frame{
@@ -224,10 +286,10 @@
   100%{opacity:0;transform:scale(1.3) translateY(-20px)}
 }
 
-/* 演出を減らす設定では、動く部品を出さず、名前だけを短く出す（spell-cast.js も短くする）。 */
+/* 演出を減らす設定では、動く部品と魔法陣を出さず、暗くする幕と名前だけを短く出す（spell-cast.js も短くする）。 */
 @media (prefers-reduced-motion:reduce){
   .spell-cast .cast-piece,.cast-circle{display:none}
-  .cast-veil,.cast-name{animation:cast-quick 900ms ease-out both}
+  .cast-veil,.cast-border,.cast-title{animation:cast-quick 900ms ease-out both}
   .window.leaping{transition:none}
   .start-menu{animation:none}
 }

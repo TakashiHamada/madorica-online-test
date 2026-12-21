@@ -11,8 +11,8 @@
 //
 // ■ 場面ごとに別々に設定できます
 //   同じ音源（file）でも、場面（下の sounds の1行）ごとに音量を変えられます。
-//   例: ui_ok.mp3 は「魔法を覚えた」「実技の次の問へ」「電話に応答」で使っていますが、
-//       spellLearned / puzzleNext / callAnswer の volume をそれぞれ変えれば、場面ごとに大きさが変わります。
+//   例: ui_ok.mp3 は「魔法を覚えた」「筆記の合格」「実技の次の問へ」「電話に応答」で使っていますが、
+//       spellLearned / writtenPassed / puzzleNext / callAnswer の volume をそれぞれ変えれば、場面ごとに大きさが変わります。
 //
 // ■ 音源を差し替えたいとき
 //   file に assets/sounds/ の中の mp3 のパスを書きます（一覧と元の音源は assets/sounds/README.md）。
@@ -59,11 +59,11 @@ const soundSettings = {
     // 音源: カーソル移動
     answerSelect:    { file: 'assets/sounds/ui_cursor_move.mp3',  volume: 0.1 },
     // 鳴る場面: 筆記試験を提出して不合格だったとき
-    // 音源: 魔法コマンド失敗
-    writtenFailed:   { file: 'assets/sounds/command_failure.mp3', volume: 0.7 },
+    // 音源: ゲームオーバーの笑い声（不合格の音は、筆記・実技で共通。下の practicalFailed と同じ）
+    writtenFailed:   { file: 'assets/sounds/game_over_laugh.mp3', volume: 0.6 },
     // 鳴る場面: 筆記試験に合格して、実技試験へ進むとき
-    // 音源: 間取り図を開く
-    writtenPassed:   { file: 'assets/sounds/paper2.mp3',          volume: 0.6 },
+    // 音源: 決定（合格・正解の音は、筆記・実技で共通。下の puzzleNext と同じ）
+    writtenPassed:   { file: 'assets/sounds/ui_ok.mp3',           volume: 0.5 },
 
     // ── 魔法 ─────────────────────────────────────────
     // 鳴る場面: 同期の発言の魔法の名前を押して、魔法を覚えたとき（説明のダイアログが出る）
@@ -108,10 +108,10 @@ const soundSettings = {
     // 音源: キャンセル
     answerCancel:    { file: 'assets/sounds/ui_cancel.mp3',       volume: 0.3 },
     // 鳴る場面: 解答が正解で、次の問へ進んだとき（最後の問では鳴らず、hired が鳴る）
-    // 音源: 決定
+    // 音源: 決定（合格・正解の音は、筆記・実技で共通。上の writtenPassed と同じ）
     puzzleNext:      { file: 'assets/sounds/ui_ok.mp3',           volume: 0.5 },
     // 鳴る場面: 実技試験で不正解だったとき
-    // 音源: ゲームオーバーの笑い声
+    // 音源: ゲームオーバーの笑い声（不合格の音は、筆記・実技で共通。上の writtenFailed と同じ）
     practicalFailed: { file: 'assets/sounds/game_over_laugh.mp3', volume: 0.6 },
     // 鳴る場面: 実技試験の最後の問に正解して、採用が決まったとき
     // 音源: ステージクリア
@@ -135,10 +135,10 @@ const soundSettings = {
   // 魔法が効いて、OSに変化が起きた瞬間の音。魔法ごとに設定します。
   // （魔法を使った瞬間の共通の音は、上の sounds.spellCast です）
   spellChangeSounds: {
-    // 鳴る場面: カギアケールで、アドレスバーの錠前が開く・閉まるとき
+    // 鳴る場面: カギアケールで、魔法就職のアドレスバーの錠前が外れるとき
     // 音源: 扉の鍵を開ける
     unlock: { file: 'assets/sounds/door_unlock.mp3',    volume: 0.7 },
-    // 鳴る場面: トビダースで、手前のウィンドウが枠を飛び出す・元に戻るとき
+    // 鳴る場面: トビダースで、ブラウザが枠を飛び出す・元に戻るとき
     // 音源: 鏡のリングをひねって魔法が効いた
     expand: { file: 'assets/sounds/command_repeat.mp3', volume: 0.7 },
     // 鳴る場面: タスケールで、案内役を呼ぶとき・後日談で同期を助けに行くとき

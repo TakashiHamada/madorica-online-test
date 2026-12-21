@@ -8,16 +8,16 @@ Unity 版（`madorica-moa` の `Assets/Sounds`）の wav を mp3 にしたもの
 | door_unlock.mp3 | SE/Desk/鍵ドア開け.wav | 扉の鍵を開ける | カギアケールで錠前が変わる |
 | command_repeat.mp3 | SE/Command/command_repeat.wav | 鏡のリングをひねって魔法が効いた | トビダースでウィンドウが飛び出す・戻る |
 | view_change.mp3 | SE/Stage/必殺見え方変化2.wav | タスケールで脱出したときの見え方の変化 | タスケールで案内役を呼ぶ・同期を助けに行く |
-| ui_ok.mp3 | SE/UI/se_OK_madorika_1_short.wav | 決定 | 魔法を覚える、実技の次の問へ進む、電話に応答する、タスクバーの音量のつまみを離す |
+| ui_ok.mp3 | SE/UI/se_OK_madorika_1_short.wav | 決定 | 魔法を覚える、筆記の合格（実技へ）、実技の次の問へ進む、電話に応答する、タスクバーの音量のつまみを離す |
 | ui_cursor_move.mp3 | SE/UI/se_カーソル移動音3.wav | カーソル移動 | 筆記の選択肢を選ぶ、スタートメニューの開閉 |
 | ui_cancel.mp3 | SE/UI/se_キャンセル音3.wav | キャンセル | ダイアログを閉じる、実技の「全部戻す」 |
 | ui_blocked.mp3 | SE/UI/se_できない音1.wav | それ以上動かせない | 実技で置けない場所にパーツを落とす |
 | command_input.mp3 | SE/Command/command_input.wav | 魔法コマンドを1文字入力 | メッセージを送る |
 | command_erase.mp3 | SE/Command/command_erase.wav | 魔法コマンドを1文字消す | 実技でパーツをトレイに戻す |
-| command_failure.mp3 | SE/Command/command_failure.wav | 魔法コマンド失敗 | 筆記の不合格 |
-| paper2.mp3 | SE/Desk/paper2.wav | 間取り図・ポーズ・ルールブックを開く | 筆記の合格（実技へ）、ヒントの開閉、実技の「解答する」 |
+| command_failure.mp3 | SE/Command/command_failure.wav | 魔法コマンド失敗 | （今は鳴らす場面なし。不合格は筆記・実技とも game_over_laugh.mp3） |
+| paper2.mp3 | SE/Desk/paper2.wav | 間取り図・ポーズ・ルールブックを開く | ヒントの開閉、実技の「解答する」 |
 | paper3.mp3 | SE/Desk/paper3.wav | ストーリーを送る、ご褒美の写真を置く | メッセージを受け取る、実技でパーツを置く |
-| game_over_laugh.mp3 | SE/Stage/ボス接近笑い声.wav | ゲームオーバー | 実技の不合格 |
+| game_over_laugh.mp3 | SE/Stage/ボス接近笑い声.wav | ゲームオーバー | 筆記・実技の不合格（不合格の共通の音） |
 | stage_clear.mp3 | SE/Stage/se_ステージクリアー2.wav | ステージクリア | 採用が決まる |
 | bgm_ending.mp3 | Bgm/Madorika3_30sec.wav | 30秒版の曲 | クリア画面で流し、後日談の暗転でフェードアウト |
 

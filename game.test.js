@@ -121,8 +121,8 @@ test('魔法就職のURLは、問２〜４の問題文を初めて送ったと�
 });
 
 test('魔法就職は最初から日本語で、鍵が開くまで続きは出ない。記事を貼ると進行に合う案内が返る', () => {
-  const {game, jobsitePage, chatReplies, learnedSpells, messageSpell} = runInNewContext(
-    sources.join('\n') + '\n({game,jobsitePage,chatReplies,learnedSpells,messageSpell})', { icon: () => '' });
+  const {game, jobsitePage, chatReplies, learnedSpells, unlockedPlaces, messageSpell} = runInNewContext(
+    sources.join('\n') + '\n({game,jobsitePage,chatReplies,learnedSpells,unlockedPlaces,messageSpell})', { icon: () => '' });
   const {voices, locked} = game.jobsite;
   const articles = () => Array.from(jobsitePage().matchAll(/<article class="voice">([\s\S]*?)<\/article>/g),
     ([, html]) => [html.match(/<p>(.*?)<\/p>/)[1], html.replace(/<[^>]+>/g, '\n')]);
@@ -141,8 +141,15 @@ test('魔法就職は最初から日本語で、鍵が開くまで続きは出�
     assert.match(reply(text), /問４/);
     assert.equal(messageSpell(reply(text)), undefined);
   }
+  // カギアケールを覚えただけでは開かない。魔法就職のページで使うよう案内する。
   learnedSpells.add('unlock');
+  assert.equal(jobsitePage(), initial);
+  for (const text of [...articles().flat(), locked]) assert.equal(reply(text), game.jobsite.help.cast);
+  unlockedPlaces.add('jobsite');
   const unlocked = jobsitePage();
+  // 鍵を開けた瞬間だけ、続きを包んでふわっと出す。
+  const revealed = jobsitePage({reveal: true});
+  for (const {rest} of voices) assert.ok(revealed.includes('<span class="voice-rest">' + rest + '</span>'));
   assert.doesNotMatch(unlocked, /🔒|data-cast/);
   assert.ok(!unlocked.includes(locked));
   for (const {lead, rest} of voices) assert.ok(unlocked.includes(lead + rest));
@@ -161,12 +168,30 @@ test('魔法は３つで、どれにも効果説明がある。魔法文字を�
 
 test('スタートメニューから使う演出は３つの魔法すべてにあり、変化は演出の途中で起きる', () => {
   assert.deepEqual(Object.keys(game.spellCasts).sort(), Object.keys(game.spells).sort());
-  for (const [id, {summary, changeAt, duration, changeSound}] of Object.entries(game.spellCasts)) {
+  for (const [id, {type, summary, changeAt, duration, changeSound}] of Object.entries(game.spellCasts)) {
+    assert.ok(type, id);
     assert.ok(summary, id);
     assert.ok(changeAt > 0 && changeAt < duration, id);
     assert.ok(changeSound, id);
   }
-  for (const key of ['brand', 'heading', 'empty', 'unknown']) assert.ok(game.startMenu[key], key);
+  // 魔法就職で錠前が外れて爆発する演出は、演出の層が消える前に終わる。
+  const {changeAt, duration, lockPop, lockBlast, revealDuration} = game.spellCasts.unlock;
+  assert.ok(lockPop > 0 && lockBlast > 0 && changeAt + lockPop + lockBlast <= duration);
+  assert.ok(revealDuration > 0);
+  for (const key of ['brand', 'heading', 'empty', 'unknown', 'noEffect']) assert.ok(game.startMenu[key], key);
+});
+
+test('魔法を使った瞬間は Unity 版と同じく、魔法陣と画面枠を出し、魔法の種類と名前を見せてから魔法ごとの演出に移る', () => {
+  const {fadeIn, titleDuration, veilFadeOut, circleFadeOut} = game.spellCastIntro;
+  for (const ms of [fadeIn, veilFadeOut, circleFadeOut]) assert.ok(ms >= 0);
+  assert.ok(titleDuration > fadeIn);
+  assert.equal(game.spellCasts.rescue.type, '脱出魔法');
+  const css = readFileSync(__dirname + '/spell-cast.css', 'utf8');
+  const images = [...css.matchAll(/url\("([^"]+)"\)/g)].map(([, path]) => path);
+  assert.deepEqual(images.sort(), ['assets/magic/circle.webp', 'assets/magic/frame.webp']);
+  for (const path of images) assert.ok(require('node:fs').existsSync(__dirname + '/' + path), path);
+  const script = readFileSync(__dirname + '/spell-cast.js', 'utf8');
+  for (const path of images) assert.ok(script.includes(`'${path}'`), path + ' を先に読み込む');
 });
 
 test('効果音と曲の音源はすべて assets/sounds にあり、音量は0（鳴らない）〜1（最大）。魔法を唱える音は Unity 版の魔法成功音', () => {
@@ -178,6 +203,11 @@ test('効果音と曲の音源はすべて assets/sounds にあり、音量は0�
     assert.ok(volume >= 0 && volume <= 1, name);
   }
   assert.equal(game.sounds.spellCast.file, 'assets/sounds/magic_cast.mp3');
+  // 不合格の音は筆記・実技で共通（Unity 版のゲームオーバーの笑い声）。
+  assert.equal(game.sounds.writtenFailed.file, game.sounds.practicalFailed.file);
+  assert.equal(game.sounds.practicalFailed.file, 'assets/sounds/game_over_laugh.mp3');
+  // 筆記の合格と実技の正解の音も共通（決定音）。
+  assert.equal(game.sounds.writtenPassed.file, game.sounds.puzzleNext.file);
   assert.ok(game.masterVolume >= 0 && game.masterVolume <= 1 && game.musicFadeOut > 0);
 });
 
@@ -310,7 +340,7 @@ test('実技3だけ黒い中庭よりパーツが多く、外枠に全パーツ�
   assert.equal(levels[2].allCells.size, 121);
 });
 
-test('進行度は全11段階。筆記は初回送信と口コミの魔法の数で進み、実技の各問もそれぞれ順番どおりの番号に対応する', () => {
+test('進行度は全11段階。筆記は初回送信・URLの案内・口コミの鍵を開けたかで進み、実技の各問もそれぞれ順番どおりの番号に対応する', () => {
   const {stages} = game.progress;
   const at = id => stages.findIndex(stage => stage.id === id);
   assert.equal(stages.length, 11);
@@ -326,21 +356,22 @@ test('進行度は全11段階。筆記は初回送信と口コミの魔法の数
   for (const phase of ['written', 'failed']) {
     assert.equal(progressIndex(phase), at('written'));
     assert.equal(progressIndex(phase, {attempts: 1}), at('consult'));
-    // 魔法就職のURLを教わると口コミを読む段階、カギアケールを覚えると続きを読む段階へ進む。
-    assert.equal(progressIndex(phase, {attempts: 1, learned: new Set(['rescue'])}), at('consult'));
+    // 魔法就職のURLを教わると口コミを読む段階、魔法就職でカギアケールを使って鍵を開けると続きを読む段階へ進む。
     assert.equal(progressIndex(phase, {attempts: 1, jobsiteShared: true}), at('jobsite1'));
-    assert.equal(progressIndex(phase, {attempts: 2, jobsiteShared: true, learned: new Set(['rescue'])}), at('jobsite1'));
-    assert.equal(progressIndex(phase, {attempts: 1, jobsiteShared: true, learned: new Set(['unlock'])}), at('jobsite2'));
+    assert.equal(progressIndex(phase, {attempts: 2, jobsiteShared: true}), at('jobsite1'));
+    assert.equal(progressIndex(phase, {attempts: 1, jobsiteShared: true, jobsiteUnlocked: true}), at('jobsite2'));
   }
   const practical = floorplans.levels.map((_, practicalStep) => progressIndex('practical', {practicalStep}));
   assert.deepEqual([...practical], [at('practical1'), at('practical2'), at('practical3')]);
   floorplans.levels.forEach((_, practicalStep) => assert.equal(progressIndex('retry', {practicalStep}), practical[practicalStep]));
   // Web試験合格の中間ページは実技の第1問と同じ段階。
-  assert.equal(progressIndex('passed', {attempts: 1, learned: new Set(['unlock'])}), at('practical1'));
-  assert.equal(progressIndex('hired', {attempts: 1, learned: new Set(['unlock'])}), at('hired'));
-  // 途中開始で覚えている魔法は、その段階の番号と食い違わない（jobsite1 以降はURLも案内済みで始まる）。
+  assert.equal(progressIndex('passed', {attempts: 1, jobsiteUnlocked: true}), at('practical1'));
+  assert.equal(progressIndex('hired', {attempts: 1, jobsiteUnlocked: true}), at('hired'));
+  // 途中開始の状態は、その段階の番号と食い違わない（jobsite1 以降はURLも案内済み、jobsite2 以降は鍵も開いた状態で始まる）。
   for (const id of ['jobsite1', 'jobsite2'])
-    assert.equal(progressIndex('written', {attempts: 1, jobsiteShared: true, learned: new Set(stages[at(id)].spells ?? [])}), at(id));
+    assert.equal(progressIndex('written', {attempts: 1, jobsiteShared: true, jobsiteUnlocked: at(id) >= at('jobsite2')}), at(id));
+  // 鍵を開けるにはカギアケールが要るので、jobsite2 以降の途中開始では覚えている。
+  for (const {id, spells = []} of stages.slice(at('jobsite2'))) assert.ok(spells.includes('unlock'), id);
   // トビダースは実技の最終問題で覚えるので、それより前の段階では覚えていない。
   for (const {id, spells = []} of stages.slice(0, at('hired'))) assert.ok(!spells.includes('expand'), id);
 });
@@ -371,6 +402,12 @@ test('ヒントは進行度の全段階にあり、2段以上で最後が答え�
     for (const text of steps) assert.ok(typeof text === 'string' && text.trim(), id);
   }
   for (const label of ['stepHeading', 'answerHeading', 'more', 'toAnswer']) assert.ok(hints[label], label);
+  // メッセージでは同期の名前が魔法文字で出るので、ヒントでは誰かを名前（呼び名・魔法文字）で指さず「同期」と書く。
+  for (const [id, steps] of Object.entries(hints.stages)) {
+    for (const [nickname, magicName] of Object.entries(game.group.members)) {
+      assert.ok(!steps.some(text => text.includes(nickname) || text.includes(magicName)), id + '：' + nickname);
+    }
+  }
   const answer = hints.stages.jobsite2.at(-1);
   const digit = n => '０１２３４５６７８９'[n];
   game.questions.slice(0, -1).forEach(([, options, correct], i) => {

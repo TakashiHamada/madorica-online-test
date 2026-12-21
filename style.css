@@ -169,6 +169,14 @@ body{
 .voice{margin:0 0 10px;padding:12px 14px;background:#fffdf8;border:1px solid #b9aec6}
 .voice b{font-size:12px;color:#5b4a7d}
 .voice p{margin:4px 0 0;font-size:13.5px;line-height:1.8}
+/* カギアケールで鍵が開いた瞬間、口コミの続きがふわっと現れる。時間は content.js の game.spellCasts.unlock.revealDuration。 */
+@media (prefers-reduced-motion:no-preference){
+  .voice-rest{animation:voice-reveal var(--reveal-duration,1s) ease-out both}
+}
+@keyframes voice-reveal{
+  from{opacity:0;filter:blur(4px);background:#ffdc9399}
+  to{opacity:1;filter:none;background:#ffdc9300}
+}
 .unread:not(:empty){background:#ab3956;color:white;font:bold 12px/20px var(--mono);padding:0 6px;border-radius:14px}
 .titlebar .unread{margin-left:6px}
 #open-chat,#close-chat{display:none}

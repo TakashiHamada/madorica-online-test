@@ -34,6 +34,7 @@
 .spell-details { padding:26px 26px 24px; max-height:90dvh; overflow:auto }
 .spell-details strong { display:block; font-size:12px; font-weight:normal; letter-spacing:.3em; color:var(--spell-muted) }
 .spell-details h2 { margin:6px 0 14px; font-size:clamp(23px,6vw,28px); font-weight:bold; letter-spacing:.08em }
+.spell-details h2 span { white-space:nowrap }  /* 種類（解錠魔法など）と名前は、それぞれの途中で折り返さない */
 .spell-details p { margin:0 auto 14px; font-size:14px; line-height:1.85; text-wrap:pretty }
 .spell-details .spell-guide { margin-bottom:22px; padding-top:14px; border-top:1px solid var(--spell-line); font-weight:bold }
 .spell-actions { display:flex; justify-content:center }

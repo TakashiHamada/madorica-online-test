@@ -61,10 +61,13 @@ function result(label, heading, text, next) {
     <h2>${heading}</h2><p>${text}</p>${next || ''}</section>`;
 }
 // URL欄は表示中のタブに合わせる。サイトの各ページは描くときに data-path を付ける。
+// アドレスバーの錠前は、魔法就職のタブを表示していて、まだカギアケールで鍵を開けていない間だけ出す。
+// 鍵を開けると錠前は爆発して消え（spell-cast.js）、それきり出ない。ほかのページにはもともと鍵がかかっていない。
 function updateAddress() {
   const path = pages[state.tab]?.dataset.path;
   $('#url').textContent = state.tab === 'jobsite' ? game.jobsite.url
     : 'https://www.madorica.local/' + (path ? 'recruit/' + path : '');
+  $('.address').classList.toggle('has-lock', state.tab === 'jobsite' && !unlockedPlaces.has('jobsite'));
 }
 // 昔のブラウザー風の段階描画（page-assemble.css）を、そのタブの次の描き直しで再生するかどうか。
 // 画面移動のときだけ再生し、タブの切り替えや魔法を覚えたときの描き直しでは止める。
@@ -251,14 +254,22 @@ viewport.addEventListener('submit', event => {
 const tabViews = { madorica: viewport, written: viewport, practical: viewport, jobsite: $('#jobsite-view') };
 const tabButton = id => $('.tab[data-tab="' + id + '"]');
 const isTabOpen = id => !tabButton(id).hidden;
-// enter は初めて開くときだけ true。魔法を覚えて描き直すときは段階描画をしない。
-function renderJobsite(enter = false) {
+// enter は初めて開くときだけ true。鍵を開けて描き直すときは段階描画をせず、reveal で続きだけをふわっと出す。
+function renderJobsite(enter = false, reveal = false) {
   const view = tabViews.jobsite;
   const scroll = view.scrollTop;
   setPageEnter(view, enter);
-  view.innerHTML = jobsitePage();
+  view.innerHTML = jobsitePage({reveal});
   view.querySelectorAll('[data-icon]').forEach(drawIcon);
   view.scrollTop = scroll;
+}
+tabViews.jobsite.style.setProperty('--reveal-duration', game.spellCasts.unlock.revealDuration + 'ms');
+// 魔法就職のページを開いたままカギアケールを使ったとき（spell-cast.js）。口コミの続きが現れ、進行度が進む。
+function unlockJobsite() {
+  unlockedPlaces.add('jobsite');
+  renderJobsite(false, true);
+  updateAddress();
+  updateWrittenProgress();
 }
 const tabScroll = {};
 function showTab(id) {
@@ -355,11 +366,16 @@ function pointToStartButton() {
 addEventListener('resize', () => { if (spellDialog.open) pointToStartButton(); });
 
 function showSpellEffect(id) {
-  if (id === 'unlock' && tabViews.jobsite.firstElementChild) renderJobsite();
   if (id === 'expand') finalPuzzle.updateAction();  // 右下の欄もズーム率に替わる
   if (id === 'rescue' && $('.rescue-action')) showRescueAction();
 
-  $('#spell-title').textContent = game.spells[id];
+  // 題名は魔法の種類と名前（例：解錠魔法　カギアケール）。幅が足りないときは種類と名前の間で折り返す。
+  const [type, name] = [game.spellCasts[id].type, game.spells[id]].map(text => {
+    const part = document.createElement('span');
+    part.textContent = text;
+    return part;
+  });
+  $('#spell-title').replaceChildren(type, '　', name);
   $('#spell-description').textContent = game.spellEffects[id];
   $('#spell-guide').textContent = game.spellGuide;
   spellDialog.showModal();
@@ -377,8 +393,6 @@ function learnSpell(id, entry) {
   notice.textContent = game.spells[id] + 'が使えるようになりました';
   entry.append(notice);
   notice.scrollIntoView({block:'nearest'});
-  // 筆記の進行度は、口コミの鍵を開けるカギアケールで進む。
-  updateWrittenProgress();
   // 左下のスタートメニューに新しい魔法が増えたことを知らせる（spell-cast.js）。
   spellMenu.markNew();
   showSpellEffect(id);
@@ -745,7 +759,7 @@ const progressStages = game.progress.stages;
 const progressStart = $('#progress-start');
 const stageIndex = id => progressStages.findIndex(stage => stage.id === id);
 const currentProgress = () => progressIndex(state.phase,
-  { practicalStep: state.practicalStep, attempts: state.attempts, learned: learnedSpells, jobsiteShared: state.jobsiteShared });
+  { practicalStep: state.practicalStep, attempts: state.attempts, jobsiteShared: state.jobsiteShared, jobsiteUnlocked: unlockedPlaces.has('jobsite') });
 function updateWrittenProgress() {
   if (state.phase === 'written' || state.phase === 'failed') showProgress(currentProgress());
 }
@@ -816,6 +830,8 @@ function startAt(index) {
   const stage = progressStages[index];
   if (index <= 0) return render();
   (stage.spells ?? []).forEach(id => learnedSpells.add(id));
+  // 口コミの続きを読む段階からは、魔法就職の鍵も開けた状態で始める。
+  if (index >= stageIndex('jobsite2')) unlockedPlaces.add('jobsite');
   if (index > stageIndex('written')) {
     state.attempts = 1;
     restoreChat(index >= stageIndex('jobsite1'));

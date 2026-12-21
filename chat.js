@@ -121,6 +121,7 @@ const hintWords = keywords(questionHints);
 const phrases = keywords(topics);
 
 // 魔法就職の口コミを貼り付けたときの案内。口コミは日本語で、鍵が開くまでは続き（rest）がページに出ない。
+// カギアケールを覚えただけでは開かず、魔法就職のページを開いたまま左下のボタンから使うと開く。
 function jobsiteReplies(text) {
   const {voices, locked, help} = game.jobsite;
   const includes = part => text.includes(normalizeChat(part));
@@ -128,6 +129,7 @@ function jobsiteReplies(text) {
   if (!matches.length && !includes(locked)) return;
 
   if (!learnedSpells.has('unlock')) return [['ミオ', help.unlock]];
+  if (!unlockedPlaces.has('jobsite')) return [['ミオ', help.cast]];
   if (!matches.length) return [['ミオ', 'もう鍵は開いてるよ。魔法就職で続きを読んでみて。']];
   const questions = matches.map(({question}) => '問' + '０１２３４５'[question]).join('・');
   return [['ミオ', '魔法就職の記事だね。筆記の' + questions + 'の参考になりそうだよ。']];
