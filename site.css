@@ -1,4 +1,4 @@
-/* ブラウザの中に表示する「マドリカ不動産」のサイト。
+/* マドリカ不動産の試験画面と共通の設定。会社案内は company.css。
    第1作（三栖田えれ(β)）と同じく、2010年前後の手作りの会社サイトらしい素朴な見た目にする。
    OSの枠・チャット・通話画面は物語の外側なので、配色と文字はこの #viewport の中だけで定義する。
    角丸なし、1pxの罫線で区切る、影は付けない、赤は「サイトの色」として一点だけ使う。 */
@@ -50,25 +50,10 @@
   font-size: var(--text-lead); font-weight: 600; line-height: 1.6;
 }
 
-/* トップページ */
-.home { padding: 26px var(--page-padding) 40px }
-.hero {
-  display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: center; gap: 20px;
-  padding-bottom: 26px; margin-bottom: 30px; border-bottom: 1px solid var(--line);
-}
-.hero h1 { margin: 10px 0 14px; font-family: var(--mincho); font-size: var(--hero-size); font-weight: 600; line-height: 1.45; letter-spacing: .02em }
-.hero p { margin: 0; color: var(--muted); font-size: var(--text-small); line-height: 2 }
-.hero .illustration { justify-self: end }
-.guide { margin-bottom: 34px }
-.guide p { margin: 0 0 18px; line-height: 2 }
-.guide h3 { margin: 0 0 4px; padding-left: 9px; border-left: 3px solid var(--red); font-size: var(--text-small); font-weight: 600 }
-.guide p:last-child { margin: 0 }
-.recruit p { margin: 0 0 20px; line-height: 2 }
-
 /* 主要ボタンは赤、そのほかは白地に罫線。角丸と影は付けない */
 #viewport .primary, #viewport .plain { border-radius: 0; box-shadow: none }
 /* 余白と文字の大きさはページ本文のボタンだけ。実技の見出しのボタンは final-puzzle.css の大きさのまま */
-:is(.home, .inner, .result) :is(.primary, .plain) { padding: 9px 22px; font-size: var(--text-small); line-height: 1.5 }
+:is(.inner, .result) :is(.primary, .plain) { padding: 9px 22px; font-size: var(--text-small); line-height: 1.5 }
 #viewport .primary { background: var(--red); border: 1px solid var(--red-dark); color: #fff; font-weight: 600 }
 #viewport .primary:hover { background: var(--red-dark) }
 #viewport .primary:active { transform: none; background: var(--red-dark) }
@@ -118,10 +103,6 @@
   #viewport { --page-padding: 14px; --brand-size: 1.5rem; --body-size: 1rem; --text-small: .9375rem; --text-lead: 1.125rem }
   .site-header { min-height: 52px; padding-block: 6px }
   .site-header small { font-size: .75rem; letter-spacing: .04em }
-  .home { padding-top: 16px }
-  .hero { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 10px }
-  .hero h1 { font-size: clamp(1.375rem, 6.4vw, 2rem); margin: 6px 0 10px }
-  .hero p { font-size: var(--text-caption) }
   .inner { padding-top: 18px }
   .option { padding: 9px 4px }
 }

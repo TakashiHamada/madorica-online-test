@@ -11,26 +11,6 @@ const icon = name => `<i aria-hidden="true" data-icon="${name}"></i>`;
 // サイトのヘッダー。data-assemble は画面移動のときの段階描画の段（page-assemble.css）。
 const mast = `<header class="site-header" data-assemble="header"><span class="site-brand">マドリカ不動産</span><small>MADORICA REAL ESTATE</small></header>`;
 
-function homepage() {
-  return mast + `<div class="home">
-    <section class="hero" data-assemble>
-      <div><small class="micro">ABOUT US</small><h1>オバケのいない<br>お部屋探し。</h1>
-      <p>物件探しからオバケ退治まで。<br>魔法のある暮らしをお手伝いします。</p></div>
-      <canvas class="illustration" role="img" aria-label="ピンクの瓦屋根のマドリカ不動産"></canvas>
-    </section>
-    <section class="guide" data-assemble="late">
-      <h2 class="section-title">会社案内</h2>
-      <p>マドリカ不動産は、オバケの出るこの町で、安心して暮らせる物件をご紹介しています。物件の調査、間取り図の作成、魔法によるオバケ退治まで、すべて私たちにお任せください。</p>
-      <h3>企業理念</h3>
-      <p>企業とは、従業員個人の生活および人生そのもの。社員一人ひとりが経営方針と事業の執行に責任を負います。</p>
-    </section>
-    <section class="recruit" data-assemble="late"><h2 class="section-title">採用情報</h2>
-      <p>物件担当者を募集中です。選択式のWeb試験（全5問）と実技試験（全3問）で選考します。制限時間はありません。</p>
-      <button class="primary" data-action="start">${state.reviewingHome ? '試験に戻る' : 'Web試験を受ける'}　→</button>
-    </section>
-  </div>`;
-}
-
 function magicText(text) {
   return `<span class="magic">${text}</span>`;
 }
@@ -95,7 +75,7 @@ function render() {
   showProgress(currentProgress());
   viewport.scrollTop = 0;
   switch (phase) {
-    case 'home': page.innerHTML = homepage(); break;
+    case 'home': page.innerHTML = homepage(state.reviewingHome); break;
     case 'written': page.innerHTML = writtenExam(); progress(); viewport.scrollTop = state.examScroll; break;
     case 'failed':
       page.innerHTML = result('WEB EXAM', '不合格',
@@ -124,7 +104,6 @@ function render() {
       break;
   }
   page.querySelectorAll('[data-icon]').forEach(drawIcon);
-  page.querySelectorAll('.illustration').forEach(drawOffice);
 }
 
 function progress() {
@@ -148,6 +127,15 @@ page.addEventListener('change', event => {
   progress();
 });
 page.addEventListener('click', event => {
+  // 会社案内の目次はゲーム内だけで移動し、実際のブラウザ履歴には残さない。
+  const link = event.target.closest('.home a[href^="#"]');
+  if (link) {
+    event.preventDefault();
+    const destination = page.querySelector(link.hash);
+    destination.focus({preventScroll: true});
+    destination.scrollIntoView({block: 'start'});
+    return;
+  }
   const prompt = event.target.closest('.prompt');
   if (prompt) {
     window.getSelection().selectAllChildren(prompt);

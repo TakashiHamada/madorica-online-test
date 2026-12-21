@@ -1,0 +1,226 @@
+/* 作中の企業サイト。試験やチャットと切り離して、紙面の寸法・配色を調整する。 */
+#viewport:has(.home) {
+  background: repeating-linear-gradient(135deg, #eee8e4 0 2px, #f7f3f0 2px 5px);
+}
+.home {
+  --page-width: 960px;
+  --gutter: clamp(12px, 2vw, 24px);
+  --side-width: 31%;
+  --wine: #86102d;
+  --ruby: #ae1536;
+  --rule: #c8aaa7;
+  --tint: #fff5ed;
+  --gold: #ffe18a;
+  --slogan-size: 4.15cqw;
+  --portrait-size: 174px;
+  --serif: "Hiragino Mincho ProN", "YuMincho", "Yu Mincho", "MS PMincho", "Noto Serif CJK JP", serif;
+  container-type: inline-size;
+  width: min(100%, var(--page-width));
+  margin: auto;
+  box-shadow: 0 0 0 1px var(--rule);
+  background: white;
+  font: 1rem/1.7 "MS PGothic", "ＭＳ Ｐゴシック", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  color: #2e2423;
+  line-break: strict;
+}
+.home p { margin: .8em 0 }
+.home p:last-child { margin-bottom: 0 }
+.home strong { color: var(--ruby) }
+.home [id] { scroll-margin-top: 10px }
+.home :is(a, button):focus-visible { outline: 2px solid #1939a0; outline-offset: 2px; z-index: 1 }
+
+/* 社章、和英併記の社名、桁ごとに仕切ったアクセスカウンター */
+.company-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 13px var(--gutter);
+  border-top: 4px solid var(--wine);
+  border-bottom: 1px solid var(--wine);
+}
+.company-logo {
+  display: flex;
+  align-items: center;
+  gap: .25em;
+  color: var(--wine);
+  font: 700 clamp(1.6rem, 3.8cqw, 2.25rem)/1.1 var(--serif);
+  letter-spacing: -.055em;
+  white-space: nowrap;
+}
+.company-logo img { width: 1.78em }
+.company-logo small {
+  display: block;
+  margin-top: .35em;
+  font: bold .31em/1 Arial, sans-serif;
+  letter-spacing: .18em;
+  text-align: center;
+}
+.company-counter { font-size: .8125rem; white-space: nowrap }
+.company-counter b {
+  display: inline-block;
+  padding: 2px 0 1px .2em;
+  border: 2px inset #ccc;
+  background: repeating-linear-gradient(90deg, #19191b 0 calc(1em - 1px), #555 0 1em);
+  font: bold 1rem/1.1 "Courier New", monospace;
+  letter-spacing: .4em;
+  color: #9cff9b;
+  vertical-align: middle;
+}
+
+/* 横長の原画の左側に、文字だけを重ねる。 */
+.company-sky { position: relative; background: #458ad2 }
+.company-sky img { display: block; width: 100%; aspect-ratio: 3; object-fit: cover }
+.company-sky h1 {
+  position: absolute;
+  left: 4.5%;
+  top: 44%;
+  transform: translateY(-50%);
+  margin: 0;
+  color: white;
+  font: 700 var(--slogan-size)/1.48 var(--serif);
+  letter-spacing: .025em;
+  text-shadow: .045em .05em .025em #214874, 0 0 .22em #1e579a;
+}
+
+.home nav {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid #54091e;
+}
+.home nav a, .home [data-action="start"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6em;
+  padding: .5em 0;
+  color: white;
+  border: 1px solid;
+  border-color: #ee99aa #5a0a23 #5a0a23 #de7388;
+  background: linear-gradient(#bd3655, #a31c3b 48%, #8d0c2b 52%, #780f28);
+  font-weight: 700;
+  line-height: 1.45;
+  text-decoration: none;
+  text-shadow: 1px 1px #4a0417;
+  letter-spacing: .08em;
+}
+.home nav a::before {
+  content: "";
+  border: .3em solid transparent;
+  border-left: .42em solid var(--gold);
+  border-right: none;
+}
+.home nav a:hover, .home [data-action="start"]:hover { color: #ffff96; filter: brightness(1.14) }
+.home nav a:active, .home [data-action="start"]:active { border-style: inset; background: var(--wine) }
+
+/* 右に社長挨拶と会社概要、左に募集職種と待遇。 */
+.company-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side-width);
+  gap: var(--gutter);
+  padding: var(--gutter);
+}
+.company-body section + section { margin-top: var(--gutter) }
+.home h2 {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  margin: 0;
+  padding: .18em .65em;
+  color: white;
+  background:
+    linear-gradient(100deg, var(--wine) 10%, transparent 92%),
+    repeating-linear-gradient(125deg, #aa2945 0 2px, #9c203b 2px 4px);
+  border-bottom: 2px solid #d1a152;
+  font: bold 1.25rem/1.45 var(--serif);
+  letter-spacing: .12em;
+}
+.home h2::before {
+  content: "";
+  width: .47em;
+  height: .47em;
+  background: linear-gradient(135deg, #fff7ce 48%, #e2af53 52%);
+  transform: rotate(45deg);
+  border: 1px solid var(--gold);
+}
+.home h2 small { margin-left: auto; color: #fff3c4; font: bold .75rem "Times New Roman", serif; letter-spacing: .12em }
+.home h3 {
+  margin: 1.1em 0 .6em;
+  padding-left: .5em;
+  border-left: 6px solid var(--ruby);
+  border-bottom: 1px solid var(--rule);
+  background: linear-gradient(to right, #f5e4dd, white);
+  color: var(--wine);
+  font-size: 1.0625rem;
+  letter-spacing: .09em;
+}
+.company-notice { color: var(--ruby); font-size: 1.125rem; font-weight: bold }
+.company-notice b {
+  display: inline-block;
+  padding: 0 .3em;
+  margin-right: .2em;
+  background: #fff37c;
+  font: italic 900 1rem/1.2 Arial, sans-serif;
+  color: #cc1428;
+  transform: rotate(-6deg);
+}
+.home table { width: 100%; border-collapse: collapse; font-size: .9375rem; line-height: 1.6 }
+.home th, .home td { border: 1px solid var(--rule); padding: .52em .65em; text-align: left }
+.home th { background: var(--tint); color: var(--wine); white-space: nowrap; width: 1% }
+.company-jobs i[data-icon] { margin-right: .5em }
+#company-terms table { margin-top: .9em }
+.company-side { font-size: .9375rem }
+.company-side section {
+  padding: 0 14px 16px;
+  border: 1px solid var(--rule);
+  background: #fffcf6;
+}
+.company-side h2 { margin: -1px -15px 0; font-size: 1.125rem; letter-spacing: .05em }
+.company-side table { font-size: .875rem; background: white }
+.company-side figure { margin: 16px 0; text-align: center }
+.company-side img {
+  display: block;
+  width: min(100%, var(--portrait-size));
+  aspect-ratio: 1;
+  object-fit: cover;
+  margin: 0 auto 6px;
+  border: 3px double #967354;
+  padding: 3px;
+  background: white;
+}
+.company-side figcaption { font: .875rem/1.55 var(--serif) }
+.company-side figcaption b { font-size: 1.0625rem }
+#company-message p { font-family: var(--serif); line-height: 1.85 }
+
+#company-exam { margin: 0 var(--gutter); text-align: center }
+.home [data-action="start"] {
+  margin: 1em auto 1.5em;
+  padding: .65em 1.4em;
+  border-width: 2px;
+  box-shadow: 0 0 0 1px #640d24;
+  font-size: 1.125rem;
+}
+.home footer { padding: 10px; text-align: center; border-top: 3px double var(--wine); font-size: .875rem }
+.home footer a { color: #15268a }
+.home footer small { display: block; margin-top: 8px; font-family: "Times New Roman", serif }
+
+@container (max-width: 800px) {
+  .company-body { grid-template-columns: minmax(0, 1fr) 240px }
+  .company-side h2 small { letter-spacing: .025em }
+  .company-jobs, .company-jobs tbody { display: block }
+  .company-jobs tr { display: grid }
+  .company-jobs th { width: auto; border-bottom: 0 }
+  .company-jobs tr + tr th { border-top: 0 }
+}
+@container (max-width: 680px) {
+  .company-heading { justify-content: center; flex-direction: column; padding-block: 9px }
+  .company-counter { font-size: .6875rem }
+  .company-counter b { font-size: .8125rem }
+  .company-body { grid-template-columns: minmax(0, 1fr) }
+  .home nav a { font-size: clamp(.75rem, 3.6cqw, .9375rem); letter-spacing: 0; min-height: 40px }
+  .home nav a::before { display: none }
+  .company-side h2 small { letter-spacing: .12em }
+  .company-notice { font-size: 1rem }
+  .home [data-action="start"] { padding-inline: .85em; font-size: 1rem }
+}

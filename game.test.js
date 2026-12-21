@@ -3,10 +3,22 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
-const sources = ['content.js', 'chat.js', 'spells.js', 'plan-parts.js', 'final-floorplans.js', 'written-plan.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
-const { game, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
+const sources = ['content.js', 'company.js', 'chat.js', 'spells.js', 'plan-parts.js', 'final-floorplans.js', 'written-plan.js'].map(path => readFileSync(__dirname + '/' + path, 'utf8'));
+const { game, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
   writtenPlan, writtenMap, learnedSpells, messageSpell, jobsitePage, progressIndex } =
-  runInNewContext(sources.join('\n') + '\n({game,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,jobsitePage,progressIndex})', { icon: () => '' });
+  runInNewContext(sources.join('\n') + '\n({game,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,learnedSpells,messageSpell,jobsitePage,progressIndex})', { icon: () => '' });
+
+test('会社案内の目次・仮画像と、初回受験と受験中のボタン', () => {
+  const home = homepage(false);
+  const links = [...home.matchAll(/href="#([^"]+)"/g)];
+  assert.ok(links.some(([, id]) => id === 'company-exam'));
+  for (const [, id] of links) assert.ok(home.includes(`id="${id}"`), id);
+  for (const [, path] of home.matchAll(/<img src="([^"]+)"/g)) {
+    assert.ok(require('node:fs').existsSync(__dirname + '/' + path), path);
+  }
+  assert.match(home, /data-action="start">Web試験を受ける/);
+  assert.match(homepage(true), /data-action="start">試験に戻る/);
+});
 
 test('筆記は問1〜4が4択、問5が5択。初回から正解可能で問5の順番違いは不合格', () => {
   assert.equal(game.questions.length, 5);
