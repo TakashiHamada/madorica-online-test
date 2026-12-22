@@ -23,7 +23,7 @@ const storyPicture = ({image, alt}) => `<img class="ending-picture" src="${image
 const storyParagraphs = lines => lines.map(line => typeof line === 'string' ? `<p>${line}</p>` : storyPicture(line)).join('');
 
 function endingPage() {
-  const {congratulations, heading, story, afterwordPicture, afterword, share, promotion, fiction} = game.ending;
+  const {congratulations, heading, story, afterwordPicture, afterword, share, promotion, fiction, credits} = game.ending;
   return `<article class="ending" tabindex="-1" aria-labelledby="ending-title">
     <header class="ending-opening">
       <p class="ending-label">${congratulations}</p>
@@ -43,6 +43,10 @@ function endingPage() {
       ${storyPicture(promotion.keyVisual)}
     </section>
     <p class="ending-fiction">${fiction}</p>
+    <section class="ending-credits" aria-labelledby="ending-credits-title">
+      <h2 id="ending-credits-title">${credits.heading}</h2>
+      <dl>${credits.roles.map(({role, name}) => `<div><dt>${role}</dt><dd>${name}</dd></div>`).join('')}</dl>
+    </section>
     ${restartButton()}
   </article>`;
 }

@@ -19,6 +19,8 @@ const floorplans = (() => {
     framedViewCells: 9, revealFill: .96,
     // 盤面の枠のまわりに空けるマス数と、1マスの大きさの上限（px）。
     boardMargin: 1.4, maxCell: 70,
+    // スマホでは枠を横いっぱいに広げるので、余白を狭く、上限を大きくする。余白は、枠の外へ開く玄関の扉が切れない幅を残す。
+    mobileBoardMargin: .8, mobileMaxCell: 110,
     // トレイの1マスの大きさの上限と、パーツのまわりに空ける幅・スマホで部屋名と枠の余白に空ける高さ（px）。
     trayMaxCell: 42, trayTileInset: 16, mobileLabelSpace: 36,
     // トレイの部屋名を、パーツからはみ出た図（外へ開く玄関の扉など）から横にずらすときに空ける間隔（px）。
@@ -135,16 +137,20 @@ const floorplans = (() => {
 
   // ---- パーツを置ける位置 ----
   // placed は置いたパーツ（id → 左上のマス [列, 行]）、area は置いてよいマスの集合。
-  // パーツ id を (col, row) に置けるか。置いてよいマスに収まり、ほかのパーツと重ならなければよい。
-  function fits(level, placed, id, col, row, area = level.occupied) {
+  // パーツ id を (col, row) に置くとき、ぶつかるマス（置いてよいマスの外か、ほかのパーツの上）を、パーツの左上からの座標で返す。
+  function blockedCells(level, placed, id, col, row, area = level.occupied) {
     const taken = new Set();
     for (const [other, [left, top]] of placed) {
       if (other !== id) for (const [x, y] of level.plans[other].cells) taken.add(cellKey(left+x, top+y));
     }
-    return level.plans[id].cells.every(([x, y]) => {
+    return level.plans[id].cells.filter(([x, y]) => {
       const cell = cellKey(col+x, row+y);
-      return area.has(cell) && !taken.has(cell);
+      return !area.has(cell) || taken.has(cell);
     });
+  }
+  // パーツ id を (col, row) に置けるか。ぶつかるマスが1つもなければよい。
+  function fits(level, placed, id, col, row, area = level.occupied) {
+    return !blockedCells(level, placed, id, col, row, area).length;
   }
   // (x, y) はパーツ左上のマス座標（小数）。縦横とも radius 以内で置けるマス目のうち一番近いものを返し、無ければ null。
   function snapPosition(level, placed, id, x, y, area = level.occupied, radius = settings.snapRadius) {
@@ -197,5 +203,5 @@ const floorplans = (() => {
   function revealZoom(level) {
     return settings.revealFill * settings.framedViewCells / Math.max(level.width, level.height);
   }
-  return {levels: designs.map(build), fits, snapPosition, releasePosition, connected, solved, settings, areaPath, revealZoom};
+  return {levels: designs.map(build), fits, blockedCells, snapPosition, releasePosition, connected, solved, settings, areaPath, revealZoom};
 })();

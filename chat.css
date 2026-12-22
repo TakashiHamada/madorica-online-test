@@ -51,7 +51,7 @@
 #open-chat,#close-chat{display:none}
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
   :root{
-    --open-chat-size:52px;         /* 右下の開くボタンの一辺 */
+    --open-chat-size:44px;         /* 右下の開くボタンの一辺。中の絵は32pxのまま */
     --open-chat-margin:12px;       /* 開くボタンと、画面の右端・OSバーの間 */
     --chat-titlebar-height:40px;
     --chat-close-width:32px;

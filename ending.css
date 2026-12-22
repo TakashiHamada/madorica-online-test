@@ -68,6 +68,12 @@
 }
 .store-button:hover{background:#fff7ea}
 .ending-fiction{margin:0;padding-top:24px;border-top:1px solid var(--ending-line);font-size:13px;line-height:2.2;color:#77718a;white-space:pre-line}
+/* 制作クレジット。役割と名前の2列を左でそろえ、表ごと中央に置く。 */
+.ending-credits{margin-top:24px;padding-top:24px;border-top:1px solid var(--ending-line);font-size:13px;line-height:2;color:var(--ending-muted)}
+.ending-credits h2{margin:0 0 14px;font-size:inherit;font-weight:400}
+.ending-credits dl{display:inline-grid;grid-template-columns:auto auto;gap:0 18px;margin:0;text-align:left}
+.ending-credits dl > div{display:contents}
+.ending-credits dd{margin:0;color:var(--ending-text)}
 /* ページの一番下の「最初から遊ぶ」。目立たせず、枠のない小さな文字にする。 */
 .ending-restart{margin:0;padding-top:32px}
 .after-story .ending-restart{border-top:1px solid var(--ending-line)}

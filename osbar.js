@@ -32,7 +32,7 @@ function osbarPopup(button, panel, onToggle, {closesOutside = false} = {}) {
   return {setOpen, dismiss};
 }
 
-// 進行度を「N / 全体」で出し、段階が変わればヒントを隠す。index は content.js の game.progress.stages の並び順（0始まり）。
+// 進行度を「N / 全体」で出してクッキーに覚え、段階が変わればヒントを隠す。index は content.js の game.progress.stages の並び順（0始まり）。
 function showProgress(index) {
   const total = game.progress.stages.length;
   const number = $('#progress-number');
@@ -40,6 +40,7 @@ function showProgress(index) {
   number.setAttribute('aria-label', `進行度 全${total}中${index + 1}`);
   $('#progress-start').value = index;
   hintWindow.setStage(index);
+  saveProgress(index);
 }
 const showCurrentProgress = () => showProgress(progressIndex(state.phase, state));
 // 筆記の途中で、魔法就職のURLを教わったときと魔法就職の鍵を開けたときに呼ぶ。合格した後の進行度は動かさない。

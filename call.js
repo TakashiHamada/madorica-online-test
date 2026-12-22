@@ -41,7 +41,7 @@ function startCall() {
   openCall();
   setTimeout(() => {
     call.classList.remove('fading-in');
-    showPhone('着信中', caller, ['応答する'], () => askQuestion(0));
+    showPhone('着信中', caller, ['応答する'], () => askQuestion(0), {incoming: true});
     startRinging();
   }, fadeOut + darkBeforeRing);
 }
@@ -71,12 +71,15 @@ function hangUp() {
   callScreen.querySelector('.phonebody').animate({opacity: [1, 0]}, {duration: hangUpFade, fill: 'forwards'});
   setTimeout(() => blackout(showEnding), hangUpFade);
 }
-function showPhone(status, text, answers, next) {
-  showScene('phone', `<section class="phonebody">
-    <small class="micro">${status}</small><div class="avatar">${presidentPhoto('')}</div>
+// incoming は着信中か。スマホでは、着信中だけ波紋と丸い応答ボタンを出す（call.css の .incoming）。
+function showPhone(status, text, answers, next, {incoming = false} = {}) {
+  showScene('phone', `<section class="phonebody${incoming ? ' incoming' : ''}">
+    <small class="micro">${status}</small><div class="avatar-frame"><div class="avatar">${presidentPhoto('')}</div></div>
     <h2>${game.call.name}</h2><p>${text}</p>
     <div class="responses">${answers.map(answer => `<button>${answer}</button>`).join('')}</div>
   </section>`);
+  // 小さい画面では台詞と返事が収まらずスクロールするため、台詞が替わるたびに先頭から見せる。
+  call.scrollTop = 0;
   callScreen.querySelectorAll('button').forEach(button => {
     button.onclick = () => {
       playSound('callAnswer');
@@ -85,9 +88,10 @@ function showPhone(status, text, answers, next) {
   });
 }
 // 着信中は、電話の画面が左右に細かく傾いてブルブル震え、間を置く、を応答するまで繰り返す。
+// スマホでは画面いっぱいに出していて傾けると崩れて見えるため、震わせず、CSS の波紋で着信を伝える。
 let ringTimer = null;
 function startRinging() {
-  if (reducedMotion.matches) return;
+  if (mobile.matches || reducedMotion.matches) return;
   const phoneBody = callScreen.querySelector('.phonebody');
   const {shake, pause, angle, swings} = game.call.ring;
   // CSS の登場アニメーション（transform）とぶつからないよう、rotate で揺らす。まっすぐな向きから始めて、まっすぐに戻す。

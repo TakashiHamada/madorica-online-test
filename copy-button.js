@@ -26,9 +26,9 @@
   function show(text) {
     target = text;
     select();
-    // 筆記ではページと一緒にスクロールするようページの中に、下端の魔法文字ではウィンドウの中に置く。
+    // 筆記ではページと一緒にスクロールするようページの中に、ブラウザの下端の魔法文字ではその行の中に置く。
     // 合格後の見直しの問題は fieldset ごと無効なので、その中には置かない。
-    (text.closest('#written-page') ?? frame).append(button);
+    (text.closest('#written-page, .status') ?? frame).append(button);
     setLabel('ready');
   }
   function hide() {
@@ -44,7 +44,8 @@
     const lines = [...range.getClientRects()].filter(line => line.width > 0);
     if (!lines.length) return;
     const last = lines.at(-1);
-    const area = target.closest('.question, .status').getBoundingClientRect();
+    const area = target.closest('.question, .status');
+    const right = area.getBoundingClientRect().right - parseFloat(getComputedStyle(area).paddingRight);
     const origin = button.parentElement.getBoundingClientRect();
     // 押して表示が長くなっても別の場所へ跳ばないよう、いちばん長い表示が入るかどうかで決める。
     const current = label.textContent;
@@ -54,8 +55,8 @@
     }));
     label.textContent = current;
     const {offsetWidth: width, offsetHeight: height} = button;
-    const fits = last.right + gap + widest <= area.right;
-    const x = fits ? last.right + gap : area.right - width;
+    const fits = last.right + gap + widest <= right;
+    const x = fits ? last.right + gap : right - width;
     const y = fits ? (last.top + last.bottom - height) / 2 : lines[0].top - gap / 2 - height;
     button.style.left = Math.round(x - origin.left - button.parentElement.clientLeft) + 'px';
     button.style.top = Math.round(y - origin.top - button.parentElement.clientTop) + 'px';

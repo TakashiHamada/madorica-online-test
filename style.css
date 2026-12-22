@@ -46,6 +46,12 @@ button canvas{pointer-events:none}
 .micro{font:bold 10px var(--mono);letter-spacing:1.6px}
 dialog{max-width:min(400px,90vw);border:2px solid var(--ink);background:var(--paper);box-shadow:5px 5px var(--ink);padding:0;text-align:center;color:var(--ink)}
 dialog::backdrop{background:#38304377}
+/* 開き直したときの「続きから／最初から」の小窓（app.js の askResume） */
+#resume form{padding:22px 26px}
+#resume h2{margin:0;font-size:18px}
+#resume p{margin:10px 0 18px;font-size:14px;line-height:1.7}
+.resume-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.resume-actions button{padding:10px 20px;font-size:14px}
 /* ウィンドウや電話の画面が現れる動き */
 @keyframes arrive{
   from{opacity:0;transform:scale(.94) translateY(10px)}

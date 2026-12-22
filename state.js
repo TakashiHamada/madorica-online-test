@@ -52,6 +52,19 @@ function gradeWritten(answers, history) {
 // 進行度の段階（content.js の game.progress.stages）が何番目か（0始まり）。
 const stageIndex = id => game.progress.stages.findIndex(stage => stage.id === id);
 
+// 進んだ段階をクッキーに覚え、開き直したときに続きから始められるようにする（app.js の askResume）。
+// 後から段階を増減しても別の場面にずれないよう、番号ではなく id で覚える。段階の途中の回答や配置は覚えない。
+const progressCookie = 'madorica-progress';
+function saveProgress(index) {
+  const {stages, rememberDays} = game.progress;
+  document.cookie = `${progressCookie}=${stages[index].id}; max-age=${rememberDays * 24 * 60 * 60}; SameSite=Lax`;
+}
+// 覚えている段階（0始まり）。まだないか、もうない段階なら最初の段階。
+function savedProgress() {
+  const saved = document.cookie.split('; ').find(cookie => cookie.startsWith(progressCookie + '='));
+  return saved ? Math.max(0, stageIndex(saved.slice(progressCookie.length + 1))) : 0;
+}
+
 // 表示中の画面が進行度の何番目かを返す（0始まり）。
 // クリア画面と隠しの後日談は通話ダイアログの中で進むため、ここではなく call.js が直接番号を指定する。
 function progressIndex(phase, { practicalStep = 0, attempts = 0, jobsiteShared = false, jobsiteUnlocked = false } = {}) {

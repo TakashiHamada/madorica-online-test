@@ -5,6 +5,9 @@
   --plan-shadow-fill:#ff8a1f8c;   /* 影の塗り */
   --plan-shadow-line:#ff7a00;     /* 影の縁 */
   --plan-placeable:#ff7a00;       /* 掴んでいるパーツの縁取り */
+  /* 置けないとき、掴んでいるパーツの、ぶつかっているマスの塗り。delay は、運ぶ途中でちらつかないよう、塗るまで待つ時間 */
+  --plan-blocked-fill:#d3202fa6;
+  --plan-blocked-delay:.15s;
 }
 #practical-page:has(.puzzle) { height:100% }
 .puzzle { display:flex; flex-direction:column; height:100%; min-height:340px; background:#fffdf7 }
@@ -67,6 +70,8 @@
 /* 掴んでいるパーツ。嵌る位置にあるときは縁取る。 */
 .plan-ghost { position:fixed; z-index:10; opacity:.88; filter:drop-shadow(1px 3px 2px #30273555) }
 .plan-ghost * { pointer-events:none }
+.plan-blocked { fill:var(--plan-blocked-fill); opacity:0; transition:opacity .1s }
+.plan-ghost.blocked .plan-blocked { opacity:1; transition-delay:var(--plan-blocked-delay) }
 .plan-ghost.placeable { filter:drop-shadow(0 0 2px var(--plan-placeable)) drop-shadow(0 0 2px var(--plan-placeable)) }
 
 /* 最終問題のとき、ブラウザの下端の左（.zoom-hint：拡大縮小のしかた）と右（.frame-status）に出す魔法文字。
@@ -76,47 +81,74 @@
 .zoom-hint .magic, .frame-status .magic { display:block; font-size:14px }
 .frame-status { margin-left:auto; font:12px var(--mono) }
 
+/* スマホ。間取り図を横いっぱいに広げ、縦に収まらない分は、タブとURL欄も含めてブラウザごとスクロールする。
+   パーツ置き場は、スクロールしても画面の下端（OSバーのすぐ上）に留まる。右端にはメッセージを開くボタンが重なる。 */
 @media (max-width:760px), (pointer:coarse) and (max-height:540px) {
-  .puzzle { padding-bottom:74px }
+  #browser[data-active-tab="practical"]:has(.puzzle) {
+    --tray-height:clamp(102px,18dvh,142px);  /* パーツ置き場の高さ */
+    --magic-row-height:0px;                  /* 最終問題で、画面の下端に魔法文字を出す行の高さ */
+    /* 右下のメッセージを開くボタン（chat.css の #open-chat）を避ける幅 */
+    --chat-button-space:calc(var(--open-chat-margin) + var(--open-chat-size) + 12px);
+    overflow:hidden auto; overscroll-behavior:contain; background:var(--paper);
+  }
+  #browser[data-active-tab="practical"]:has(.puzzle):has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) { --magic-row-height:36px }
+  /* 中のページではスクロールさせず、高さを中身に任せて、外側の #browser をスクロールさせる。 */
+  #browser[data-active-tab="practical"]:has(.puzzle) #viewport { flex:1 0 auto; display:flex; flex-direction:column; overflow:visible }
+  #practical-page:has(.puzzle) { flex:1 0 auto; display:flex; flex-direction:column; height:auto }
+  .puzzle { flex:1 0 auto; height:auto; min-height:0 }
   /* 課題文が1行に収まるよう、問の番号とボタンの下に、横幅いっぱいで置く。 */
   .puzzle-heading { padding:5px 8px; gap:4px; grid-template-columns:1fr auto }
   .puzzle-heading strong { font-size:12px; white-space:nowrap }
   .puzzle-rules { grid-area:2 / 1 / auto / -1; font-size:clamp(11px,3.2vw,13px) }
   .puzzle-actions { gap:4px }
   .puzzle-heading button { padding:4px 6px; font-size:12px }
-  #browser[data-active-tab="practical"] .status:has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) {
-    /* 右端はメッセージを開くボタン（chat.css の #open-chat。右12px・幅52px）を避ける。 */
-    display:flex; position:absolute; left:12px; right:80px; bottom:12px;
-    padding:0; height:44px; border:0; background:none;
+  .puzzle-layout { flex:1 0 auto; display:flex; flex-direction:column; padding:0; gap:0 }
+  .plan-space { flex:1 0 auto; container-type:normal }
+  /* 縦横比は practical-puzzle.js が問の形に合わせて入れる。横に長い画面でも、パーツ置き場と一緒に画面に収まる大きさまでにする。 */
+  .plan-board {
+    width:min(100%, (var(--screen-height) - var(--tray-height) - var(--magic-row-height)) * var(--board-ratio));
+    aspect-ratio:var(--board-ratio); border-inline:0;
   }
-  #browser[data-active-tab="practical"] .status:has(.frame-status:not([hidden])) .connection { display:none }
-  .zoom-hint .magic, .frame-status .magic { font-size:16px; padding:8px 0 }
-  .frame-status { font-size:14px }
-  .puzzle-layout {
-    grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) clamp(102px,18dvh,142px);
-    padding:6px; gap:6px;
-  }
-  .plan-space { grid-row:1 }
+  /* 動かせない盤面（最終問題以外）は、パーツのないところを上下になぞると画面がスクロールする。 */
+  .plan-board:not(.framed) { touch-action:pan-y }
   .plan-tray {
-    display:flex; padding:4px; gap:5px; overflow-x:auto; overflow-y:hidden;
+    order:1; flex:none; height:var(--tray-height); position:sticky; bottom:var(--magic-row-height); z-index:1;
+    display:flex; padding:4px; gap:5px; border-inline:0; overflow-x:auto; overflow-y:hidden;
     scroll-snap-type:x proximity; scrollbar-gutter:auto; scrollbar-width:none;
   }
+  /* 右端のパーツも、送ればメッセージを開くボタンの陰から出せるようにする余白。 */
+  .plan-tray::after { content:''; flex:none; width:var(--chat-button-space) }
   .plan-slot { flex:none; min-height:0; width:calc(4 * var(--unit) + 16px); scroll-snap-align:start }
   /* 斜めに動かしたときにパーツを運ぶかスクロールするかは、practical-puzzle.js の onTrayTouchMove が決める。 */
   .plan-tray,.plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-x }
+
+  #browser[data-active-tab="practical"] .status:has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) {
+    display:flex; position:sticky; bottom:0; z-index:2; height:var(--magic-row-height);
+    padding:0 var(--chat-button-space) 0 12px; border:0; background:var(--paper);
+  }
+  #browser[data-active-tab="practical"] .status:has(.frame-status:not([hidden])) .connection { display:none }
+  .zoom-hint .magic, .frame-status .magic { font-size:16px; padding:5px 0 }
+  .frame-status { font-size:14px }
 }
-/* スマホを横に持ったとき。パーツ置き場を左に戻す。 */
+/* スマホを横に持ったとき。パーツ置き場を左に戻し、パズルだけで画面の高さを使い切る（タブとURL欄は上へスクロールして隠れる）。 */
 @media (max-width:760px) and (orientation:landscape), (pointer:coarse) and (max-height:540px) and (orientation:landscape) {
-  .puzzle { padding:0 75px 0 0; min-height:260px }
+  .puzzle { flex:none; padding:0 var(--chat-button-space) 0 0; height:max(260px,var(--screen-height)) }
   .puzzle header { padding:4px 8px }
   .puzzle-heading { grid-template-columns:auto 1fr auto }
   .puzzle-heading strong { text-align:center }
   .puzzle-heading strong span { display:block }
   .puzzle-rules { grid-area:auto }
-  .puzzle:has(.framed) .plan-tray { margin-bottom:54px }
-  .puzzle-layout { grid-template-columns:30% 1fr; grid-template-rows:minmax(0,1fr) }
-  .plan-space { grid-column:2 }
-  .plan-tray { flex-direction:column; overflow:auto }
+  .puzzle:has(.framed) .plan-tray { margin-bottom:44px }
+  .puzzle-layout { flex:1; display:grid; grid-template-columns:30% 1fr; grid-template-rows:minmax(0,1fr); padding:6px; gap:6px }
+  .plan-space { grid-area:1 / 2; container-type:size }
+  .plan-board { width:min(100cqw,100cqh); aspect-ratio:1; border-inline:1px solid var(--line) }
+  .plan-tray { grid-area:1 / 1; position:static; height:auto; flex-direction:column; border-inline:1px solid var(--line); overflow:auto }
+  .plan-tray::after { content:none }
   .plan-slot { width:100%; height:calc(var(--rows) * var(--unit) + 31px) }
   .plan-tray,.plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-y }
+  /* 魔法文字の行は高さを取らず、パズルの下端に重ねる。文字のほかは、下の盤面を触れるようにする。 */
+  #browser[data-active-tab="practical"] .status:has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) {
+    margin-top:calc(-1 * var(--magic-row-height)); background:none; pointer-events:none;
+  }
+  .status :is(.magic, .copy-button) { pointer-events:auto }
 }

@@ -11,10 +11,12 @@ const indexHtml = read('index.html');
 // 画面に触らないファイルだけを、index.html と同じ順に1つにつないで動かす。
 const sources = ['sound-settings.js', 'content.js', 'content-hints.js', 'state.js', 'chat-replies.js', 'floorplans.js',
   'plan-parts.js', 'written-plan.js', 'company.js', 'jobsite.js', 'ending.js'].map(read);
+// 進行度を覚えるクッキーの代わり。
+const fakeDocument = { cookie: '' };
 const { game, state, soundSettings, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
-  writtenPlan, writtenMap, messageSpell, company, jobsitePage, progressIndex, endingPage, afterStoryPage } =
-  runInNewContext(sources.join('\n') + '\n({game,state,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,messageSpell,company,jobsitePage,progressIndex,endingPage,afterStoryPage})',
-    { icon: () => '', URL, location: { href: 'https://example.com/arg/madorica/?debug&start=10' } });
+  writtenPlan, writtenMap, messageSpell, company, jobsitePage, progressIndex, saveProgress, savedProgress, endingPage, afterStoryPage } =
+  runInNewContext(sources.join('\n') + '\n({game,state,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,messageSpell,company,jobsitePage,progressIndex,saveProgress,savedProgress,endingPage,afterStoryPage})',
+    { icon: () => '', URL, document: fakeDocument, location: { href: 'https://example.com/arg/madorica/?debug&start=10' } });
 
 // ---- ファイルの過不足 ----
 const loadedFiles = [...indexHtml.matchAll(/(?:href|src)="([\w-]+\.(?:css|js))"/g)].map(([, path]) => path);
@@ -298,9 +300,10 @@ test('魔法を使った瞬間は Unity 版と同じく、魔法陣と画面枠�
   for (const path of images) assert.ok(exists(path), path);
   const script = read('spell-cast.js');
   for (const path of images) assert.ok(script.includes(`'${path}'`), path + ' を先に読み込む');
-  // iPhone などの「視差効果を減らす」設定でも、魔法陣と名前は隠さない。
+  // iPhone などの「視差効果を減らす」設定でも、魔法陣と名前は隠さず、魔法陣の回転も止めない。
   const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'));
   assert.doesNotMatch(reduced, /\.cast-(circle|title|border|veil)[^{}]*\{[^}]*(display:none|opacity:0)/);
+  assert.doesNotMatch(reduced, /\.cast-circle[^{}]*\{[^}]*animation/);
 });
 
 test('効果音と曲の音源はすべて assets/sounds にあり、音量は0（鳴らない）〜1（最大）。魔法を唱える音は Unity 版の魔法成功音', () => {
@@ -488,7 +491,7 @@ const solutions = [
   {A:[0,0], B:[2,0], C:[5,0], D:[7,1], E:[3,1], F:[6,3], G:[1,3], H:[2,2]},
   {A:[0,0], B:[4,0], C:[7,0], G:[0,3], H:[7,3], D:[0,6], E:[4,9], F:[7,6]}
 ];
-const {levels, solved, connected, fits, snapPosition, releasePosition, settings} = floorplans;
+const {levels, solved, connected, fits, blockedCells, snapPosition, releasePosition, settings} = floorplans;
 
 test('実技3問とも全パーツを配置でき、外に通じる玄関が1つ。欠落や重なりは不合格', () => {
   assert.equal(levels.length, 3);
@@ -519,6 +522,18 @@ test('落とした位置が少しずれても、許容範囲内なら置ける�
   // 許容範囲より遠い、または近くに置ける場所が無いときは置かない。
   assert.equal(snapPosition(level, placed, 'C', 2 - settings.snapRadius - 0.05, 0), null);
   assert.equal(snapPosition(level, placed, 'C', 0, 0), null);
+});
+test('置けないときは、ほかのパーツと重なるマスと枠の外のマスだけが、ぶつかっているマスになる', () => {
+  // 実技2で書斎を1マス下に置くと、子ども室の正しい場所が2マスふさがる。
+  const placed = new Map(Object.entries(solutions[1]));
+  placed.delete('F');
+  assert.equal(blockedCells(levels[1], placed, 'F', 6, 3).length, 0);
+  placed.set('D', [7,2]);
+  assert.equal(snapPosition(levels[1], placed, 'F', 6, 3), null);
+  const cells = Array.from(blockedCells(levels[1], placed, 'F', 6, 3), cell => [...cell]);
+  assert.equal(cells.length, 2);
+  // 枠の外（右へ1マスはみ出す）も数える。
+  assert.deepEqual(Array.from(blockedCells(levels[0], new Map(), 'C', 3, 0), cell => [...cell]), [[1,0], [1,1]]);
 });
 test('実技1は枠に収まってもドアが合わなければ不合格', () => {
   const first = new Map(Object.entries(solutions[0]));
@@ -604,6 +619,26 @@ test('進行度は全11段階。筆記は初回送信・URLの案内・魔法就
   for (const {id, spells = []} of stages.slice(at('jobsite2'))) assert.ok(spells.includes('unlock'), id);
   // トビダースは実技の最終問題で覚えるので、それより前の段階では覚えていない。
   for (const {id, spells = []} of stages.slice(0, at('hired'))) assert.ok(!spells.includes('expand'), id);
+});
+
+test('進んだ段階をクッキーに覚え、開き直したときに同じ段階を読み戻す', () => {
+  const {stages, rememberDays} = game.progress;
+  stages.forEach(({id}, index) => {
+    saveProgress(index);
+    const [pair, ...attributes] = fakeDocument.cookie.split('; ');
+    assert.ok(attributes.includes('max-age=' + rememberDays * 86400), 'ブラウザーを閉じても残る');
+    // ブラウザーは属性を除き、ほかのクッキーと並べて返す。
+    for (const cookie of [pair, 'a=1; ' + pair, pair + '; b=2']) {
+      fakeDocument.cookie = cookie;
+      assert.equal(savedProgress(), index, id);
+    }
+  });
+  // まだ覚えていないとき、もうない段階、名前の似たほかのクッキーは、最初の段階として扱う。
+  for (const cookie of ['', 'a=1', 'madorica-progress=', 'madorica-progress=gone', 'x-madorica-progress=ending']) {
+    fakeDocument.cookie = cookie;
+    assert.equal(savedProgress(), 0, cookie);
+  }
+  assert.ok(game.resume.heading && game.resume.continueLabel);
 });
 
 test('最初から使える魔法はタスケーテだけで、同期の台詞に出てきても覚えるボタンにはならない', () => {
@@ -709,7 +744,11 @@ test('クリア画面は物語・Xへの投稿・Switch 2版の案内を1枚に�
     assert.ok(page.lastIndexOf('</section>') < page.indexOf('restart-button'));
     assert.ok(page.includes(game.restartLabel));
   }
-  assert.ok(ending.indexOf('ending-fiction') < ending.indexOf('restart-button'));
+  // 制作クレジットはクリア画面だけに、注記と「最初から遊ぶ」の間に置く。
+  const creditsAt = ending.indexOf('class="ending-credits"');
+  assert.ok(ending.indexOf('ending-fiction') < creditsAt && creditsAt < ending.indexOf('restart-button'));
+  for (const {role, name} of game.ending.credits.roles) assert.ok(ending.includes(`<dt>${role}</dt><dd>${name}</dd>`), role);
+  assert.ok(!after.includes('ending-credits'));
   assert.ok(ending.includes(game.ending.promotion.storeUrl));
   assert.ok(ending.includes('みんなで探せ！'));
   assert.ok(!after.includes(game.ending.promotion.storeUrl));

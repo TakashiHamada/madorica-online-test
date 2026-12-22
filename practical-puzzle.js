@@ -3,7 +3,7 @@
 // 最終問題だけは真ん中に黒い中庭があり、そのまわりの白いところが本当の枠になっている。
 // トビダースを使うとホイールとピンチで拡大縮小でき、縮小すると枠の外側の黒が見えて、白いところに置けるようになる。
 const practicalPuzzle = (() => {
-  const {levels, settings, snapPosition, releasePosition, solved} = floorplans;
+  const {levels, settings, snapPosition, blockedCells, releasePosition, solved} = floorplans;
   // 画面の部品。root は実技のページで、パズルを出していない間は null。
   let root = null, board, layer, tray, observer;
   // 今の問（0始まり）とその間取り、mount で受け取った呼び出し先。
@@ -37,9 +37,11 @@ const practicalPuzzle = (() => {
     drawBoard();
   }
   function drawBoard() {
-    const side = Math.min(board.clientWidth, board.clientHeight);
-    const span = Math.max(level.width, level.height);
-    const base = hasCourtyard() ? side / settings.framedViewCells : Math.min(settings.maxCell, side / (span + settings.boardMargin));
+    const {clientWidth: width, clientHeight: height} = board;
+    const margin = mobile.matches ? settings.mobileBoardMargin : settings.boardMargin;
+    const maxCell = mobile.matches ? settings.mobileMaxCell : settings.maxCell;
+    const base = hasCourtyard() ? Math.min(width, height) / settings.framedViewCells
+      : Math.min(maxCell, width / (level.width + margin), height / (level.height + margin));
     const unit = base * zoom;
     // 盤面からはみ出した分だけ動かせる。
     const limitX = Math.max(0, (unit * level.width - board.clientWidth) / 2);
@@ -111,6 +113,7 @@ const practicalPuzzle = (() => {
     const rect = source.getBoundingClientRect();
     const ghost = planPieces.piece(id, plan);
     ghost.classList.add('plan-ghost');
+    planPieces.addBlockedMark(ghost);
     document.body.append(ghost);
     const shadow = planPieces.shadow(plan);
     layer.append(shadow);
@@ -141,10 +144,14 @@ const practicalPuzzle = (() => {
     ghost.style.top = (event.clientY - height * grabY) + 'px';
   }
   // 嵌る位置があるときだけ、そこに掴んでいるパーツの形の影を出し、掴んでいるパーツも縁取る。
+  // 無いときは、掴んでいるパーツのうち、ぶつかっているマスを赤く塗る。
   function showShadow(event) {
-    const {position} = dropTarget(event);
+    const {position, blocked} = dropTarget(event);
     drag.shadow.hidden = !position;
     drag.ghost.classList.toggle('placeable', !!position);
+    drag.ghost.classList.toggle('blocked', blocked.length > 0);
+    // 消えるときは、塗ったマスの形を残したまま薄くする。
+    if (blocked.length) planPieces.markBlocked(drag.ghost, blocked);
     if (!position) {
       if (drag.shown && drag.shown.hiddenAt === null) drag.shown.hiddenAt = event.timeStamp;
       return;
@@ -152,7 +159,7 @@ const practicalPuzzle = (() => {
     drag.shown = {position, hiddenAt: null};
     moveToCell(drag.shadow, position);
   }
-  // 今離したらどうなるか。盤面の上なら、嵌るマス（置けなければ null）も返す。
+  // 今離したらどうなるか。盤面の上なら、嵌るマス（置けなければ null）と、置けないときにぶつかっているマスも返す。
   function dropTarget(event) {
     const {id, plan, grabX, grabY} = drag;
     const bounds = layer.getBoundingClientRect();
@@ -163,7 +170,11 @@ const practicalPuzzle = (() => {
     const area = !hasCourtyard() ? level.occupied : revealed ? level.allCells : level.courtyard;
     const hit = document.elementFromPoint(event.clientX, event.clientY);
     const onBoard = board.contains(hit);
-    return {hit, onBoard, x, y, position: onBoard ? snapPosition(level, placed, id, x, y, area) : null};
+    const position = onBoard ? snapPosition(level, placed, id, x, y, area) : null;
+    const colliding = onBoard && !position ? blockedCells(level, placed, id, Math.round(x), Math.round(y), area) : [];
+    // 置いてよいマスにまったく掛かっていない（枠の外を通っているだけの）ときは、赤くしない。
+    const touchesArea = plan.cells.some(([cellX, cellY]) => area.has((Math.round(x) + cellX) + ',' + (Math.round(y) + cellY)));
+    return {hit, onBoard, x, y, position, blocked: touchesArea ? colliding : []};
   }
   function drop(event) {
     const {id, source, shown} = drag;
@@ -241,6 +252,10 @@ const practicalPuzzle = (() => {
       drag.decided = true;
     }
     if (event.cancelable) event.preventDefault();
+  }
+  // スマホの盤面は、パーツのないところを上下になぞると画面がスクロールする。置いたパーツを運んでいる間は、スクロールを始めさせない。
+  function onBoardTouchMove(event) {
+    if (drag && event.cancelable) event.preventDefault();
   }
   // 横に x、縦に y だけ動いた指が、トレイのスクロールか。スクロールする余地のないトレイや、パソコン向けの並びでは、いつも運ぶ。
   function isTrayScroll(x, y) {
@@ -351,6 +366,9 @@ const practicalPuzzle = (() => {
     board = root.querySelector('.plan-board');
     layer = board.firstElementChild;
     board.classList.toggle('framed', hasCourtyard());
+    // スマホの盤面の縦横比。枠の上下に使わない余白を作らないよう、問の形に合わせる。最終問題は拡大縮小するので正方形にする。
+    const {mobileBoardMargin} = settings;
+    board.style.setProperty('--board-ratio', hasCourtyard() ? 1 : (level.width + mobileBoardMargin) / (level.height + mobileBoardMargin));
     // 黒く塗るのは、パーツを置けそうに見えるところ。最終問題では中庭（本当の枠ではないほう）を塗る。
     const ground = hasCourtyard() ? level.courtyard : level.occupied;
     layer.style.setProperty('--cols', level.width);
@@ -365,6 +383,7 @@ const practicalPuzzle = (() => {
       tray.append(slot);
     }
     board.addEventListener('wheel', onWheel, {passive: false});
+    board.addEventListener('touchmove', onBoardTouchMove, {passive: false});
     tray.addEventListener('touchmove', onTrayTouchMove, {passive: false});
     observer.observe(board);
     observer.observe(tray);

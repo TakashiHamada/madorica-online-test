@@ -170,6 +170,17 @@
     </div>
     <div class="spell-pointer" aria-hidden="true" hidden></div>
   </dialog>
+  <!-- 途中まで進めて開き直したとき、始める前に出す小窓（app.js の askResume）。 -->
+  <dialog id="resume" aria-labelledby="resume-heading" aria-describedby="resume-stage">
+    <form method="dialog">
+      <h2 id="resume-heading"></h2>
+      <p id="resume-stage"></p>
+      <div class="resume-actions">
+        <button class="primary" id="resume-continue" value="continue" autofocus></button>
+        <button class="plain" id="resume-restart" value="restart"></button>
+      </div>
+    </form>
+  </dialog>
   <!-- 電話とクリア画面。場面が変わると .call-screen の中だけを描き直す。始まったら閉じられないように closedby="none" を付ける（call.js）。 -->
   <dialog id="call" closedby="none" aria-label="マドリカ社長からの電話"><div class="call-screen"></div></dialog>
 </body>

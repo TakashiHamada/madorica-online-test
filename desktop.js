@@ -17,6 +17,8 @@ function bringForward(id) {
     showUnread();
   } else if ($('#chat').contains(document.activeElement)) {
     document.activeElement.blur();
+    // iPhone では、入力中にキーボードが画面全体を押し上げ、閉じた後もずれたまま上のタブが隠れることがあるので、戻しておく。
+    if (mobile.matches) scrollTo(0, 0);
   }
   if (!$('#chat').hidden) playWaitingOpening();
 }

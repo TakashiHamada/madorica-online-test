@@ -128,5 +128,12 @@ const planPieces = (() => {
     const outline = plan.edges.map(({x, y, side}) => ({N: `M${x} ${y}h1`, E: `M${x+1} ${y}v1`, S: `M${x} ${y+1}h1`, W: `M${x} ${y}v1`})[side]).join('');
     return planElement('plan-shadow', plan, `<path class="plan-shadow-fill" d="${floorPath(plan)}"/><path class="plan-shadow-line" d="${outline}"/>`);
   }
-  return {piece, shadow};
+  // 掴んでいるパーツに、ぶつかっているマスの印を重ねる。塗るマスは markBlocked で決める。
+  function addBlockedMark(element) {
+    element.querySelector('svg').insertAdjacentHTML('beforeend', '<path class="plan-blocked"/>');
+  }
+  function markBlocked(element, cells) {
+    element.querySelector('.plan-blocked').setAttribute('d', floorPath({cells}));
+  }
+  return {piece, shadow, addBlockedMark, markBlocked};
 })();

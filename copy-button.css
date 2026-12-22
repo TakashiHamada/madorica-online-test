@@ -4,8 +4,8 @@
   --copy-button-height:28px;
   --copy-button-text:12px;
 }
-/* 筆記のページの中に置いたボタンが、文と一緒にスクロールするようにする。 */
-#written-page{position:relative}
+/* 筆記のページと、ブラウザの下端の行の中に置いたボタンが、文と一緒に動くようにする。 */
+#written-page,.status{position:relative}
 .copy-button{
   position:absolute;z-index:1;display:flex;align-items:center;gap:5px;
   height:var(--copy-button-height);padding:0 10px 0 7px;

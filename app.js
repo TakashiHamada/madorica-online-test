@@ -14,14 +14,15 @@ function showDebugMenu() {
     location.search = urlParams.toString();
   };
 }
-// 始める段階（0始まり）。指定がないか範囲外なら最初から。
+// 途中開始で指定された段階（0始まり）。指定がないか範囲外なら null。
 function requestedStart() {
   const number = Number(urlParams.get('start'));
-  return debugMode && Number.isInteger(number) && number >= 1 && number <= game.progress.stages.length ? number - 1 : 0;
+  return debugMode && Number.isInteger(number) && number >= 1 && number <= game.progress.stages.length ? number - 1 : null;
 }
 
-// クリア画面と隠しの後日談の「最初から遊ぶ」。進行の状態は読み込み直すとすべて消えるので、途中開始の指定だけを外して開き直す。
+// クリア画面と隠しの後日談の「最初から遊ぶ」。覚えている段階を最初に戻し、途中開始の指定を外して開き直す。
 function restartGame() {
+  saveProgress(0);
   urlParams.delete('start');
   const query = urlParams.toString();
   location.href = location.pathname + (query && '?' + query);
@@ -58,6 +59,22 @@ function startAt(index) {
   if (reached('epilogue')) showAfterStory();
 }
 
+// 途中まで進めて開き直したとき、続きから始めるか最初から始めるかを選んでもらう。index は覚えている段階。
+// 場面を出すと覚えている段階が書き換わるため、選ぶまでは何も始めない。Esc などで閉じたときは続きから始める。
+function askResume(index) {
+  const {stages} = game.progress;
+  const dialog = $('#resume');
+  $('#resume-heading').textContent = game.resume.heading;
+  $('#resume-stage').textContent = `${stages[index].label}（${index + 1} / ${stages.length}）`;
+  $('#resume-continue').textContent = game.resume.continueLabel;
+  $('#resume-restart').textContent = game.restartLabel;
+  dialog.addEventListener('close', () => startAt(dialog.returnValue === 'restart' ? 0 : index), {once: true});
+  dialog.showModal();
+}
+
 if (debugMode) showDebugMenu();
 drawIcons(document);
-startAt(requestedStart());
+const requested = requestedStart();
+const resumable = savedProgress();
+if (requested === null && resumable > 0) askResume(resumable);
+else startAt(requested ?? 0);

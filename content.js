@@ -26,6 +26,8 @@ const game = {
   // jobsite1 以降から途中開始すると、魔法就職のURLを案内した会話（jobsiteIntro）も済んだ状態で始まる。
   progress: {
     debug: false,
+    // 進んだ段階をクッキーに覚えておく日数（state.js の saveProgress）。ブラウザーによっては、これより早く消える。
+    rememberDays: 365,
     stages: [
       { id: 'home', label: '会社案内', note: 'マドリカ不動産のトップページ。ゲーム開始時の画面。' },
       { id: 'written', label: 'Web試験（筆記）', note: '筆記の全5問。初めて「回答を送信する」を押すまで。' },
@@ -47,7 +49,7 @@ const game = {
     name: 'マドリカ社長',
     // 採用画面がフェードアウトして真っ黒になるまで（fadeOut）と、真っ黒のまま着信を待つ時間（darkBeforeRing）
     fadeOut: 2000, darkBeforeRing: 1200,
-    // 着信中の振動。shake の間だけ震え、pause だけ止まる、を応答するまで繰り返す。
+    // 着信中の振動（PCだけ。スマホは震えず波紋が広がる。速さや大きさは call.css の --ripple-*）。shake の間だけ震え、pause だけ止まる、を応答するまで繰り返す。
     // angle は左右に傾く角度（度）、swings は1回の震えの間に傾く回数（多いほど細かく速い）
     ring: { shake: 600, pause: 1200, angle: 1.5, swings: 12 },
     // 社長の質問と、返事の選択肢。文中の \n は改行。どれを選んでも次へ進む。
@@ -199,7 +201,7 @@ const game = {
   //   titleDuration: 名前を出しておく時間。過ぎたら名前を消して暗さを戻し、魔法ごとの演出が始まる（Unity 版も2秒）
   //   veilFadeOut  : 名前を消すとき、暗転が明ける時間（Unity 版でまぶたが開く 0.25秒）
   //   circleFadeOut: 魔法ごとの演出が終わってから、魔法陣と画面枠が消える時間（Unity 版の魔法陣のフェードアウト 0.5秒）
-  // 端末の「視差効果を減らす」設定のときも長さは同じで、魔法陣は回さず、魔法ごとの演出は省いてすぐに変化させる。
+  // 端末の「視差効果を減らす」設定のときも長さは同じで、魔法陣も同じように回すが、魔法ごとの演出は省いてすぐに変化させる。
   // 色・大きさ・回転の速さは spell-cast.css、画像は assets/magic。
   spellCastIntro: { fadeIn: 250, titleDuration: 2000, veilFadeOut: 250, circleFadeOut: 500 },
   // 魔法を覚えたダイアログの最後に出す案内。表示中は画面左下のスタートボタンに矢印が向く。
@@ -336,7 +338,7 @@ const game = {
         '画面を見るのは1人だけ。\n見えた景色を言葉で伝え、\nみんなで間取り図を組み立てる協力パズル。',
         '正確な間取り図ができたら、脱出魔法で友人を救い出しましょう。'
       ],
-      genre: 'みんなで遊ぶ協力パズル',
+      genre: 'テーブルを囲む、紙と言葉の脱出パズル',
       title: 'みんなで探せ！\nマドリカ不動産の出口',
       platform: 'Nintendo Switch™ 2',
       storeLabel: 'Nintendo Storeで見る',
@@ -344,10 +346,24 @@ const game = {
       // ストアのボタンのすぐ下に出すキービジュアル
       keyVisual: { image: 'assets/ending/key-visual.webp', alt: '「みんなで探せ！マドリカ不動産の出口」のキービジュアル。間取り図の上に、扉から駆け出す人のロゴ' }
     },
-    fiction: 'このゲームは「みんなで探せ！マドリカ不動産の出口」の番外編WebARGです。\n登場する人物・団体はすべて架空です。'
+    fiction: 'このゲームは「みんなで探せ！マドリカ不動産の出口」の番外編WebARGです。\n登場する人物・団体はすべて架空です。',
+    // 制作クレジット。「最初から遊ぶ」のすぐ上に出す。見出しと役割の書き方は三栖田えれ(β)（elevator-crash-map）に合わせる。
+    credits: {
+      heading: 'WebARG制作',
+      roles: [
+        {role: '謎制作', name: 'okuta, Takashi Hamada'},
+        {role: 'Web実装', name: 'Takashi Hamada'},
+        {role: 'グラフィック', name: 'RAM, OpenAI'}
+      ]
+    }
   },
   // クリア画面と隠しの後日談の一番下に出す、ゲームを最初からやり直すボタン
   restartLabel: '最初から遊ぶ',
+  // 途中まで進めて開き直したときに出す小窓（app.js の askResume）。もう1つのボタンは restartLabel を使う
+  resume: {
+    heading: '前回の続きがあります',
+    continueLabel: '続きから'
+  },
   // クリア画面でタスケーテを使うと読める、隠しの後日談（ending.js）。クリア画面と同じ形で、ストアの案内はない。
   // タスケーテは最初から使えるので、誰でもここへ進める。
   afterStory: {
