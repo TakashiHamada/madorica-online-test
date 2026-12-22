@@ -82,7 +82,8 @@
 .frame-status { margin-left:auto; font:12px var(--mono) }
 
 /* スマホ。間取り図を横いっぱいに広げ、縦に収まらない分は、タブとURL欄も含めてブラウザごとスクロールする。
-   パーツ置き場は、スクロールしても画面の下端（OSバーのすぐ上）に留まる。右端にはメッセージを開くボタンが重なる。 */
+   パーツ置き場は間取り図のすぐ下に置き、縦に余った分はその下に空ける。画面が小さくて収まらないときは、間取り図の大きさを優先し、
+   画面の下端（OSバーのすぐ上）に留める。このときは、右端にメッセージを開くボタンが重なってよい。 */
 @media (max-width:760px), (pointer:coarse) and (max-height:540px) {
   #browser[data-active-tab="practical"]:has(.puzzle) {
     --tray-height:clamp(102px,18dvh,142px);  /* パーツ置き場の高さ */
@@ -103,7 +104,7 @@
   .puzzle-actions { gap:4px }
   .puzzle-heading button { padding:4px 6px; font-size:12px }
   .puzzle-layout { flex:1 0 auto; display:flex; flex-direction:column; padding:0; gap:0 }
-  .plan-space { flex:1 0 auto; container-type:normal }
+  .plan-space { flex:none; container-type:normal }
   /* 縦横比は practical-puzzle.js が問の形に合わせて入れる。横に長い画面でも、パーツ置き場と一緒に画面に収まる大きさまでにする。 */
   .plan-board {
     width:min(100%, (var(--screen-height) - var(--tray-height) - var(--magic-row-height)) * var(--board-ratio));
