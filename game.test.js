@@ -725,12 +725,18 @@ test('クリア画面は物語・Xへの投稿・Switch 2版の案内を1枚に�
     .map(([, href]) => new URL(href.replaceAll('&amp;', '&')).searchParams);
   const [endingShare] = shareTexts(ending);
   const [afterShare] = shareTexts(after);
-  assert.equal(endingShare.get('text'), game.ending.share.text);
-  assert.equal(afterShare.get('text'), game.afterStory.share.text);
-  assert.ok(afterShare.get('text').includes('真の真相'));
-  // どこで開いていても、本番の公開先のURLを添える。
+  // 本文の下に、ストア、共有ページの順でURLが並ぶ。どこで開いていても、本番の公開先のURLを使う。
+  for (const [posted, {text, page}] of [[endingShare, game.ending.share], [afterShare, game.afterStory.share]])
+    assert.equal(posted.get('text'), `${text}\n${promotion.storeUrl}\nhttps://gift10.net/arg/madorica-online-test/${page}`);
+  // 2通は別の内容で、後日談への行き方（タスケーテ）は書かない。解き明かす謎のない物語なので「真相」とも書かない。
+  assert.notEqual(endingShare.get('text'), afterShare.get('text'));
+  for (const share of [endingShare, afterShare])
+    for (const word of ['真相', game.spells.rescue.name]) assert.ok(!share.get('text').includes(word), word);
   for (const share of [endingShare, afterShare]) {
-    assert.equal(share.get('url'), 'https://gift10.net/arg/madorica-online-test/');
+    // Xの数え方：URLは長さによらず23、半角は1、全角は2で、合計280まで。
+    const counted = share.get('text').replace(/https:\S+/g, 'x'.repeat(23));
+    const length = [...counted].reduce((sum, letter) => sum + (letter.codePointAt(0) < 0x1100 ? 1 : 2), 0);
+    assert.ok(length <= 280, `Xの上限を超えている（${length}）`);
     for (const tag of ['#WebARG', '#マドリカ不動産', '#NintendoSwitch2']) assert.ok(share.get('text').includes(tag), tag);
   }
   // クリア画面のXへの投稿は、物語の最後の文と結びの間に置く。
@@ -751,8 +757,21 @@ test('クリア画面は物語・Xへの投稿・Switch 2版の案内を1枚に�
   assert.ok(!after.includes('ending-credits'));
   assert.ok(ending.includes(game.ending.promotion.storeUrl));
   assert.ok(ending.includes('みんなで探せ！'));
-  assert.ok(!after.includes(game.ending.promotion.storeUrl));
   assert.ok(!after.includes('store-button'));
+});
+
+test('SNSに出す画像は、トップページとXへの投稿に添える2つの共有ページで別々で、どれもファイルがある', () => {
+  const images = [['index.html', ''], ...[game.ending.share, game.afterStory.share].map(({page}) => [page, page])].map(([path, url]) => {
+    const html = read(path);
+    const content = name => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]+)"`))?.[1];
+    assert.equal(content('og:url'), game.siteUrl + url, path);
+    assert.equal(content('twitter:card'), 'summary_large_image', path);
+    const image = content('og:image');
+    assert.ok(image.startsWith(game.siteUrl), image);
+    assert.ok(exists(image.slice(game.siteUrl.length).replace(/\?.*/, '')), image);
+    return image;
+  });
+  assert.equal(new Set(images).size, images.length);
 });
 
 test('嵌る影が見えていれば、離す瞬間に座標がぶれてもその位置に嵌る', () => {

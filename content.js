@@ -325,10 +325,16 @@ const game = {
     // 結びの文と、そのすぐ上に出す挿絵
     afterwordPicture: { image: 'assets/ending/overtime.webp', alt: '貼り紙だらけの暗いオフィスで、ひざを抱えて頭を悩ませる社員' },
     afterword: 'トイレに閉じこもって、\n無限に続く残業に頭を抱える社員が1人。\nそんな同期を救えるのは、\n同じ魔法学校の、アイツらだけ。',
-    // Xへの投稿。三栖田えれ(β)（elevator-crash-map）のクリア画面と同じく、本文・ハッシュタグ・番外編の注記に、上の siteUrl を添える。
+    // Xへの投稿。三栖田えれ(β)（elevator-crash-map）のクリア画面と同じく、本文・ハッシュタグ・番外編の注記にURLを添える。
+    // URLは2つで、Nintendo Store（下の promotion.storeUrl）、共有ページ（page）の順に、ending.js の shareUrl が付け足す。
+    // page は siteUrl から見た場所。Xの投稿に出る画像はページごとに1枚なので、クリア画面と隠しの後日談でページを分けている（画像は assets/ogp）。
+    // Xの上限は全角140字分で、残りは数文字しかない。長くしたら game.test.js で確かめる。
+    // 本文は、社員になった主人公の近況報告として書く。ここは【入社報告】、隠しの後日談（afterStory.share）は【後日談】で、2通で続きものになる。
+    // 後日談があることは見せるが、行き方（タスケーテを使うこと）は投稿に書かない。
     share: {
-      label: 'Xで結果を共有する',
-      text: 'あなたはマドリカ不動産に入社した。\n#WebARG #マドリカ不動産 #NintendoSwitch2\n\n※このゲームは「みんなで探せ！マドリカ不動産の出口」の番外編WebARGです。'
+      label: 'Xで入社を報告する',
+      page: 'share/joined.html',
+      text: '【入社報告】マドリカ不動産の採用試験に合格し、入社しました。\n終業の鐘は、まだ一度も鳴っていません。\n\n#WebARG #マドリカ不動産 #NintendoSwitch2\n\n※このゲームは「みんなで探せ！マドリカ不動産の出口」の番外編WebARGです。'
     },
     // Switch 2版の案内。紹介文はストアの紹介文（madorica-moa の store-text）から。
     promotion: {
@@ -382,10 +388,11 @@ const game = {
       '出口のないこの会社は、誰かを閉じ込めるためではなく、\n誰かが迎えに来るのを待つために作られたのかもしれない。\n社長自身もその1人なのだろうか？',
       'スマホに、ひとことだけ打ち込んだ。\n「待ってる」'
     ],
-    heading: 'あなたは、マドリカ不動産の\n真の真相にたどり着いた。',
+    heading: 'あなたの「タスケーテ」は、\n同期のもとに届きました。',
     share: {
-      label: 'Xで真相を共有する',
-      text: 'あなたはマドリカ不動産の真の真相にたどり着いた。\n#WebARG #マドリカ不動産 #NintendoSwitch2\n\n※このゲームは「みんなで探せ！マドリカ不動産の出口」の番外編WebARGです。'
+      label: 'Xで近況を報告する',
+      page: 'share/after-story.html',
+      text: '【後日談】マドリカ不動産のトイレの個室で、同期の迎えを待っています。\nみんなが、出口を探してくれるそうです。\n\n#WebARG #マドリカ不動産 #NintendoSwitch2\n\n※このゲームは「みんなで探せ！マドリカ不動産の出口」の番外編WebARGです。'
     }
   }
 };

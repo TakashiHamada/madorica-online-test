@@ -5,15 +5,15 @@
 // 属性値に入れる文字列（URL）の & と " を逃がす。
 const attributeText = text => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
 
-// X の投稿画面のURL。三栖田えれ(β)と同じく、本文に投稿するページのURLを添える。
-function shareUrl(text, siteUrl = game.siteUrl || new URL('./', location.href).href) {
+// X の投稿画面のURL。本文の下に、ストアと共有ページのURLを1行ずつ添える。
+// Xは投稿の中の1つのURLの画像だけを出すので、画像を出したい共有ページを最後に置く。
+function shareUrl({text, page}, siteUrl = game.siteUrl || new URL('./', location.href).href) {
   const share = new URL('https://twitter.com/intent/tweet');
-  share.searchParams.set('text', text);
-  share.searchParams.set('url', siteUrl);
+  share.searchParams.set('text', [text, game.ending.promotion.storeUrl, new URL(page, siteUrl).href].join('\n'));
   return share.href;
 }
-function shareButton({label, text}) {
-  return `<a class="share-button" href="${attributeText(shareUrl(text))}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">𝕏</span> ${label} <span aria-hidden="true">↗</span></a>`;
+function shareButton(share) {
+  return `<a class="share-button" href="${attributeText(shareUrl(share))}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">𝕏</span> ${share.label} <span aria-hidden="true">↗</span></a>`;
 }
 // ページの一番下に置く、控えめな「最初から遊ぶ」。押したときの動きは call.js の showStoryPage で付ける。
 const restartButton = () => `<p class="ending-restart"><button type="button" class="restart-button">${game.restartLabel}</button></p>`;
