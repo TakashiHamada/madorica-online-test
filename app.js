@@ -20,6 +20,13 @@ function requestedStart() {
   return debugMode && Number.isInteger(number) && number >= 1 && number <= game.progress.stages.length ? number - 1 : 0;
 }
 
+// クリア画面と隠しの後日談の「最初から遊ぶ」。進行の状態は読み込み直すとすべて消えるので、途中開始の指定だけを外して開き直す。
+function restartGame() {
+  urlParams.delete('start');
+  const query = urlParams.toString();
+  location.href = location.pathname + (query && '?' + query);
+}
+
 // 進行度の index 番目の段階から始める。そこまでに済んでいるはずの会話・回答・魔法をそろえてから、場面を出す。
 function startAt(index) {
   const {id, spells = []} = game.progress.stages[index];

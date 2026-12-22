@@ -604,6 +604,16 @@ test('クリア画面は物語・Xへの投稿・Switch 2版の案内を1枚に�
     assert.equal(share.get('url'), 'https://example.com/arg/madorica/');
     assert.ok(share.get('text').includes('#WebARG'));
   }
+  // クリア画面のXへの投稿は、見出しと物語の間に置く。
+  const shareAt = ending.indexOf('share-button');
+  assert.ok(shareAt > ending.indexOf('<h1') && shareAt < ending.indexOf('ending-story'));
+  // 「最初から遊ぶ」は、どちらのページでも一番下に1つだけ置く。
+  for (const page of [ending, after]) {
+    assert.equal(page.split('class="restart-button"').length, 2);
+    assert.ok(page.lastIndexOf('</section>') < page.indexOf('restart-button'));
+    assert.ok(page.includes(game.restartLabel));
+  }
+  assert.ok(ending.indexOf('ending-fiction') < ending.indexOf('restart-button'));
   assert.ok(ending.includes(game.ending.promotion.storeUrl));
   assert.ok(ending.includes('みんなで探せ！'));
   assert.ok(!after.includes(game.ending.promotion.storeUrl));

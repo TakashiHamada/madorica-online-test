@@ -15,6 +15,8 @@ function shareUrl(text, siteUrl = game.siteUrl || new URL('./', location.href).h
 function shareButton({label, text}) {
   return `<a class="share-button" href="${attributeText(shareUrl(text))}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">𝕏</span> ${label} <span aria-hidden="true">↗</span></a>`;
 }
+// ページの一番下に置く、控えめな「最初から遊ぶ」。押したときの動きは call.js の showStoryPage で付ける。
+const restartButton = () => `<p class="ending-restart"><button type="button" class="restart-button">${game.restartLabel}</button></p>`;
 // 挿絵。読み込む前から場所を空けておき、読んでいる途中で文章がずれないように、縦横の大きさも書く。
 const storyPicture = ({image, alt}) => `<img class="ending-picture" src="${image}" alt="${attributeText(alt)}" width="1280" height="720">`;
 // 物語や紹介文を並べる。文字列は段落、{image, alt} は挿絵になる。
@@ -26,12 +28,12 @@ function endingPage() {
     <header class="ending-opening">
       <p class="ending-label">${congratulations}</p>
       <h1 id="ending-title">${heading}</h1>
+      ${shareButton(share)}
     </header>
     <div class="ending-story">${storyParagraphs(story)}</div>
     <section class="ending-close">
       ${storyPicture(afterwordPicture)}
       <p class="ending-afterword">${afterword}</p>
-      ${shareButton(share)}
     </section>
     <section class="ending-promotion" aria-labelledby="promotion-title">
       <p class="ending-question">${promotion.question}</p>
@@ -42,6 +44,7 @@ function endingPage() {
       <a class="store-button" href="${attributeText(promotion.storeUrl)}" target="_blank" rel="noopener noreferrer">${promotion.storeLabel} <span aria-hidden="true">↗</span></a>
     </section>
     <p class="ending-fiction">${fiction}</p>
+    ${restartButton()}
   </article>`;
 }
 
@@ -55,5 +58,6 @@ function afterStoryPage() {
       <h1 id="after-story-title">${heading}</h1>
       ${shareButton(share)}
     </section>
+    ${restartButton()}
   </article>`;
 }

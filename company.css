@@ -13,9 +13,6 @@
   --gold: #ffe18a;
   --slogan-size: 4.15cqw;
   --portrait-size: 174px;
-  --portrait-eye-brush: .92;
-  --portrait-face-brush: .3;
-  --portrait-brim-angle: -13deg;
   --serif: "Hiragino Mincho ProN", "YuMincho", "Yu Mincho", "MS PMincho", "Noto Serif CJK JP", serif;
   container-type: inline-size;
   width: min(100%, var(--page-width));
@@ -183,22 +180,28 @@
 .company-side table { font-size: .875rem; background: white }
 .company-side figure { margin: 16px 0; text-align: center }
 .company-portrait {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
   width: min(100%, var(--portrait-size));
   margin: 0 auto 6px;
   border: 3px double #967354;
   padding: 3px;
   background: white;
 }
-.company-portrait img {
+/* 社長の写真（company.js の presidentPhoto）。社長からの電話（call.css）でも使うため、.home の外でも表示できるようにする。 */
+.president-photo {
+  --portrait-eye-brush: .92;
+  --portrait-face-brush: .3;
+  --portrait-brim-angle: -13deg;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.president-photo img {
   grid-area: 1 / 1;
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
 }
 /* 写真中央の半分に筆跡を重ね、つばの傾きに沿って目元を濃くする。 */
-.company-portrait::after {
+.president-photo::after {
   content: "";
   grid-area: 1 / 1;
   place-self: center;

@@ -14,6 +14,9 @@ const company = {
   ]
 };
 
+// 社長の写真に筆跡を重ねたもの（company.css の .president-photo）。会社案内の「社長ご挨拶」と、社長からの電話（call.js）で使う。
+const presidentPhoto = alt => `<div class="president-photo"><img src="${company.images.president}" alt="${alt}" decoding="sync"></div>`;
+
 function homepage(reviewingHome) {
   const { images, visitor, jobs } = company;
   const positions = jobs.map(([symbol, name, description]) => `
@@ -68,13 +71,11 @@ function homepage(reviewingHome) {
         <section id="company-message" data-assemble="late">
           <h2>社長ご挨拶<small lang="en">MESSAGE</small></h2>
           <figure>
-            <div class="company-portrait">
-              <img src="${images.president}" alt="赤い魔女帽のつばで目元を隠し、にやりと笑うマドリカ社長">
-            </div>
+            <div class="company-portrait">${presidentPhoto('赤い魔女帽のつばで目元を隠し、にやりと笑うマドリカ社長')}</div>
             <figcaption>代表取締役社長　<b>マド・リカ</b></figcaption>
           </figure>
           <p>弊社の方針はとてもシンプルです。</p>
-          <p>難しいことは、何ひとつお考えにならなくてよろしいのです。にっこり「はい」とお返事いただければそれが正解なのです。それはお客様、一緒に働いてくださる方みんな同じです。<br>ご自分のお考えは、どうぞご自宅に置いていらしてください。</p>
+          <p>難しいことは、何ひとつお考えにならなくてよろしいのです。にっこり「はい」と素直にお返事いただければそれが正解なのです。それはお客様、一緒に働いてくださる方みんな同じです。<br>ご自分のお考えは、どうぞご自宅に置いていらしてください。</p>
           <p>かがやく明日への希望は弊社がご用意しております。</p>
         </section>
         <section data-assemble="late">

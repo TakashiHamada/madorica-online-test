@@ -19,7 +19,12 @@
   width:min(420px,100%);min-height:min(680px,95dvh);border:1px solid #585366;
   background:linear-gradient(#3b384e,#181822);padding:28px 20px;border-radius:32px;
 }
-.avatar{display:grid;place-items:center;width:92px;height:92px;margin:30px 0 12px;background:#eee3d3;border-radius:50%}
+/* 会社案内の社長の写真を丸く切り抜く。--avatar-zoom は顔に寄る倍率、--avatar-focus は寄せる位置（写真の左端・上端が0%、右端・下端が100%）。 */
+.avatar{
+  --avatar-size:92px;--avatar-zoom:1.45;--avatar-focus:50% 45%;
+  flex:none;overflow:hidden;width:var(--avatar-size);height:var(--avatar-size);margin:30px 0 12px;background:#eee3d3;border-radius:50%;
+}
+.avatar .president-photo{transform:scale(var(--avatar-zoom));transform-origin:var(--avatar-focus)}
 .phonebody h2{margin:0 0 20px;font-size:22px}
 /* 社長の台詞は2〜3行あるので、改行（\n）を活かして左揃えにする。 */
 .phonebody p{line-height:2;font-size:16px;margin:14px auto 26px;white-space:pre-line;text-align:left}

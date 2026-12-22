@@ -73,11 +73,10 @@ function hangUp() {
 }
 function showPhone(status, text, answers, next) {
   showScene('phone', `<section class="phonebody">
-    <small class="micro">${status}</small><div class="avatar">${icon('house', true)}</div>
+    <small class="micro">${status}</small><div class="avatar">${presidentPhoto('')}</div>
     <h2>${game.call.name}</h2><p>${text}</p>
     <div class="responses">${answers.map(answer => `<button>${answer}</button>`).join('')}</div>
   </section>`);
-  drawIcons(callScreen);
   callScreen.querySelectorAll('button').forEach(button => {
     button.onclick = () => {
       playSound('callAnswer');
@@ -105,6 +104,7 @@ function stopRinging() {
 function showStoryPage(scene, html) {
   showScene(scene, html);
   call.scrollTop = 0;
+  callScreen.querySelector('.restart-button').onclick = restartGame;
   callScreen.querySelector('.ending').focus({preventScroll: true});
 }
 // クリア画面。ここで一旦ゲームはおしまいで、Switch 2版の案内につなぐ。

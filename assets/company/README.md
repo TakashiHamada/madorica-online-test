@@ -5,7 +5,7 @@
 | ファイル | 用途 | 差し替えの目安 |
 | --- | --- | --- |
 | city.webp | 本社のある街 | 横3対縦1。左の約4割に白い見出しが重なります。 |
-| president.webp | 社長近影 | 正方形。表示幅は `company.css` の `--portrait-size` で調整できます。 |
+| president.webp | 社長近影（会社案内の「社長ご挨拶」と、社長からの電話の丸いアイコン） | 正方形。会社案内での表示幅は `company.css` の `--portrait-size`、電話での大きさ・寄り・位置は `call.css` の `--avatar-size`・`--avatar-zoom`・`--avatar-focus` で調整できます。 |
 | brush.svg | 社長の顔に重ねる筆跡 | `company.css` の `--portrait-eye-brush`（目元）と `--portrait-face-brush`（顔全体）で濃さを0〜1の範囲で調整できます。`--portrait-brim-angle` は帽子のつばに合わせた傾きです。 |
 | mark.svg | 社章 | 赤い家と渦巻きの正方形の透過SVG。影や白い縁は付けず、社名は別に表示します。 |
 
