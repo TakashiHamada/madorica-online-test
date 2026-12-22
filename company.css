@@ -111,6 +111,8 @@
   border-left: .42em solid var(--gold);
   border-right: none;
 }
+/* 社長ご挨拶と会社概要へのボタン。パソコンでは右の列に見えているので、スマホでだけ出す。 */
+.home nav .nav-mobile { display: none }
 .home nav a:hover, .home [data-action="start"]:hover { color: #ffff96; filter: brightness(1.14) }
 .home nav a:active, .home [data-action="start"]:active { border-style: inset; background: var(--wine) }
 
@@ -248,4 +250,10 @@
   .company-side h2 small { letter-spacing: .12em }
   .company-notice { font-size: 1rem }
   .home [data-action="start"] { padding-inline: .85em; font-size: 1rem }
+}
+/* スマホでは目次を2段にし、上に採用の3つ、下に社長ご挨拶と会社概要を並べる。 */
+@media (max-width:760px), (pointer:coarse) and (max-height:540px) {
+  .home nav { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  .home nav a { grid-column: span 2 }
+  .home nav .nav-mobile { display: flex; grid-column: span 3 }
 }

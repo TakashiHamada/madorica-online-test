@@ -37,7 +37,7 @@ button canvas{pointer-events:none}
 }
 .primary:enabled:is(:hover,:active){background:var(--primary-dark)}
 .plain{border:1px solid #9d94a1;background:#f6f0e7;padding:7px 12px}
-/* 魔法文字。押すと全体が選ばれ、そのままコピーできる。 */
+/* 魔法文字。押すと全体が選ばれ、コピーボタンが出る（copy-button.js）。 */
 .magic{
   font:600 18px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic","Segoe UI Symbol",sans-serif;
   color:#563d70;letter-spacing:.08em;cursor:text;-webkit-user-select:all;user-select:all;
@@ -87,6 +87,12 @@ body{
 .titlebar span{display:flex;align-items:center;gap:9px}
 /* 題名の横の縞模様 */
 .titlebar:after{content:'';flex:1;height:10px;margin-left:16px;background:repeating-linear-gradient(#38334260 0 1px,transparent 1px 3px)}
+/* 題名の右端の×ボタン。ヒントと、スマホのメッセージで使う。面と縁は osbar.css の変数。 */
+.window-close{
+  order:1;display:grid;place-items:center;width:22px;height:20px;margin-left:10px;padding:0;
+  background:var(--button-face);border:1px solid var(--ink);border-radius:2px;box-shadow:var(--bevel-raised-thin);
+}
+.window-close:active{background:var(--button-face-pressed);box-shadow:var(--bevel-pressed-thin)}
 
 /* ---- ブラウザの枠 ---- */
 #browser{

@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="practical-puzzle.css">
   <link rel="stylesheet" href="jobsite.css">
   <link rel="stylesheet" href="page-assemble.css">
+  <link rel="stylesheet" href="copy-button.css">
   <link rel="stylesheet" href="chat.css">
   <!-- ウィンドウの上に出すもの。クリア画面（ending.css）は電話の画面（call.css）の中に出す -->
   <link rel="stylesheet" href="spell-learned.css">
@@ -53,6 +54,7 @@
   <!-- ウィンドウの中身と操作 -->
   <script defer src="desktop.js"></script>
   <script defer src="browser.js"></script>
+  <script defer src="copy-button.js"></script>
   <script defer src="practical-puzzle.js"></script>
   <script defer src="site.js"></script>
   <script defer src="chat-window.js"></script>
@@ -90,7 +92,7 @@
     </span>
     <!-- ヒントウィンドウ。OSバーと一緒に通話画面の中へも移るよう、OSバーの中に置く。 -->
     <aside class="hint-window" id="hint-window" aria-labelledby="hint-title" hidden>
-      <div class="titlebar"><span id="hint-title"><i data-icon="hint"></i>ヒント</span><button type="button" class="hint-close" aria-label="ヒントを閉じる"><i data-icon="close" aria-hidden="true"></i></button></div>
+      <div class="titlebar"><span id="hint-title"><i data-icon="hint"></i>ヒント</span><button type="button" class="hint-close window-close" aria-label="ヒントを閉じる"><i data-icon="close" aria-hidden="true"></i></button></div>
       <div class="hint-guide">
         <img class="hint-madorin" src="assets/madorin.png" alt="マドリン" width="600" height="600">
         <p class="hint-balloon"><small>いまの場面</small><strong class="hint-stage"></strong></p>
@@ -146,7 +148,7 @@
     </footer>
   </main>
   <aside class="window" id="chat" aria-label="メッセ" hidden>
-    <header class="titlebar"><span><i data-icon="chat"></i>メッセ</span><span class="unread"></span></header>
+    <header class="titlebar"><span><i data-icon="chat"></i>メッセ</span><span class="unread"></span><button type="button" class="window-close" id="close-chat" aria-label="メッセを閉じる"><i data-icon="close" aria-hidden="true"></i></button></header>
     <div class="group"><strong id="group-title"></strong><small id="group-members"></small></div>
     <div class="messages" role="log" aria-label="グループチャット"></div>
     <div class="choices" role="group" aria-label="返信を選ぶ" hidden></div>
@@ -156,7 +158,6 @@
     </form>
   </aside>
   <button id="open-chat" aria-controls="chat" aria-label="メッセを開く" hidden><i data-icon="chat" data-large></i><span class="unread"></span></button>
-  <button id="close-chat" hidden><span><i data-icon="close" aria-hidden="true"></i> 閉じる</span></button>
   <dialog id="spell-learned" aria-labelledby="spell-title" aria-describedby="spell-description spell-guide">
     <div class="spell-details">
       <strong>魔法を覚えました</strong>

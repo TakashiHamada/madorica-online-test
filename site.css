@@ -70,7 +70,7 @@
   font-weight: 600; color: var(--red);
 }
 .question p { white-space: pre-line; margin: 0 0 12px; line-height: 2 }
-/* 問題文は、押すと全体が選ばれる。コピーしてメッセージで同期に送れるようにするため。 */
+/* 問題文は、押すと全体が選ばれ、コピーボタンが出る（copy-button.js）。コピーしてメッセージで同期に送れるようにするため。 */
 .question .prompt { cursor: text; -webkit-user-select: all; user-select: all; overflow-wrap: anywhere }
 .question .magic { display: block; margin: 8px 0; font-family: var(--symbol-font) }
 /* 選択肢は表の行のように罫線で区切る。選んだ行は塗らず、左に赤の縦棒を出す */

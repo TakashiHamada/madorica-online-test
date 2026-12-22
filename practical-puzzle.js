@@ -87,7 +87,7 @@ const practicalPuzzle = (() => {
     updateFrameStatus();
     drawBoard();
   }
-  // ブラウザの下端に出す魔法文字。コピーして同期に送れるよう、押すと全体が選ばれる。
+  // ブラウザの下端に出す魔法文字。コピーして同期に送れるよう、押すと全体が選ばれ、コピーボタンが出る（copy-button.js）。
   const magicText = text => `<span class="magic">${text}</span>`;
   // 右下の欄。トビダースを使うまでは同期に送る魔法文字、使った後はズーム率を出す。
   function updateFrameStatus() {

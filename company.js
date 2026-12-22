@@ -37,6 +37,8 @@ function homepage(reviewingHome) {
       <a href="#company-jobs">募集職種</a>
       <a href="#company-terms">募集要項</a>
       <a href="#company-exam">受験案内</a>
+      <a href="#company-message" class="nav-mobile">社長ご挨拶</a>
+      <a href="#company-profile" class="nav-mobile">会社概要</a>
     </nav>
     <div class="company-body">
       <div class="company-main">
@@ -56,7 +58,7 @@ function homepage(reviewingHome) {
               <tr><th scope="row">応募資格</th><td>魔法学校卒業見込みの方。専攻・得意呪文は問いません。</td></tr>
               <tr><th scope="row">勤務地</th><td>本社（三栖田駅北口）および各支店。配属先は入社後に間取り図でお知らせします。</td></tr>
               <tr><th scope="row">初任給</th><td><strong>月給 80万円</strong>（別途、残業手当を全額支給）<br>この高収入を使う時間がつくれるかどうかは、あなた次第です。</td></tr>
-              <tr><th scope="row">勤務時間</th><td>午前9時より、業務終了まで。<br>終業の鐘は、全社員の業務が終わり次第鳴ります。</td></tr>
+              <tr><th scope="row">勤務時間</th><td>フレックスタイム制（コアタイム9:00〜17:00）。<br>終業の鐘は、全社員の業務が終わり次第鳴ります。</td></tr>
               <tr><th scope="row">福利厚生</th><td>三食付き。社内に大浴場・仮眠室・理髪室を完備しています。</td></tr>
             </tbody>
           </table>
@@ -68,7 +70,7 @@ function homepage(reviewingHome) {
         </section>
       </div>
       <div class="company-side">
-        <section id="company-message" data-assemble="late">
+        <section id="company-message" tabindex="-1" data-assemble="late">
           <h2>社長ご挨拶<small lang="en">MESSAGE</small></h2>
           <figure>
             <div class="company-portrait">${presidentPhoto('赤い魔女帽のつばで目元を隠し、にやりと笑うマドリカ社長')}</div>
@@ -78,7 +80,7 @@ function homepage(reviewingHome) {
           <p>難しいことは、何ひとつお考えにならなくてよろしいのです。にっこり「はい」と素直にお返事いただければそれが正解なのです。それはお客様、一緒に働いてくださる方みんな同じです。<br>ご自分のお考えは、どうぞご自宅に置いていらしてください。</p>
           <p>かがやく明日への希望は弊社がご用意しております。</p>
         </section>
-        <section data-assemble="late">
+        <section id="company-profile" tabindex="-1" data-assemble="late">
           <h2>会社案内<small lang="en">PROFILE</small></h2>
           <p>マドリカ不動産は、長く買い手のつかなかった住宅や商業ビルを自社で買い取り、魔法と建築の技術で再生する総合不動産会社です。</p>
           <table aria-label="会社概要"><tbody>

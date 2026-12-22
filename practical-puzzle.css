@@ -85,7 +85,7 @@
   .puzzle-actions { gap:4px }
   .puzzle-heading button { padding:4px 6px; font-size:12px }
   #browser[data-active-tab="practical"] .status:has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) {
-    /* 右端はメッセージを開く丸ボタン（右14px・幅54px）を避ける。 */
+    /* 右端はメッセージを開くボタン（chat.css の #open-chat。右12px・幅52px）を避ける。 */
     display:flex; position:absolute; left:12px; right:80px; bottom:12px;
     padding:0; height:44px; border:0; background:none;
   }

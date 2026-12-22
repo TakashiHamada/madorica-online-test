@@ -69,27 +69,45 @@ function scrollMessages() {
   log.scrollTop = log.scrollHeight;
 }
 
-// ---- 台本 ----
-// 台本を1行ずつ流す。選択肢では答えを待ち、選んだ答えへの返事を挟んで続きを流す。
-function playScript(lines, delay) {
-  const [line, ...rest] = lines;
+// ---- 同期の発言の受信 ----
+// 同期の発言は、台本も自由入力への返事もすべてこの1本の列に並べ、前から1つずつ届ける。
+// 別々のタイマーで届けると、続けて送ったときに返事が重なって間隔が詰まるため。
+const incomingLines = [];
+let receiving = false;
+let lastReceivedAt = -Infinity;
+
+// 発言を列の最後に加える。何も届いている途中でなければ、delay のあとに届き始める。
+function receiveLines(lines, delay = game.timing.reply) {
+  incomingLines.push(...lines);
+  if (!receiving) receiveNext(delay);
+}
+// 列の先頭を届ける。選択肢では答えを待ち、選んだ答えへの返事を挟んで続きを届ける。
+function receiveNext(delay) {
+  const line = incomingLines.shift();
+  receiving = Boolean(line);
   if (!line) {
     setCompose('free');
     return;
   }
   if (line.choices) {
-    afterMessageDelay(() => offerChoices(line.choices, replies => playScript([...replies, ...rest], game.timing.reply)), game.timing.reply);
+    afterMessageDelay(() => offerChoices(line.choices, replies => {
+      incomingLines.unshift(...replies);
+      receiveNext(game.timing.reply);
+    }), game.timing.reply);
     return;
   }
+  // すぐに返信や選択をされても、同期の発言どうしの間隔は conversation より短くしない。
+  const untilNextLine = lastReceivedAt + game.timing.conversation - performance.now();
   afterMessageDelay(() => {
     appendMessage(line);
-    playScript(rest, game.timing.conversation);
-  }, delay);
+    lastReceivedAt = performance.now();
+    receiveNext(game.timing.conversation);
+  }, Math.max(delay, untilNextLine));
 }
-// 習得演出を読んでいる間に、背後で次の台詞や選択肢が流れないようにする。
+// 習得演出を読んでいる間に、背後で次の台詞や選択肢が流れないようにする。閉じた直後に届かないよう、閉じてから待ち直す。
 function afterMessageDelay(callback, delay) {
   setTimeout(() => {
-    if (spellDialog.open) spellDialog.addEventListener('close', callback, {once: true});
+    if (spellDialog.open) spellDialog.addEventListener('close', () => afterMessageDelay(callback, delay), {once: true});
     else callback();
   }, delay);
 }
@@ -124,26 +142,38 @@ $('#chatform').onsubmit = event => {
   appendMessage([playerName, message]);
   input.value = '';
   const replies = chatReplies(message);
-  if (replies.some(line => line.choices)) {
-    setCompose('waiting');
-    playScript(replies, game.timing.reply);
-    return;
-  }
-  input.focus();
-  replies.forEach((line, i) => afterMessageDelay(() => appendMessage(line), (i+1) * game.timing.reply));
+  if (replies.some(line => line.choices)) setCompose('waiting');
+  else input.focus();
+  receiveLines(replies);
 };
 
 // ---- メッセージを使えるようにする ----
+// スマホの開くボタンは、このあとの bringForward が左のアイコンに合わせて出す。
 function showChatButtons() {
-  $('[data-front="chat"]').hidden = $('#open-chat').hidden = false;
+  $('[data-front="chat"]').hidden = false;
 }
-// 筆記の初回の送信のあと。最初の会話が始まる。
+// 最初の会話が、メッセージの画面が出るのを待っているか。
+let openingWaiting = false;
+// 筆記の初回の送信のあと。パソコンではメッセージの画面が出て、すぐに最初の会話が始まる。
+// スマホでは開くボタンに未読の印だけを付け、開くまでは受信も受信音もない。
 function startChat() {
   showChatButtons();
-  bringForward(mobile.matches ? 'browser' : 'chat');
   setCompose('waiting');
   enableAudio();
-  playScript(game.opening, 0);
+  openingWaiting = true;
+  state.unread = 1;
+  showUnread();
+  bringForward(mobile.matches ? 'browser' : 'chat');
+}
+// メッセージの画面が出たとき（desktop.js の bringForward）に呼ぶ。待っていた最初の会話を一度だけ始める。
+function playWaitingOpening() {
+  if (!openingWaiting) return;
+  openingWaiting = false;
+  // 先に付けておいた未読の印の分は、ここから届く発言で数え直す。
+  state.unread = 0;
+  showUnread();
+  // スマホでは、開いた画面が見えてから届くように少し待つ。
+  receiveLines(game.opening, mobile.matches ? game.timing.reply : 0);
 }
 // 途中開始用。筆記の初回送信より後の場面では、初回の会話を最初の選択肢で済ませた状態でメッセージを開く。
 // withJobsite のときは、魔法就職のURLを案内した会話も済ませておく。

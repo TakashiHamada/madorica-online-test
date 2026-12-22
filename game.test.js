@@ -41,7 +41,7 @@ test('assets のファイルとアイコンの絵は、使っているものが�
     assert.ok(names.includes(name), name);
 });
 
-test('アイコンは16角か32角の整数マスに共通16色で描き、音量の4状態を区別する', () => {
+test('アイコンは16角か32角（タスケーテは34角）の整数マスに、人が描いたタスケーテ以外は共通16色で描き、音量の4状態を区別する', () => {
   const art = runInNewContext(read('art.js') + '\niconArt');
   const colors = new Set();
   function draw(name, large, level) {
@@ -56,7 +56,7 @@ test('アイコンは16角か32角の整数マスに共通16色で描き、音�
       pixels.length = canvas.width * canvas.height;
       return {
         fillRect(x, y, w, h) {
-          colors.add(this.fillStyle);
+          if (name !== 'rescue') colors.add(this.fillStyle);
           paint(x, y, w, h, this.fillStyle);
         },
         clearRect(x, y, w, h) { paint(x, y, w, h, null); }
@@ -64,7 +64,7 @@ test('アイコンは16角か32角の整数マスに共通16色で描き、音�
     }};
     art.draw(canvas, name, large, level);
     assert.equal(canvas.width, canvas.height);
-    assert.ok([16, 32].includes(canvas.width) && pixels.some(Boolean), name);
+    assert.ok((name === 'rescue' ? [34] : [16, 32]).includes(canvas.width) && pixels.some(Boolean), name);
     return pixels;
   }
   for (const name of art.names) draw(name);
@@ -347,6 +347,97 @@ test('友達4人と100パターンの会話。各パターンの先頭の語に�
     assert.equal(chatReplies('第' + (i+1) + '問')[0][1], text);
   }
   assert.equal(chatReplies('問５')[0][1], questionHints[4][2]);
+});
+
+// メッセージのウィンドウを、画面の代わりの空の部品と、手で進める時計で動かす。
+function chatWindowOnFakeClock() {
+  let now = 0;
+  const timers = [];
+  const received = [];
+  const elements = {};
+  const element = () => ({
+    dataset: {}, classList: {add() {}}, elements: [], append() {}, setAttribute() {}, focus() {},
+    replaceChildren(...children) { this.children = children; }
+  });
+  const $ = selector => elements[selector] ??= element();
+  const spellDialog = {open: false, addEventListener(type, callback) { this.onceClosed = callback; }};
+  const context = {
+    $, spellDialog, icon: () => '', URL, location: {href: 'https://example.com/'},
+    create: (tag, props) => Object.assign(element(), props),
+    document: {querySelectorAll: () => []}, mobile: {matches: false},
+    enableAudio() {}, bringForward() {}, updateWrittenProgress() {},
+    playSound(id) { if (id === 'messageReceive') received.push(now); },
+    performance: {now: () => now},
+    setTimeout: (callback, delay) => timers.push({at: now + delay, callback})
+  };
+  runInNewContext([...sources, read('chat-window.js')].join('\n'), context);
+  return {
+    received, spellDialog,
+    choices: () => $('.choices').hidden === false ? $('.choices').children : [],
+    send(message) {
+      $('#chatinput').value = message;
+      $('#chatform').onsubmit({preventDefault() {}});
+    },
+    advance(ms) {
+      const end = now + ms;
+      for (;;) {
+        const next = timers.filter(({at}) => at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!next) break;
+        timers.splice(timers.indexOf(next), 1);
+        now = next.at;
+        next.callback();
+      }
+      now = end;
+    }
+  };
+}
+
+test('同期の発言は、選択肢の有無や続けて送ったかによらず、いつも同じ間隔で届く', () => {
+  const {reply, conversation} = game.timing;
+  const gaps = times => times.slice(1).map((time, i) => time - times[i]);
+  const steady = count => Array(count - 1).fill(conversation);
+
+  // 選択肢のない返事（問１の問題文）と、ある返事（問５の全文。最初の選択肢まで）
+  for (const message of [game.questions[0][0], game.magic.written]) {
+    const chat = chatWindowOnFakeClock();
+    chat.send(message);
+    chat.advance(60000);
+    assert.equal(chat.received[0], reply);
+    assert.ok(chat.received.length > 1);
+    assert.deepEqual(gaps(chat.received), steady(chat.received.length));
+  }
+
+  // 返事の途中や直後に続けて送っても、詰まらず重ならない
+  const busy = chatWindowOnFakeClock();
+  busy.send(game.questions[0][0]);
+  busy.advance(100);
+  busy.send('こんにちは');
+  busy.advance(reply + conversation * 4 - 90);
+  assert.equal(busy.received.length, 5);
+  busy.send('こんにちは');
+  busy.advance(60000);
+  assert.deepEqual(gaps(busy.received), steady(6));
+
+  // 選択肢をすぐに選んでも詰まらない
+  const quick = chatWindowOnFakeClock();
+  quick.send(game.magic.written);
+  while (!quick.choices().length) quick.advance(10);
+  quick.choices()[0].onclick();
+  quick.advance(60000);
+  assert.deepEqual(gaps(quick.received), steady(quick.received.length));
+
+  // 習得のダイアログを読んでいる間は止まり、閉じてから1通ずつ届く
+  const reading = chatWindowOnFakeClock();
+  reading.send(game.questions[0][0]);
+  reading.advance(reply);
+  reading.spellDialog.open = true;
+  reading.advance(10000);
+  assert.equal(reading.received.length, 1);
+  reading.spellDialog.open = false;
+  reading.spellDialog.onceClosed();
+  reading.advance(60000);
+  assert.equal(reading.received[1], reply + 10000 + conversation);
+  assert.deepEqual(gaps(reading.received.slice(1)), steady(3));
 });
 
 test('筆記と実技の魔法文章を区別して、同期が全文を読む。読むのに魔法は使わない', () => {

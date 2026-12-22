@@ -29,7 +29,7 @@ function writtenExamPage(review = false) {
   if (review) {
     return siteHeader + `<div class="inner"><div data-assemble><small class="micro">REVIEW</small>
       <h2 class="section-title">Web試験の見直し</h2>
-      <p class="muted">合格済みの試験です。回答は変更できません。問題文を押すと全体が選ばれるので、コピーしてメッセージで同期に送れます。</p>
+      <p class="muted">合格済みの試験です。回答は変更できません。問題文を押すと「コピー」ボタンが出るので、コピーしてメッセージで同期に送れます。</p>
       <span class="exam-progress">合格済み</span></div>
       ${questions}
       <div class="result-actions" data-assemble="late">${practicalButton()}<button type="button" class="plain" data-action="passed-page">合格ページに戻る</button></div></div>`;
@@ -191,12 +191,6 @@ viewport.addEventListener('click', event => {
     const destination = pages.madorica.querySelector(link.hash);
     destination.focus({preventScroll: true});
     destination.scrollIntoView({block: 'start'});
-    return;
-  }
-  // 問題文は、押すと全体が選ばれる。
-  const prompt = event.target.closest('.prompt');
-  if (prompt) {
-    window.getSelection().selectAllChildren(prompt);
     return;
   }
   // 選択肢。ラベルを押したときも、ここに来るのは選択肢そのもののクリックの1回だけ。

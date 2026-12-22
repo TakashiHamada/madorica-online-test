@@ -1,0 +1,23 @@
+/* 問題文や魔法文字を押したときに、その横に出す「コピー」ボタン（copy-button.js）。
+   OSバーのボタンと同じ立体で、面と縁は osbar.css の変数。位置は copy-button.js が入れる。 */
+:root{
+  --copy-button-height:28px;
+  --copy-button-text:12px;
+}
+/* 筆記のページの中に置いたボタンが、文と一緒にスクロールするようにする。 */
+#written-page{position:relative}
+.copy-button{
+  position:absolute;z-index:1;display:flex;align-items:center;gap:5px;
+  height:var(--copy-button-height);padding:0 10px 0 7px;
+  background:var(--button-face);color:var(--ink);border:1px solid var(--ink);border-radius:2px;
+  box-shadow:var(--bevel-raised),2px 2px 0 var(--window-shadow);
+  font:bold var(--copy-button-text)/1 var(--sans);letter-spacing:.06em;white-space:nowrap;
+  -webkit-user-select:none;user-select:none;
+}
+.copy-button:hover{background:var(--button-face-hover)}
+.copy-button:active{background:var(--button-face-pressed);box-shadow:var(--bevel-pressed),2px 2px 0 var(--window-shadow)}
+.copy-button[data-result="copied"]{background:#d3efc9}
+/* スマホでは指で押しやすいよう少し大きくする。 */
+@media (max-width:760px), (pointer:coarse) and (max-height:540px){
+  :root{--copy-button-height:34px;--copy-button-text:13px}
+}

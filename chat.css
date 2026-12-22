@@ -1,4 +1,4 @@
-/* メッセージアプリ（chat-window.js）。パソコンではブラウザの右に重ねたウィンドウ、スマホでは丸いボタンで開く吹き出しにする。
+/* メッセージアプリ（chat-window.js）。パソコンではブラウザの右に重ねたウィンドウ、スマホでは右下のボタンで開く全画面のウィンドウにする。
    位置と大きさの変数（--chat-width など）は style.css の body にある。魔法の名前のボタンは spell-learned.css。 */
 #chat{
   --face-size:40px;--face-gap:8px;
@@ -9,7 +9,7 @@
 }
 #chat .titlebar{background-color:#aed3ae}
 #chat .titlebar:after{order:-1;margin-left:0;margin-right:12px}
-/* 未読の数。題名の横と、スマホの丸いボタンに付く。 */
+/* 未読の数。題名の横と、スマホの開くボタンに付く。 */
 .unread:not(:empty){background:#ab3956;color:white;font:bold 12px/20px var(--mono);padding:0 6px;border-radius:14px}
 .titlebar .unread{margin-left:6px}
 .group{padding:12px 16px;display:grid;gap:3px;background:#dce8d6;border-bottom:1px solid #adb8a8}
@@ -46,32 +46,45 @@
 .choices button:active{translate:2px 2px;box-shadow:none}
 
 /* ---- スマホ ---- */
+/* 画面いっぱいのウィンドウにし、題名の右端の×で閉じる。開くボタンは、閉じている間だけ右下に出す。
+   どちらもOSバーのボタンと同じ立体（面と縁は osbar.css の変数）。 */
 #open-chat,#close-chat{display:none}
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
-  #chat{
-    position:fixed;inset:auto 3% calc(80px + var(--taskbar-height));
-    width:auto;height:min(82dvh,calc(var(--screen-height) - 98px));
-    overflow:visible;border-radius:22px;z-index:3;
+  :root{
+    --open-chat-size:52px;         /* 右下の開くボタンの一辺 */
+    --open-chat-margin:12px;       /* 開くボタンと、画面の右端・OSバーの間 */
+    --chat-titlebar-height:40px;
+    --chat-close-width:32px;
+    --chat-close-height:28px;
   }
-  #chat .titlebar{display:none}
-  /* 吹き出しのしっぽ。メッセージを開くボタンを指す。 */
-  #chat:after{content:'';position:absolute;bottom:-12px;right:22px;width:20px;height:20px;transform:rotate(45deg);background:#f7f4ec;border:solid var(--ink);border-width:0 2px 2px 0}
-  .group{border-radius:20px 20px 0 0}
-  .compose,.choices{border-radius:0 0 20px 20px}
-  #open-chat,#close-chat{
-    display:grid;place-items:center;position:fixed;z-index:4;bottom:calc(12px + var(--taskbar-height));
-    border:2px solid var(--ink);border-radius:28px;box-shadow:2px 3px var(--ink);
+  #chat{position:fixed;inset:0 0 auto;width:100%;height:var(--screen-height);border:0;border-radius:0;z-index:3}
+  #chat .titlebar{height:var(--chat-titlebar-height);padding-right:6px}
+  #chat .titlebar:after{order:0;margin:0 0 0 16px}
+  #close-chat{display:grid;position:relative;width:var(--chat-close-width);height:var(--chat-close-height);box-shadow:var(--bevel-raised)}
+  #close-chat:active{box-shadow:var(--bevel-pressed)}
+  /* 見た目より広い範囲で押せるようにする。 */
+  #close-chat:before{content:'';position:absolute;inset:-6px -6px -6px -10px}
+  /* メンバーの名前（魔法文字）は、会話の範囲を広く取るためスマホでは出さない。 */
+  .group{padding:8px 14px}
+  .group small{display:none}
+  #open-chat{
+    display:grid;place-items:center;position:fixed;z-index:4;
+    right:var(--open-chat-margin);bottom:calc(var(--open-chat-margin) + var(--taskbar-height));
+    width:var(--open-chat-size);height:var(--open-chat-size);padding:0;
+    background:var(--button-face);border:1px solid var(--ink);border-radius:2px;
+    box-shadow:var(--bevel-raised),3px 3px 0 var(--window-shadow);
   }
-  #open-chat{right:14px;width:54px;height:54px;background:#d3efc9}
-  #open-chat .unread{position:absolute;top:-4px;right:-3px}
-  #close-chat{left:14px;height:46px;padding:0 18px;background:var(--paper);font-weight:bold}
-  /* メッセージを開くボタンが出ている間は、ページの終わりがボタンに隠れないように空ける。 */
-  body:has(#open-chat:not([hidden])) #viewport > .page:not(:has(.puzzle)){padding-bottom:72px}
+  #open-chat:active{background:var(--button-face-pressed);box-shadow:var(--bevel-pressed),3px 3px 0 var(--window-shadow)}
+  #open-chat .unread{position:absolute;top:-8px;right:-6px}
+  #open-chat .unread:not(:empty){border:1px solid var(--ink);border-radius:0;line-height:18px}
+  /* メッセージを使えるようになったら、ページの終わりが開くボタンに隠れないように空ける。
+     開閉でページの位置がずれないよう、開くボタンではなく左のアイコンの有無で決める。 */
+  body:has([data-front="chat"]:not([hidden])) #viewport > .page:not(:has(.puzzle)){padding-bottom:72px}
 }
 /* ソフトキーボードで表示領域が狭い場合は、会話と入力欄を優先する。 */
 @media (max-width:760px) and (max-height:440px), (pointer:coarse) and (max-height:440px){
+  :root{--chat-titlebar-height:32px;--chat-close-height:24px}
   .group{padding:6px 14px}
-  .group small{display:none}
   .compose{padding:8px 12px}
   .choices{padding:8px 12px;gap:6px}
   .choices button{padding:7px 12px}

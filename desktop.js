@@ -8,8 +8,8 @@ function bringForward(id) {
   $('#chat').classList.toggle('front', chatActive);
   $('#chat').hidden = !state.attempts || (mobile.matches && !chatActive);
   $('#browser').inert = mobile.matches && chatActive;
-  $('#close-chat').hidden = !chatActive;
-  $('#open-chat').setAttribute('aria-expanded', String(chatActive));
+  // メッセージを開いている間は、開くボタンを出さない。使えるようになる前も、左のアイコンと同じく出さない。
+  $('#open-chat').hidden = chatActive || $('[data-front="chat"]').hidden;
   if (chatActive) {
     // スマホでは閉じると非表示になり位置が失われるため、開くたびに最新の発言へ送る。
     if (state.unread || mobile.matches) scrollMessages();
@@ -18,6 +18,7 @@ function bringForward(id) {
   } else if ($('#chat').contains(document.activeElement)) {
     document.activeElement.blur();
   }
+  if (!$('#chat').hidden) playWaitingOpening();
 }
 
 // ウィンドウのどこかに触れると手前に出る。
@@ -28,10 +29,17 @@ for (const frame of document.querySelectorAll('.window')) {
     });
   }
 }
-// 左のアイコン（パソコン）と、下の丸いボタン（スマホ）。
+// 左のアイコン（パソコン）と、右下の開くボタン・題名の右端の×（スマホ）。
 document.querySelectorAll('[data-front]').forEach(button => {
   button.onclick = () => bringForward(button.dataset.front);
 });
-$('#open-chat').onclick = () => bringForward('chat');
-$('#close-chat').onclick = () => bringForward('browser');
+// 押したボタンは隠れるので、フォーカスを相手のボタンへ移す。
+$('#open-chat').onclick = () => {
+  bringForward('chat');
+  $('#close-chat').focus();
+};
+$('#close-chat').onclick = () => {
+  bringForward('browser');
+  $('#open-chat').focus();
+};
 mobile.addEventListener('change', () => bringForward(state.front));

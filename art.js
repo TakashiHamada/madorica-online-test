@@ -1,4 +1,4 @@
-// 小さい絵は16ドット、デスクトップなどの大きい絵は32ドット。どちらも等倍で表示する。
+// 小さい絵は16ドット、デスクトップなどの大きい絵は32ドット（タスケーテだけ34ドット）。どれも等倍で表示する。
 // 同じ図柄の大小がある場合、data-large で大きい方を選ぶ。
 const icon = (name, large = false) => `<i aria-hidden="true" data-icon="${name}"${large ? ' data-large' : ''}></i>`;
 function drawIcons(root) {
@@ -197,6 +197,13 @@ const iconArt = (() => {
     close() {
       for (let i=0;i<3;i++) { line(3+i,4,10+i,11,black); line(10+i,4,3+i,11,black); }
     },
+    // 重なった2枚の紙。
+    copy() {
+      rect(1,0,9,12,black); rect(2,1,7,10,white);
+      rect(3,3,5,1,gray); rect(3,5,2,1,gray); rect(3,7,2,1,gray);
+      rect(6,4,9,12,black); rect(7,5,7,10,white);
+      rect(8,7,5,1,navy); rect(8,9,5,1,navy); rect(8,11,3,1,navy);
+    },
     wand() {
       poly([[0,13],[10,3],[13,6],[3,16],[0,16]],black);
       line(1,13,10,4,white); line(2,14,11,5,purple); line(6,8,7,9,yellow);
@@ -264,21 +271,54 @@ const iconArt = (() => {
         corner([[4,4],[6,4],[13,11],[12,12]],white);
       }
     },
-    // タスケーテ：赤いハートに救護の十字。
+    // タスケーテ：手を取り合うハート。人が描いた原画（34×30ドット）を、色も形もそのまま写す。
     rescue() {
-      poly([[1,8],[6,3],[12,3],[16,7],[20,3],[26,3],[31,8],[31,15],[16,30],[1,15]],black);
-      poly([[2,8],[6,4],[12,4],[16,8],[20,4],[26,4],[30,8],[30,15],[16,29],[2,15]],maroon);
-      poly([[2,8],[6,4],[12,4],[16,8],[20,4],[26,4],[28,8],[28,14],[15,27],[2,14]],red);
-      line(4,9,7,6,white); rect(7,6,3,1,white); rect(4,10,1,2,white);
-      rect(15,10,4,13,maroon); rect(10,15,14,4,maroon);
-      rect(14,9,4,13,white); rect(9,14,14,4,white);
+      const colors = {k: '#0f080a', r: '#f9060a', d: '#a90204', w: '#fff9fa'};
+      rescueHeart.forEach((row, y) => [...row].forEach((dot, x) => {
+        if (colors[dot]) rect(x, y + 2, 1, 1, colors[dot]);
+      }));
     }
   };
+  // 1文字が1ドット。k：縁、r：赤、d：影、w：光、.：透明。
+  const rescueHeart = [
+    '.......kkkk............kkkk.......',
+    '.....kkrrrrkk........kkrrrrkk.....',
+    '....krrrrrrrrk.....kkrrrrrrrrk....',
+    '...krrwwrrrrrrkk..kkrrrrrrrrrrk...',
+    '..krrwwwrrrrrrrk..krrrrrrrrrrrrk..',
+    '.krrwwrrrrrrrrddkkrrrrrrrrrrrrrdk.',
+    '.krwwrrrrrrrrddkkrrrrrrrrrrrrrrdk.',
+    'krrrrrrrrrrrddkkrrrrrrrrrrrrrrrddk',
+    'krrrrrrrrrrddkkrrrrrkrrrrrrrrrrddk',
+    'krrrrrrrrrddkkrrrrrkkkrrrrrrrrrddk',
+    'krrrrrrrrrdkrrrrrkkrrkkrrrrrrrdddk',
+    'kdrrrrrrrrdkrrrrkkrrrrkkrrrrrrdddk',
+    'kkdrrrrrrrrkkrkkkrrrrrrkkrrrrdddkk',
+    '.kddrrrrrrrrkkkrrrrkrrrrkkrrddddk.',
+    '..kddrrrrrrrrrrrrrrkkrrrrkkddddk..',
+    '..kdddkkkrrrrrrrrrrrkkrrrrkkdddk..',
+    '...kddkrrkrrrrrrkkrrrkkrrrrkkdk...',
+    '....kkrrrkkkrrrrrkkrrrkkrrrrkk....',
+    '.....krrkkrrkrkrrrkkrrrkkrrdk.....',
+    '.....krdkrrrkkkrrrrkkrrrkkddk.....',
+    '......kkrrrdkrrkkrrrkrrrrkkk......',
+    '.......krrdkkrrrkrrrrkrrrdk.......',
+    '.......kddkkrrrdkkrrrrkkddk.......',
+    '........kkkrrrdkrrkrrrdkkk........',
+    '.........krrrdkrrrrkrrdk..........',
+    '..........kddkrrrddkkdkk..........',
+    '..........kkkkrrrdkrkkk...........',
+    '.............krddkrkk.............',
+    '..............kkkdkk..............',
+    '................kkk...............'
+  ];
+  // 32ドットに収まらない原画の、一辺のドット数。縮めるとドットが崩れるため、枠の方を広げる。
+  const wideArt = {rescue: 34};
 
   // サイズは原画から決める。非表示のタブや、まだ画面に置いていないメニューも同じ扱い。
   function draw(canvas, name, useLarge = false, level) {
     const big = useLarge || !small[name];
-    canvas.width = canvas.height = big ? 32 : 16;
+    canvas.width = canvas.height = big ? wideArt[name] ?? 32 : 16;
     context = canvas.getContext('2d');
     (big ? large : small)[name](level);
   }

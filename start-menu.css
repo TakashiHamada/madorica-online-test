@@ -51,6 +51,8 @@
   display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;
   background:none;border:0;border-radius:2px;text-align:left;
 }
+/* 絵の大きさが違っても（art.js の wideArt）、名前の左端をそろえる。 */
+.start-spell i{margin-inline:calc((34 * var(--icon-dot) - var(--icon-size)) / 2)}
 .start-spell b{display:block;font:bold 15px var(--symbol-font);letter-spacing:.08em}
 .start-spell small{display:block;font-size:11.5px;line-height:1.5;color:#625c68}
 .start-spell:enabled:hover,.start-spell:enabled:focus-visible{background:var(--start-highlight);color:#fff;outline:none}
