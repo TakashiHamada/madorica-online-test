@@ -1,7 +1,7 @@
 /* クリア画面と隠しの後日談（ending.js）。#call（通話ダイアログ）の中に、下へスクロールして読む1枚のページとして出す。
    形と配色の考え方は三栖田えれ(β)（elevator-crash-map）のクリア画面に合わせ、背景は #call の暗い色のまま。
    調整しやすい値は .ending の変数にまとめる。 */
-#call[data-scene="ending"],#call[data-scene="after-story"]{display:block}
+#call[data-scene="ending"] .call-screen,#call[data-scene="after-story"] .call-screen{display:block}
 .ending{
   --ending-serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;
   --ending-text:#d6d0c2;      /* 物語の本文 */

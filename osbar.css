@@ -60,8 +60,9 @@
   .progress-debug{margin-left:0;padding-left:8px}
   .progress-debug label{display:none}
 }
-/* ソフトキーボードで表示領域が狭い場合は、会話と入力欄を優先してOSバーを隠す。 */
+/* ソフトキーボードで表示領域が狭い場合は、会話と入力欄を優先してOSバーを隠す。
+   通話・クリア画面には入力欄がなく、スマホを横に持っただけなので、魔法を使えるように出したままにする。 */
 @media (max-width:760px) and (max-height:440px), (pointer:coarse) and (max-height:440px){
-  :root{--osbar-height:0px}
-  .osbar{display:none}
+  :root:not(:has(#call[open])){--osbar-height:0px}
+  :root:not(:has(#call[open])) .osbar{display:none}
 }

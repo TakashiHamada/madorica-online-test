@@ -3,7 +3,7 @@
 // #call の data-scene は今の場面（phone：電話、ending：クリア画面、after-story：隠しの後日談、空：暗転中）。
 // タスケーテ（spell-cast.js）は、これを見てクリア画面かどうかを判断する。
 const call = $('#call');
-// 場面の中身を描くところ。#call の中のOSバーや魔法の演出を消さないよう、描き直すのはこの中だけにする。
+// 場面の中身を描き、スクロールさせるところ。#call の中のOSバーや魔法の演出を消さないよう、描き直すのはこの中だけにする。
 const callScreen = call.querySelector('.call-screen');
 
 // #call はモーダルで画面を覆うため、開いたらOSバーを中へ移し、ヒントや魔法を使えるようにする。
@@ -79,7 +79,7 @@ function showPhone(status, text, answers, next, {incoming = false} = {}) {
     <div class="responses">${answers.map(answer => `<button>${answer}</button>`).join('')}</div>
   </section>`);
   // 小さい画面では台詞と返事が収まらずスクロールするため、台詞が替わるたびに先頭から見せる。
-  call.scrollTop = 0;
+  callScreen.scrollTop = 0;
   callScreen.querySelectorAll('button').forEach(button => {
     button.onclick = () => {
       playSound('callAnswer');
@@ -107,7 +107,7 @@ function stopRinging() {
 // どちらも下へスクロールして読む1枚のページ。先頭から読み始める。
 function showStoryPage(scene, html) {
   showScene(scene, html);
-  call.scrollTop = 0;
+  callScreen.scrollTop = 0;
   callScreen.querySelector('.restart-button').onclick = restartGame;
   callScreen.querySelector('.ending').focus({preventScroll: true});
 }

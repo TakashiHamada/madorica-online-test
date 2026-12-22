@@ -1,13 +1,16 @@
 /* 社長からの電話（call.js）。#call はOSバーの上いっぱいに広がるダイアログで、電話のあとはクリア画面（ending.css）もこの中に出す。 */
-/* 暗転中はダイアログの黒背景だけを残す。下端はOSバーの分を空ける（OSバーは通話中この中へ移る）。 */
+/* 暗転中はダイアログの黒背景だけを残す。OSバーは通話中この中へ移る。
+   iPhone の Safari は、スクロールする #call の枠の外に出たOSバーを切り取って消してしまう。
+   そのため #call は画面全体に広げてスクロールさせず、スクロールは中の .call-screen に任せる。 */
 #call{
-  width:100%;height:var(--screen-height);max-width:none;max-height:none;margin:0;
-  color:#fffaf0;background:#09090f;border:none;box-shadow:none;
+  width:100%;height:100%;max-width:none;max-height:none;margin:0;
+  color:#fffaf0;background:#09090f;border:none;box-shadow:none;overflow:hidden;
+}
+/* 場面の中身を入れてスクロールさせる箱。下端はOSバーの分を空ける。 */
+.call-screen{
+  position:absolute;inset:0 0 var(--taskbar-height);display:grid;place-items:center;
   overflow:hidden auto; /* 着信で電話の画面が傾いたとき、はみ出した角で横スクロールが出ないようにする */
 }
-#call[open]{display:grid;place-items:center}
-/* 場面の中身を入れる箱。並びは #call がそのまま受け持つ。 */
-.call-screen{display:contents}
 #call::backdrop{background:black}
 /* 採用画面から着信までの暗転。画面と背景を透明からゆっくり黒くする（時間は content.js の game.call.fadeOut）。
    ::backdrop は古いブラウザーで変数を受け継がないため、既定値を同じ長さにしておく。 */
