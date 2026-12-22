@@ -1,5 +1,5 @@
 // 魔法を覚えたとき。同期の発言の魔法の名前（chat-window.js）を押すと覚え、説明のダイアログを出す。
-// ダイアログの表示中は、魔法を使う左下のスタートボタンを矢印で指す。見た目は spell-learned.css。
+// ダイアログの表示中は、魔法を使う左下のスタートボタンを矢印で指す（スマホでは出さない）。見た目は spell-learned.css。
 const spellDialog = $('#spell-learned');
 const spellPointer = spellDialog.querySelector('.spell-pointer');
 
@@ -24,7 +24,7 @@ function showSpellDialog(id) {
   pointToStartButton();
   playSound('spellLearned');
 }
-// OSバーが隠れている（狭い画面でソフトキーボードが出ている）ときは矢印を出さない。
+// 矢印の位置をスタートボタンに合わせる。スマホでは spell-learned.css が矢印を隠す。
 function pointToStartButton() {
   const rect = $('#start-button').getBoundingClientRect();
   spellPointer.hidden = rect.width === 0;
