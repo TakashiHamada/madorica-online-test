@@ -102,7 +102,8 @@
     scroll-snap-type:x proximity; scrollbar-gutter:auto; scrollbar-width:none;
   }
   .plan-slot { flex:none; min-height:0; width:calc(4 * var(--unit) + 16px); scroll-snap-align:start }
-  .plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-x }
+  /* 斜めに動かしたときにパーツを運ぶかスクロールするかは、practical-puzzle.js の onTrayTouchMove が決める。 */
+  .plan-tray,.plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-x }
 }
 /* スマホを横に持ったとき。パーツ置き場を左に戻す。 */
 @media (max-width:760px) and (orientation:landscape), (pointer:coarse) and (max-height:540px) and (orientation:landscape) {
@@ -117,5 +118,5 @@
   .plan-space { grid-column:2 }
   .plan-tray { flex-direction:column; overflow:auto }
   .plan-slot { width:100%; height:calc(var(--rows) * var(--unit) + 31px) }
-  .plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-y }
+  .plan-tray,.plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-y }
 }

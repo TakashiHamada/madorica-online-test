@@ -37,12 +37,12 @@ const castSpell = (() => {
   // 最初に出す部品（暗くする幕・画面枠・魔法陣・魔法の種類と名前）は spell-cast.css が時間どおりに出し入れする。
   function createLayer(id) {
     const {type, name, effect, changeAt, duration} = game.spells[id];
-    const {fadeIn, titleDuration, veilFadeOut, circleFadeOut, quickDuration} = game.spellCastIntro;
+    const {fadeIn, titleDuration, veilFadeOut, circleFadeOut} = game.spellCastIntro;
     const layer = create('div', {className: 'spell-cast'});
     layer.setAttribute('aria-hidden', 'true');
     const times = {
       '--cast-fade-in': fadeIn, '--cast-title': titleDuration, '--cast-veil-out': veilFadeOut,
-      '--cast-circle-out-at': titleDuration + duration, '--cast-circle-out': circleFadeOut, '--cast-quick': quickDuration,
+      '--cast-circle-out-at': titleDuration + duration, '--cast-circle-out': circleFadeOut,
       // 魔法ごとの演出の部品は名前が消えてから置くので、これらはそこから数える。
       '--cast-change': changeAt, '--cast-after': duration - changeAt
     };
@@ -155,8 +155,8 @@ const castSpell = (() => {
       return () => {
         if (toAfterStory) {
           // 魔法陣が消えきってから暗転する（call.js の showAfterStory）。
-          const {circleFadeOut, quickDuration} = game.spellCastIntro;
-          setTimeout(showAfterStory, reducedMotion.matches ? quickDuration : duration - changeAt + circleFadeOut);
+          const {circleFadeOut} = game.spellCastIntro;
+          setTimeout(showAfterStory, (reducedMotion.matches ? 0 : duration - changeAt) + circleFadeOut);
           return '隠された後日談へ進みます';
         }
         hintWindow.open();
@@ -176,7 +176,8 @@ const castSpell = (() => {
   let casting = false;
   // 名前を出している間（titleDuration）は何も変えず、名前が消えてから魔法ごとの演出を置く。
   // 狙う位置（錠前・間取り図・ヒントのボタンなど）はその時点の画面で決める。
-  // 「視差効果を減らす」設定（quick）のときは、名前だけを短く出してすぐに変化させる。
+  // 「視差効果を減らす」設定（reduced）でも、魔法陣（回さない）と名前は同じ長さで出す。
+  // 飛び回る部品は出さないので、名前が消えたらすぐに変化させ、魔法陣を消す。
   function cast(id) {
     if (casting) return;
     casting = true;
@@ -184,20 +185,20 @@ const castSpell = (() => {
     const castStage = hintWindow.stage;
     const rescueExpired = () => id === 'rescue' && hintWindow.stage !== castStage;
     const {changeAt, duration} = game.spells[id];
-    const {titleDuration, circleFadeOut, quickDuration} = game.spellCastIntro;
-    const quick = reducedMotion.matches;
+    const {titleDuration, circleFadeOut} = game.spellCastIntro;
+    const reduced = reducedMotion.matches;
     const layer = createLayer(id);
     // 唱える音は Unity 版で魔法コマンドが成功し、魔法陣と魔法の名前が出るときの音。
     playSound('spellCast');
     setTimeout(() => {
       const change = rescueExpired() ? null : effects[id](layer);
       // 何も起きないときは、魔法ごとの演出の時間を待たずに、名前が消えたところで魔法陣を消す。
-      const effectLength = change ? duration : 0;
+      const effectLength = change && !reduced ? duration : 0;
       layer.style.setProperty('--cast-circle-out-at', titleDuration + effectLength + 'ms');
       setTimeout(() => {
         layer.remove();
         casting = false;
-      }, quick ? quickDuration : effectLength + circleFadeOut);
+      }, effectLength + circleFadeOut);
       if (!change) {
         log.textContent = game.startMenu.noEffect;
         return;
@@ -208,8 +209,8 @@ const castSpell = (() => {
         log.textContent = change();
         // 唱える音は変化の後も鳴り続けることがあるので、変化の音はその上に重ねる。
         playSound(soundSettings.spellChangeSounds[id], {holdsQuiet: false});
-      }, quick ? 0 : changeAt);
-    }, quick ? 0 : titleDuration);
+      }, reduced ? 0 : changeAt);
+    }, titleDuration);
   }
   return cast;
 })();

@@ -28,20 +28,19 @@ function endingPage() {
     <header class="ending-opening">
       <p class="ending-label">${congratulations}</p>
       <h1 id="ending-title">${heading}</h1>
-      ${shareButton(share)}
     </header>
-    <div class="ending-story">${storyParagraphs(story)}</div>
+    <div class="ending-story">${storyParagraphs(story)}<div class="ending-share">${shareButton(share)}</div></div>
     <section class="ending-close">
       ${storyPicture(afterwordPicture)}
       <p class="ending-afterword">${afterword}</p>
     </section>
     <section class="ending-promotion" aria-labelledby="promotion-title">
       <p class="ending-question">${promotion.question}</p>
-      ${storyPicture(promotion.questionPicture)}
       <h2 id="promotion-title">${promotion.heading}</h2>
       ${storyParagraphs(promotion.paragraphs)}
       <div class="game-wordmark"><small>${promotion.genre}</small><strong>${promotion.title}</strong><span>${promotion.platform}</span></div>
       <a class="store-button" href="${attributeText(promotion.storeUrl)}" target="_blank" rel="noopener noreferrer">${promotion.storeLabel} <span aria-hidden="true">↗</span></a>
+      ${storyPicture(promotion.keyVisual)}
     </section>
     <p class="ending-fiction">${fiction}</p>
     ${restartButton()}

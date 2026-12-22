@@ -25,6 +25,7 @@
 .ending-picture{display:block;width:100%;height:auto;margin:var(--picture-gap) 0;border-radius:var(--picture-corner)}
 .ending-story .ending-picture{margin:0}
 .ending-close .ending-picture{margin-top:0}
+.ending-promotion .ending-picture{margin-bottom:0} /* ストアのボタンの下のキービジュアル */
 /* 物語。段落を大きく空けて、下へスクロールしながら読み進める。 */
 .ending-story{
   display:grid;gap:var(--story-gap);padding:96px 0;
@@ -35,8 +36,8 @@
 .ending-close{padding:56px 0 64px;border-top:1px solid var(--ending-line)}
 .ending-afterword{margin:0;font:clamp(17px,4vw,20px)/2.2 var(--ending-serif);letter-spacing:.06em;color:var(--ending-bright);white-space:pre-line}
 .after-story .ending-close h1{margin:0 0 40px}
-/* Xへの投稿。クリア画面では見出しのすぐ下に置く。 */
-.ending-opening .share-button{margin-top:36px}
+/* Xへの投稿。クリア画面では物語の最後の文の下に、段落と同じ --story-gap で間を空けて置く。物語の明朝体と広い行間は受け継がない。 */
+.ending-share{font-family:var(--sans);line-height:normal;letter-spacing:normal}
 .share-button{
   display:inline-flex;align-items:center;gap:13px;padding:10px 16px;border:1px solid #6d6880;
   color:#d8d2e4;font-size:14px;text-decoration:none;

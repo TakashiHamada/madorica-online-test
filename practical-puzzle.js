@@ -105,6 +105,7 @@ const practicalPuzzle = (() => {
   }
 
   // ---- パーツを運ぶ ----
+  const clampRatio = value => Math.max(0, Math.min(1, value));
   function startDrag(source, event) {
     const id = source.dataset.plan, plan = level.plans[id];
     const rect = source.getBoundingClientRect();
@@ -116,8 +117,10 @@ const practicalPuzzle = (() => {
     source.style.visibility = 'hidden';
     drag = {
       id, plan, source, ghost, shadow,
-      // パーツのどこをつかんだか（幅と高さに対する割合）
-      grabX: (event.clientX - rect.left) / rect.width, grabY: (event.clientY - rect.top) / rect.height,
+      // パーツのどこをつかんだか（幅と高さに対する割合）。トレイの枠の余白からつかんだときは、一番近い端をつかんだことにする。
+      grabX: clampRatio((event.clientX - rect.left) / rect.width), grabY: clampRatio((event.clientY - rect.top) / rect.height),
+      // つかんだ指の位置と、スマホのトレイで、スクロールではなく運ぶ操作だと決まったか（onTrayTouchMove）。
+      startX: event.clientX, startY: event.clientY, decided: false,
       // 最後に出した影。離した瞬間の手ブレを救うのに使う（releasePosition）。
       shown: null
     };
@@ -208,7 +211,9 @@ const practicalPuzzle = (() => {
   // 1本目はパーツを掴むか盤面を動かし、盤面の上に2本目が来たら拡大縮小に切り替える。
   function onDown(event) {
     if (event.button !== 0 || pointers.size >= 2) return;
-    const source = event.target.closest('.plan-piece');
+    // スマホでは指で狙いにくいので、トレイの枠のどこを触ってもパーツをつかめる。
+    const source = event.target.closest('.plan-piece')
+      ?? (mobile.matches ? event.target.closest('.plan-slot')?.querySelector('.plan-piece') : null);
     const onBoard = board.contains(event.target);
     if (!onBoard && !source) return;
     // 2本目は盤面の上だけ。トレイから運んでいる間も受け付けない。
@@ -221,6 +226,29 @@ const practicalPuzzle = (() => {
       pinch = {distance: Math.max(1, fingerDistance()), zoom};
     } else if (source) startDrag(source, event);
     else pan = {x: event.clientX - offsetX, y: event.clientY - offsetY};
+  }
+  // スマホのトレイは、パーツを運ぶ指の動きとスクロールが重なる。CSS の touch-action だけに任せると、
+  // 少し斜めに動かしただけでブラウザがスクロールを始め、pointercancel でパーツが元の場所に戻ってしまう。
+  // 指の向きをここで見て、運ぶ操作だと決めたら、以後の touchmove を止めてスクロールを始めさせない。
+  function onTrayTouchMove(event) {
+    if (!drag || !tray.contains(drag.source)) return;
+    if (!drag.decided) {
+      const touch = event.targetTouches[0];
+      if (!touch) return;
+      const x = Math.abs(touch.clientX - drag.startX), y = Math.abs(touch.clientY - drag.startY);
+      if (Math.hypot(x, y) < settings.scrollDecision) return;
+      if (isTrayScroll(x, y)) return cancelDrag();
+      drag.decided = true;
+    }
+    if (event.cancelable) event.preventDefault();
+  }
+  // 横に x、縦に y だけ動いた指が、トレイのスクロールか。スクロールする余地のないトレイや、パソコン向けの並びでは、いつも運ぶ。
+  function isTrayScroll(x, y) {
+    if (!mobile.matches) return false;
+    const sideways = getComputedStyle(tray).flexDirection === 'row';
+    const room = sideways ? tray.scrollWidth - tray.clientWidth : tray.scrollHeight - tray.clientHeight;
+    const angle = (sideways ? Math.atan2(y, x) : Math.atan2(x, y)) * 180 / Math.PI;
+    return room > 1 && angle <= settings.scrollAngle;
   }
   function onMove(event) {
     if (!pointers.has(event.pointerId)) return;
@@ -337,6 +365,7 @@ const practicalPuzzle = (() => {
       tray.append(slot);
     }
     board.addEventListener('wheel', onWheel, {passive: false});
+    tray.addEventListener('touchmove', onTrayTouchMove, {passive: false});
     observer.observe(board);
     observer.observe(tray);
     measure();

@@ -298,6 +298,9 @@ test('魔法を使った瞬間は Unity 版と同じく、魔法陣と画面枠�
   for (const path of images) assert.ok(exists(path), path);
   const script = read('spell-cast.js');
   for (const path of images) assert.ok(script.includes(`'${path}'`), path + ' を先に読み込む');
+  // iPhone などの「視差効果を減らす」設定でも、魔法陣と名前は隠さない。
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'));
+  assert.doesNotMatch(reduced, /\.cast-(circle|title|border|veil)[^{}]*\{[^}]*(display:none|opacity:0)/);
 });
 
 test('効果音と曲の音源はすべて assets/sounds にあり、音量は0（鳴らない）〜1（最大）。魔法を唱える音は Unity 版の魔法成功音', () => {
@@ -443,7 +446,7 @@ test('同期の発言は、選択肢の有無や続けて送ったかによら�
 test('筆記と実技の魔法文章を区別して、同期が全文を読む。読むのに魔法は使わない', () => {
   const reply = chatReplies(game.magic.written.replaceAll(' ', '\n'));
   assert.ok(reply.every(line => line.choices || messageSpell(line[1]) === undefined));
-  assert.equal(reply[3][1], '“トイレを出たら、ガスを止めて、服を取って着替えて、目覚まし時計をかけて、車に乗る。どの順番？”');
+  assert.equal(reply[3][1], '“トイレを出たら、朝ごはんを作って、服を選んで、目覚まし時計を止めて、車に乗る。どの順番？”');
   for (const [device, text] of [['wheel', 'ホイールで拡大縮小'], ['pinch', 'ピンチで拡大縮小']]) {
     const [spell] = game.magic.zoom[device];
     const replies = chatReplies('これ読める？ ' + spell);
@@ -674,7 +677,7 @@ test('クリア画面は物語・Xへの投稿・Switch 2版の案内を1枚に�
   for (const line of texts(game.ending.story)) assert.ok(ending.includes(line), line);
   for (const line of texts(game.afterStory.story)) assert.ok(after.includes(line), line);
   const {afterwordPicture, story, promotion} = game.ending;
-  const endingPictures = [...pictures(story), afterwordPicture, promotion.questionPicture, ...pictures(promotion.paragraphs)];
+  const endingPictures = [...pictures(story), afterwordPicture, ...pictures(promotion.paragraphs), promotion.keyVisual];
   for (const [page, list] of [[ending, endingPictures], [after, pictures(game.afterStory.story)]]) {
     assert.ok(list.length > 0);
     assert.equal(page.match(/<img /g).length, list.length);
@@ -690,14 +693,16 @@ test('クリア画面は物語・Xへの投稿・Switch 2版の案内を1枚に�
   assert.equal(endingShare.get('text'), game.ending.share.text);
   assert.equal(afterShare.get('text'), game.afterStory.share.text);
   assert.ok(afterShare.get('text').includes('真の真相'));
-  // siteUrl が空のときは、開いているページのフォルダのURL（?debug などは付けない）を添える。
+  // どこで開いていても、本番の公開先のURLを添える。
   for (const share of [endingShare, afterShare]) {
-    assert.equal(share.get('url'), 'https://example.com/arg/madorica/');
-    assert.ok(share.get('text').includes('#WebARG'));
+    assert.equal(share.get('url'), 'https://gift10.net/arg/madorica-online-test/');
+    for (const tag of ['#WebARG', '#マドリカ不動産', '#NintendoSwitch2']) assert.ok(share.get('text').includes(tag), tag);
   }
-  // クリア画面のXへの投稿は、見出しと物語の間に置く。
+  // クリア画面のXへの投稿は、物語の最後の文と結びの間に置く。
   const shareAt = ending.indexOf('share-button');
-  assert.ok(shareAt > ending.indexOf('<h1') && shareAt < ending.indexOf('ending-story'));
+  assert.ok(shareAt > ending.indexOf(game.ending.story.at(-1)) && shareAt < ending.indexOf('ending-close'));
+  // キービジュアルは、ストアのボタンの下に置く。
+  assert.ok(ending.indexOf(promotion.keyVisual.image) > ending.indexOf('store-button'));
   // 「最初から遊ぶ」は、どちらのページでも一番下に1つだけ置く。
   for (const page of [ending, after]) {
     assert.equal(page.split('class="restart-button"').length, 2);
