@@ -47,6 +47,8 @@ button canvas{pointer-events:none}
 dialog{max-width:min(400px,90vw);border:2px solid var(--ink);background:var(--paper);box-shadow:5px 5px var(--ink);padding:0;text-align:center;color:var(--ink)}
 dialog::backdrop{background:#38304377}
 /* 開き直したときの「続きから／最初から」の小窓（app.js の askResume） */
+/* サイトやメッセージアプリの外に出るので、.primary の色をここで決める。 */
+#resume{--primary-bg:#74639a;--primary-dark:#563d70}
 #resume form{padding:22px 26px}
 #resume h2{margin:0;font-size:18px}
 #resume p{margin:10px 0 18px;font-size:14px;line-height:1.7}
