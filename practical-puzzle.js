@@ -5,7 +5,7 @@
 const practicalPuzzle = (() => {
   const {levels, settings, snapPosition, blockedCells, releasePosition, solved} = floorplans;
   // 画面の部品。root は実技のページで、パズルを出していない間は null。
-  let root = null, board, layer, tray, observer;
+  let root = null, space, board, layer, tray, observer;
   // 今の問（0始まり）とその間取り、mount で受け取った呼び出し先。
   let step, level, onNextStep, onFinish;
   // 盤面に置いたパーツ。id → 左上のマス [列, 行]
@@ -35,6 +35,8 @@ const practicalPuzzle = (() => {
     tray.style.setProperty('--unit', Math.min(settings.trayMaxCell, available) + 'px');
     tray.querySelectorAll('.plan-slot').forEach(placeLabel);
     drawBoard();
+    // スマホで縦に収まらないときは、タブとURL欄を上へ隠し、間取り図とパーツ置き場を画面に収める。
+    if (mobile.matches) $('#browser').scrollTop = $('#browser').scrollHeight;
   }
   function drawBoard() {
     const {clientWidth: width, clientHeight: height} = board;
@@ -221,11 +223,15 @@ const practicalPuzzle = (() => {
   // ---- 指とマウス ----
   // 1本目はパーツを掴むか盤面を動かし、盤面の上に2本目が来たら拡大縮小に切り替える。
   function onDown(event) {
-    if (event.button !== 0 || pointers.size >= 2) return;
+    if (event.button !== 0) return;
+    // 1本目の指（isPrimary）が来たのに前の指が残っていたら、離れた知らせが届かなかったもの。残すとピンチも移動も効かなくなる。
+    if (event.isPrimary && pointers.size) resetPointers();
+    if (pointers.size >= 2) return;
     // スマホでは指で狙いにくいので、トレイの枠のどこを触ってもパーツをつかめる。
     const source = event.target.closest('.plan-piece')
       ?? (mobile.matches ? event.target.closest('.plan-slot')?.querySelector('.plan-piece') : null);
-    const onBoard = board.contains(event.target);
+    // 盤面の脇の余白も、盤面を触ったことにする。小さい画面でも指を広げてピンチできるように。
+    const onBoard = space.contains(event.target);
     if (!onBoard && !source) return;
     // 2本目は盤面の上だけ。トレイから運んでいる間も受け付けない。
     if (pointers.size && (!onBoard || (drag && tray.contains(drag.source)))) return;
@@ -234,7 +240,7 @@ const practicalPuzzle = (() => {
     if (pointers.size === 2) {
       cancelDrag();
       pan = null;
-      pinch = {distance: Math.max(1, fingerDistance()), zoom};
+      pinch = {distance: Math.max(1, fingerDistance())};
     } else if (source) startDrag(source, event);
     else pan = {x: event.clientX - offsetX, y: event.clientY - offsetY};
   }
@@ -268,7 +274,12 @@ const practicalPuzzle = (() => {
   function onMove(event) {
     if (!pointers.has(event.pointerId)) return;
     pointers.set(event.pointerId, event);
-    if (pinch) zoomTo(pinch.zoom * (fingerDistance() / pinch.distance) ** settings.pinchRate);
+    if (pinch) {
+      // 前に動いたときからの差で変える。ピンチの始めからの差にすると、倍率の限界を越えて動かした分、逆に動かしてもしばらく効かない。
+      const distance = Math.max(1, fingerDistance());
+      zoomTo(zoom * (distance / pinch.distance) ** settings.pinchRate);
+      pinch.distance = distance;
+    }
     else if (drag) moveDrag(event);
     else if (pan) {
       offsetX = event.clientX - pan.x;
@@ -363,6 +374,7 @@ const practicalPuzzle = (() => {
     root.querySelector('dialog .plain').onclick = cancelAnswer;
     root.querySelector('dialog .primary').onclick = submitAnswer;
     tray = root.querySelector('.plan-tray');
+    space = root.querySelector('.plan-space');
     board = root.querySelector('.plan-board');
     layer = board.firstElementChild;
     board.classList.toggle('framed', hasCourtyard());

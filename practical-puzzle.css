@@ -50,6 +50,8 @@
 
 /* 空き領域の短辺を一辺とし、盤面内のズームとは独立させる。 */
 .plan-space { container-type:size; display:grid; place-items:center }
+/* 最終問題は、盤面の脇の余白に指が掛かってもピンチできるようにする（practical-puzzle.js の onDown）。 */
+.plan-space:has(.framed) { touch-action:none }
 .plan-board {
   width:min(100cqw,100cqh); aspect-ratio:1;
   position:relative; overflow:hidden; touch-action:none; user-select:none;
@@ -81,11 +83,13 @@
 .zoom-hint .magic, .frame-status .magic { display:block; font-size:14px }
 .frame-status { margin-left:auto; font:12px var(--mono) }
 
-/* スマホ。間取り図を横いっぱいに広げ、縦に収まらない分は、タブとURL欄も含めてブラウザごとスクロールする。
-   パーツ置き場は間取り図のすぐ下に置き、縦に余った分はその下に空ける。画面が小さくて収まらないときは、間取り図の大きさを優先し、
-   画面の下端（OSバーのすぐ上）に留める。このときは、右端にメッセージを開くボタンが重なってよい。 */
+/* スマホ。上から見出し・間取り図・パーツ置き場・魔法文字の行を並べる。間取り図は、この4つが1画面に収まる範囲で横いっぱいに広げる。
+   間取り図とパーツ置き場は、どの画面の大きさでも重ねない（重なると、隠れた所にパーツを置けず、ピンチもできない）。
+   縦に余った分は、パーツ置き場の下に空ける。タブとURL欄まで収まらないときは、ブラウザごとスクロールしてそこを隠す
+   （practical-puzzle.js の measure）。このときは、パーツ置き場の右端にメッセージを開くボタンが重なってよい。 */
 @media (max-width:760px), (pointer:coarse) and (max-height:540px) {
   #browser[data-active-tab="practical"]:has(.puzzle) {
+    --heading-height:64px;                   /* 見出し（問の番号・ボタン・課題文の2行）の高さ */
     --tray-height:clamp(102px,18dvh,142px);  /* パーツ置き場の高さ */
     --magic-row-height:0px;                  /* 最終問題で、画面の下端に魔法文字を出す行の高さ */
     /* 右下のメッセージを開くボタン（chat.css の #open-chat）を避ける幅 */
@@ -98,22 +102,25 @@
   #practical-page:has(.puzzle) { flex:1 0 auto; display:flex; flex-direction:column; height:auto }
   .puzzle { flex:1 0 auto; height:auto; min-height:0 }
   /* 課題文が1行に収まるよう、問の番号とボタンの下に、横幅いっぱいで置く。 */
-  .puzzle-heading { padding:5px 8px; gap:4px; grid-template-columns:1fr auto }
+  .puzzle-heading {
+    box-sizing:border-box; height:var(--heading-height); align-content:center;
+    padding:5px 8px; gap:4px; grid-template-columns:1fr auto;
+  }
   .puzzle-heading strong { font-size:12px; white-space:nowrap }
   .puzzle-rules { grid-area:2 / 1 / auto / -1; font-size:clamp(11px,3.2vw,13px) }
   .puzzle-actions { gap:4px }
   .puzzle-heading button { padding:4px 6px; font-size:12px }
   .puzzle-layout { flex:1 0 auto; display:flex; flex-direction:column; padding:0; gap:0 }
   .plan-space { flex:none; container-type:normal }
-  /* 縦横比は practical-puzzle.js が問の形に合わせて入れる。横に長い画面でも、パーツ置き場と一緒に画面に収まる大きさまでにする。 */
+  /* 縦横比は practical-puzzle.js が問の形に合わせて入れる。 */
   .plan-board {
-    width:min(100%, (var(--screen-height) - var(--tray-height) - var(--magic-row-height)) * var(--board-ratio));
+    width:min(100%, (var(--screen-height) - var(--heading-height) - var(--tray-height) - var(--magic-row-height)) * var(--board-ratio));
     aspect-ratio:var(--board-ratio); border-inline:0;
   }
   /* 動かせない盤面（最終問題以外）は、パーツのないところを上下になぞると画面がスクロールする。 */
   .plan-board:not(.framed) { touch-action:pan-y }
   .plan-tray {
-    order:1; flex:none; height:var(--tray-height); position:sticky; bottom:var(--magic-row-height); z-index:1;
+    order:1; flex:none; height:var(--tray-height);
     display:flex; padding:4px; gap:5px; border-inline:0; overflow-x:auto; overflow-y:hidden;
     scroll-snap-type:x proximity; scrollbar-gutter:auto; scrollbar-width:none;
   }
@@ -124,7 +131,7 @@
   .plan-tray,.plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-x }
 
   #browser[data-active-tab="practical"] .status:has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) {
-    display:flex; position:sticky; bottom:0; z-index:2; height:var(--magic-row-height);
+    display:flex; height:var(--magic-row-height);
     padding:0 var(--chat-button-space) 0 12px; border:0; background:var(--paper);
   }
   #browser[data-active-tab="practical"] .status:has(.frame-status:not([hidden])) .connection { display:none }
@@ -135,7 +142,7 @@
 @media (max-width:760px) and (orientation:landscape), (pointer:coarse) and (max-height:540px) and (orientation:landscape) {
   .puzzle { flex:none; padding:0 var(--chat-button-space) 0 0; height:max(260px,var(--screen-height)) }
   .puzzle header { padding:4px 8px }
-  .puzzle-heading { grid-template-columns:auto 1fr auto }
+  .puzzle-heading { height:auto; grid-template-columns:auto 1fr auto }
   .puzzle-heading strong { text-align:center }
   .puzzle-heading strong span { display:block }
   .puzzle-rules { grid-area:auto }
@@ -143,7 +150,7 @@
   .puzzle-layout { flex:1; display:grid; grid-template-columns:30% 1fr; grid-template-rows:minmax(0,1fr); padding:6px; gap:6px }
   .plan-space { grid-area:1 / 2; container-type:size }
   .plan-board { width:min(100cqw,100cqh); aspect-ratio:1; border-inline:1px solid var(--line) }
-  .plan-tray { grid-area:1 / 1; position:static; height:auto; flex-direction:column; border-inline:1px solid var(--line); overflow:auto }
+  .plan-tray { grid-area:1 / 1; height:auto; flex-direction:column; border-inline:1px solid var(--line); overflow:auto }
   .plan-tray::after { content:none }
   .plan-slot { width:100%; height:calc(var(--rows) * var(--unit) + 31px) }
   .plan-tray,.plan-tray .plan-piece,.plan-tray .plan-fill { touch-action:pan-y }
