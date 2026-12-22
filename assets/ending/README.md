@@ -7,8 +7,5 @@
 | ファイル | 元の絵 | 出す場所 |
 | --- | --- | --- |
 | overtime.webp | Instruction_01_02 | クリア画面の結び。残業に頭を抱える社員 |
-| friends.webp | Instruction_01_01 | （いまは未使用）同窓会に1人だけ来ないと気づく友人たち |
-| floorplan-talk.webp | Instruction_04_01 | （いまは未使用）言葉で伝えて間取り図を組み立てる |
-| escape-magic.webp | Instruction_01_03 | （いまは未使用）脱出魔法で救い出す |
 | key-visual.webp | madorica-mmoa_key-visual_jp | Switch 2版の案内。ストアのボタンの下に出すキービジュアル |
 | exit-route.webp | Instruction_03_03_EscapeRoute | 隠しの後日談。同期がトイレから出口までの道を思い描く |
