@@ -42,7 +42,7 @@ function showProgress(index) {
   hintWindow.setStage(index);
 }
 const showCurrentProgress = () => showProgress(progressIndex(state.phase, state));
-// 筆記の途中で、魔法就職のURLを教わったときと口コミの鍵を開けたときに呼ぶ。合格した後の進行度は動かさない。
+// 筆記の途中で、魔法就職のURLを教わったときと魔法就職の鍵を開けたときに呼ぶ。合格した後の進行度は動かさない。
 function updateWrittenProgress() {
   if (state.phase === 'written' || state.phase === 'failed') showCurrentProgress();
 }

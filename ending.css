@@ -9,6 +9,8 @@
   --ending-muted:#9c9586;     /* 小さな見出し・注記 */
   --ending-line:#39364a;      /* 区切り線 */
   --story-gap:3.4em;          /* 物語の段落と段落の間。大きいほどスクロールして読む感じが強まる */
+  --picture-gap:44px;         /* 挿絵と、その上下の文章の間 */
+  --picture-corner:6px;       /* 挿絵の角の丸み */
   width:min(680px,100%);margin:0 auto;padding:72px 32px 64px;color:var(--ending-text);
   animation:ending-fade-in 1.2s ease-out;
 }
@@ -19,6 +21,10 @@
   margin:24px 0 0;font:400 clamp(22px,4.6vw,30px)/2 var(--ending-serif);letter-spacing:.02em;
   color:var(--ending-bright);white-space:pre-line;
 }
+/* 挿絵。文章の幅いっぱいに出す。物語の中では、段落と同じ --story-gap で間を空ける。 */
+.ending-picture{display:block;width:100%;height:auto;margin:var(--picture-gap) 0;border-radius:var(--picture-corner)}
+.ending-story .ending-picture{margin:0}
+.ending-close .ending-picture{margin-top:0}
 /* 物語。段落を大きく空けて、下へスクロールしながら読み進める。 */
 .ending-story{
   display:grid;gap:var(--story-gap);padding:96px 0;

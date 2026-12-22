@@ -14,16 +14,16 @@
 .voice b{font-size:12px;color:#5b4a7d}
 .voice h2{margin:6px 0;font-size:16px}
 .voice p{margin:4px 0 0;font-size:13.5px;line-height:1.8}
-/* 鍵のかかった続き。文字の代わりに斜めの縞を出す。 */
-.locked{margin-top:10px;color:#655874;font-size:13px}
-.locked::after{content:"";display:block;margin:6px 0;height:2.6em;background:repeating-linear-gradient(110deg,#ded7e5 0 3px,#eae6ee 3px 6px)}
-/* カギアケールで鍵が開いた瞬間、口コミの続きがふわっと現れる。時間は content.js の game.spells.unlock.revealDuration。 */
+/* 非公開の投稿があることだけを知らせる1行。 */
+.locked{margin:0;padding:14px;border:1px dashed #b9aec6;color:#655874;font-size:13px;text-align:center}
+/* カギアケールで鍵が開いた瞬間、非公開だった投稿が、霧が晴れるように1件ずつ現れる。
+   時間は content.js の game.spells.unlock の revealDuration と revealStagger。 */
 @media (prefers-reduced-motion:no-preference){
-  .voice-rest{animation:voice-reveal var(--reveal-duration) ease-out both}
+  .voice.revealing{animation:voice-reveal var(--reveal-duration) ease-in-out var(--reveal-delay) both}
 }
 @keyframes voice-reveal{
-  from{opacity:0;filter:blur(4px);background:#ffdc9399}
-  to{opacity:1;filter:none;background:#ffdc9300}
+  from{opacity:0;filter:blur(14px);transform:translateY(12px)}
+  to{opacity:1;filter:none;transform:none}
 }
 
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){

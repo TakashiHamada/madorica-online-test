@@ -2,6 +2,7 @@
    位置と大きさの変数（--chat-width など）は style.css の body にある。魔法の名前のボタンは spell-learned.css。 */
 #chat{
   --face-size:40px;--face-gap:8px;
+  --primary-bg:#42644e;--primary-dark:#304c3a;
   left:calc(var(--browser-left) + var(--browser-width) - var(--chat-width) * var(--chat-overlap));
   top:calc(var(--window-gap) + var(--chat-drop));width:var(--chat-width);
   height:calc(var(--screen-height) - var(--window-gap) * 2 - var(--chat-drop));
@@ -36,8 +37,8 @@
 .compose{display:flex;gap:10px;padding:12px;background:#f7f4ec;border-top:1px solid var(--line)}
 .compose input{min-width:0;flex:1;background:#fffdf8;border:1px solid #938b97;border-radius:3px;padding:8px 10px;font-size:16px}
 .compose input:disabled{background:#ebe7df}
-.compose .primary{background:#baddac;padding:8px 13px}
-.compose .primary:disabled{opacity:.5;box-shadow:none}
+.compose .primary{padding:8px 13px}
+.compose .primary:disabled{opacity:.5}
 /* 選択肢は、選ぶまで入力欄の代わりに出す。 */
 .choices{flex:none;display:grid;gap:8px;padding:12px;background:#f7f4ec;border-top:1px solid var(--line)}
 .choices button{padding:9px 14px;background:#fffdf8;border:1.5px solid var(--ink);border-radius:20px;box-shadow:2px 2px 0 var(--ink);font-size:14px;font-weight:bold;text-align:left}

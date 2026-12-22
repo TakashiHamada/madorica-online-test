@@ -31,7 +31,7 @@ const hintWindow = (() => {
     body.replaceChildren();
     scroll = body.scrollTop = 0;
   }
-  // タスケールのハートが集まる先を表示する。本文はこの段階で初めて用意する。
+  // タスケーテのハートが集まる先を表示する。本文はこの段階で初めて用意する。
   function revealButton() {
     if (!button.hidden) return button;
     button.hidden = false;
@@ -52,7 +52,7 @@ const hintWindow = (() => {
     });
   }
 
-  // タスケール（spell-cast.js）で案内役を呼んだときに開く。
+  // タスケーテ（spell-cast.js）で案内役を呼んだときに開く。
   const open = () => setOpen(true);
   return {setStage, get stage() { return stage; }, revealButton, open, restoreScroll, panel};
 })();

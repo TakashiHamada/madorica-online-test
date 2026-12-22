@@ -68,11 +68,9 @@
     <!-- 左端のスタートボタン。覚えた魔法のメニューを開く（start-menu.js）。 -->
     <button type="button" class="start-button" id="start-button" aria-controls="start-menu" aria-expanded="false" aria-haspopup="menu"><i data-icon="wand" aria-hidden="true"></i><span>魔法を使う</span></button>
     <nav class="start-menu" id="start-menu" aria-labelledby="start-menu-heading" hidden>
-      <div class="start-band" aria-hidden="true"></div>
       <div class="start-main">
         <h2 id="start-menu-heading"></h2>
         <ul class="start-spells" role="menu" aria-labelledby="start-menu-heading"></ul>
-        <p class="start-empty" hidden></p>
       </div>
     </nav>
     <form class="progress-debug" id="progress-debug" hidden>
@@ -94,7 +92,7 @@
     <aside class="hint-window" id="hint-window" aria-labelledby="hint-title" hidden>
       <div class="titlebar"><span id="hint-title"><i data-icon="hint"></i>ヒント</span><button type="button" class="hint-close" aria-label="ヒントを閉じる"><i data-icon="close" aria-hidden="true"></i></button></div>
       <div class="hint-guide">
-        <i data-icon="helper"></i>
+        <img class="hint-madorin" src="assets/madorin.png" alt="マドリン" width="600" height="600">
         <p class="hint-balloon"><small>いまの場面</small><strong class="hint-stage"></strong></p>
       </div>
       <div class="hint-body" tabindex="0" aria-label="ヒントの本文"></div>
@@ -116,11 +114,11 @@
     </div>
   </header>
   <aside id="shortcuts" aria-label="デスクトップ">
-    <button data-front="browser"><i data-icon="browser" data-large></i>ブラウザ</button>
-    <button data-front="chat" hidden><i data-icon="chat" data-large></i>メッセージ</button>
+    <button data-front="browser"><i data-icon="browser" data-large></i>ブラウザー</button>
+    <button data-front="chat" hidden><i data-icon="chat" data-large></i>メッセ</button>
   </aside>
-  <main class="window front" id="browser" aria-label="ブラウザ">
-    <header class="titlebar"><span><i data-icon="browser"></i>Madorica Browser</span></header>
+  <main class="window front" id="browser" aria-label="ブラウザー">
+    <header class="titlebar"><span><i data-icon="browser"></i>ブラウザー</span></header>
     <div class="tabs" role="tablist" aria-label="タブ" hidden>
       <!-- タブは進行に合わせて増える（browser.js の revealTab）。Web試験と実技試験には、合格すると印が付く。 -->
       <button class="tab" role="tab" data-tab="madorica" aria-controls="viewport" aria-selected="true"><img src="assets/company/mark.svg" alt=""><span>マドリカ不動産</span></button>
@@ -147,8 +145,8 @@
       <span class="frame-status" hidden></span>
     </footer>
   </main>
-  <aside class="window" id="chat" aria-label="メッセージ" hidden>
-    <header class="titlebar"><span><i data-icon="chat"></i>Messages</span><span class="unread"></span></header>
+  <aside class="window" id="chat" aria-label="メッセ" hidden>
+    <header class="titlebar"><span><i data-icon="chat"></i>メッセ</span><span class="unread"></span></header>
     <div class="group"><strong id="group-title"></strong><small id="group-members"></small></div>
     <div class="messages" role="log" aria-label="グループチャット"></div>
     <div class="choices" role="group" aria-label="返信を選ぶ" hidden></div>
@@ -157,7 +155,7 @@
       <button class="primary" disabled>送信</button>
     </form>
   </aside>
-  <button id="open-chat" aria-controls="chat" aria-label="メッセージを開く" hidden><i data-icon="chat" data-large></i><span class="unread"></span></button>
+  <button id="open-chat" aria-controls="chat" aria-label="メッセを開く" hidden><i data-icon="chat" data-large></i><span class="unread"></span></button>
   <button id="close-chat" hidden><span><i data-icon="close" aria-hidden="true"></i> 閉じる</span></button>
   <dialog id="spell-learned" aria-labelledby="spell-title" aria-describedby="spell-description spell-guide">
     <div class="spell-details">

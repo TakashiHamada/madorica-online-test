@@ -11,9 +11,9 @@ const indexHtml = read('index.html');
 // 画面に触らないファイルだけを、index.html と同じ順に1つにつないで動かす。
 const sources = ['sound-settings.js', 'content.js', 'content-hints.js', 'state.js', 'chat-replies.js', 'floorplans.js',
   'plan-parts.js', 'written-plan.js', 'company.js', 'jobsite.js', 'ending.js'].map(read);
-const { game, soundSettings, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
+const { game, state, soundSettings, homepage, gradeWritten, chatReplies, smallTalk, topics, questionHints, floorplans,
   writtenPlan, writtenMap, messageSpell, company, jobsitePage, progressIndex, endingPage, afterStoryPage } =
-  runInNewContext(sources.join('\n') + '\n({game,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,messageSpell,company,jobsitePage,progressIndex,endingPage,afterStoryPage})',
+  runInNewContext(sources.join('\n') + '\n({game,state,soundSettings,homepage,gradeWritten,chatReplies,smallTalk,topics,questionHints,floorplans,writtenPlan,writtenMap,messageSpell,company,jobsitePage,progressIndex,endingPage,afterStoryPage})',
     { icon: () => '', URL, location: { href: 'https://example.com/arg/madorica/?debug&start=10' } });
 
 // ---- ファイルの過不足 ----
@@ -158,7 +158,9 @@ test('問５の選択肢は間取り図の部屋名で、トイレから駐車�
   assert.deepEqual(route.map(room => options.indexOf(room) + 1), [...game.sequence]);
   // 問題文（同期が読んでくれる訳）にも、出発点と行き先が書いてある。
   const translation = game.writtenHelp.find(line => Array.isArray(line) && line[1].includes('どの順番'))[1];
-  assert.match(translation, /トイレ.*駐車場/);
+  assert.match(translation, /トイレ.*車に乗る/);
+  // 途中の部屋と行き先は名前を言わず、用事から考えてもらう。
+  for (const room of [...options, '駐車場']) assert.ok(!translation.includes(room), room);
   assert.ok(html.includes(floorplans.areaPath(floorplans.levels.at(-1).courtyard)));
   // 間取り図の家は実技3の白い枠と同じ大きさで、中庭も同じマス。
   const level = floorplans.levels.at(-1);
@@ -167,8 +169,8 @@ test('問５の選択肢は間取り図の部屋名で、トイレから駐車�
   assert.deepEqual([...garden].sort(), [...level.courtyard].sort());
 });
 
-test('問題文全文の返信は番号やキーワードへの返信と区別し、問２と問４で魔法が登場する', () => {
-  const spells = [undefined,'rescue',undefined,'unlock',undefined];
+test('問題文全文の返信は番号やキーワードへの返信と区別し、問４で魔法が登場する', () => {
+  const spells = [undefined,undefined,undefined,'unlock',undefined];
   // 魔法就職の案内は一度きりなので、先に済ませた状態で返事だけを比べる。
   const {game, chatReplies, messageSpell} = runInNewContext(
     sources.join('\n') + '\nstate.jobsiteIntroduced = true;\n({game,chatReplies,messageSpell})', { icon: () => '' });
@@ -182,16 +184,15 @@ test('問題文全文の返信は番号やキーワードへの返信と区別�
     assert.deepEqual([...names], spells[i] ? [spells[i]] : []);
     assert.equal(messageSpell(chatReplies('問' + (i+1))[0][1]), undefined);
   });
-  assert.equal(chatReplies(game.questions[1][0])[1][1], 'どうせ会社からは出られないってどういうこと？');
   assert.equal(chatReplies(game.questions[2][0])[0][1], '４番の選択肢ヤバいだろ');
 });
 
-test('魔法就職のURLは、問２〜４の問題文を初めて送ったときに一度だけ、返事のあとに出る。問１は社長挨拶へ誘導する', () => {
-  for (const first of [1, 2, 3]) {
+test('魔法就職のURLは、問２か問４の問題文を初めて送ったときに一度だけ、返事のあとに出る。問１は社長挨拶へ誘導する', () => {
+  for (const first of [1, 3]) {
     const {game, chatReplies} = runInNewContext(sources.join('\n') + '\n({game,chatReplies})', { icon: () => '' });
-    // 問１・問５の問題文や問題番号では出ない。
+    // 問１・問３・問５の問題文や問題番号では出ない。
     assert.equal(chatReplies(game.magic.written), game.writtenHelp);
-    assert.equal(chatReplies(game.questions[0][0]), game.promptReplies[0]);
+    for (const i of [0, 2]) assert.equal(chatReplies(game.questions[i][0]), game.promptReplies[i]);
     assert.ok(game.promptReplies[0].some(([, text]) => text.includes('ホームページ')));
     assert.equal(chatReplies('問' + (first + 1)).length, 1);
     const replies = chatReplies(game.questions[first][0]);
@@ -200,44 +201,72 @@ test('魔法就職のURLは、問２〜４の問題文を初めて送ったと�
   }
 });
 
-test('魔法就職は最初から日本語で、鍵が開くまで続きは出ない。記事を貼ると進行に合う案内が返る', () => {
-  const {game, state, jobsitePage, chatReplies, messageSpell} = runInNewContext(
-    sources.join('\n') + '\n({game,state,jobsitePage,chatReplies,messageSpell})', { icon: () => '' });
-  const {voices, locked} = game.jobsite;
-  const articles = () => Array.from(jobsitePage().matchAll(/<article class="voice">([\s\S]*?)<\/article>/g),
-    ([, html]) => [html.match(/<p>(.*?)<\/p>/)[1], html.replace(/<[^>]+>/g, '\n')]);
+test('魔法就職の投稿は4件。鍵が開くまで2件だけが見え、非公開の2件は題名も本文も出ない。記事を貼ると進行に合う案内が返る', () => {
+  const {game, state, jobsitePage, lockedNotice, chatReplies, messageSpell} = runInNewContext(
+    sources.join('\n') + '\n({game,state,jobsitePage,lockedNotice,chatReplies,messageSpell})', { icon: () => '' });
+  const {voices, help} = game.jobsite;
+  const open = voices.filter(({hidden}) => !hidden), hidden = voices.filter(({hidden}) => hidden);
+  // 公開の2件は問２、非公開の2件は問４の手がかり。
+  assert.deepEqual([...open.map(({question}) => question)], [2, 2]);
+  assert.deepEqual([...hidden.map(({question}) => question)], [4, 4]);
+  const count = html => html.match(/<article /g).length;
   const reply = text => chatReplies(text)[0][1];
+
   const initial = jobsitePage();
   assert.match(initial, /魔法就職/);
   assert.match(initial, /aria-current="page">口コミ/);
   assert.equal(initial.match(/disabled/g).length, 3);
-  assert.equal(initial.split('<div class="locked"> ' + locked).length - 1, 4);
-  for (const {title, lead, rest} of voices) {
-    assert.ok(initial.includes(title) && initial.includes(lead));
-    assert.ok(!initial.includes(rest));
-  }
-  assert.equal(articles().length, 4);
-  for (const text of [...articles().flat(), locked]) {
-    assert.match(reply(text), /問４/);
-    assert.equal(messageSpell(reply(text)), undefined);
-  }
+  assert.equal(count(initial), 2);
+  assert.ok(lockedNotice().includes('2件') && initial.includes(lockedNotice()));
+  for (const {title, text} of open) assert.ok(initial.includes(title) && initial.includes(text));
+  for (const {category, author, title, text} of hidden)
+    for (const part of [category, author, title, text]) assert.ok(!initial.includes(part), part);
+  assert.equal(reply(lockedNotice()), help.unlock);
+  assert.equal(messageSpell(help.unlock), undefined);
+
   // カギアケールを覚えただけでは開かない。魔法就職のページで使うよう案内する。
   state.learnedSpells.add('unlock');
   assert.equal(jobsitePage(), initial);
-  for (const text of [...articles().flat(), locked]) assert.equal(reply(text), game.jobsite.help.cast);
+  assert.equal(reply(lockedNotice()), help.cast);
+
   state.jobsiteUnlocked = true;
   const unlocked = jobsitePage();
-  // 鍵を開けた瞬間だけ、続きを包んでふわっと出す。
-  const revealed = jobsitePage({reveal: true});
-  for (const {rest} of voices) assert.ok(revealed.includes('<span class="voice-rest">' + rest + '</span>'));
-  assert.doesNotMatch(unlocked, /🔒|data-cast/);
-  assert.ok(!unlocked.includes(locked));
-  for (const {lead, rest} of voices) assert.ok(unlocked.includes(lead + rest));
-  articles().forEach((copies, i) => {
-    for (const text of copies) assert.ok(reply(text).includes('問' + '４１３２'[i]));
-  });
-  assert.match(reply(locked), /もう鍵は開いてる/);
+  assert.equal(count(unlocked), 4);
+  assert.ok(!unlocked.includes('🔒') && !unlocked.includes(lockedNotice()) && !unlocked.includes('revealing'));
+  for (const {title, text} of voices) assert.ok(unlocked.includes(title) && unlocked.includes(text));
+  // 鍵を開けた瞬間だけ、増えた2件を時間差でふわっと出す。
+  assert.equal(jobsitePage({reveal: true}).match(/class="voice revealing"/g).length, 2);
+  assert.equal(reply(lockedNotice()), help.opened);
+
+  // 題名や本文を貼ると、参考になる問だけを教える。
+  for (const {title, text, question} of voices)
+    for (const part of [title, text]) assert.ok(reply(part).includes('筆記の問' + '０１２３４５'[question] + 'の'), part);
+  assert.ok(reply(voices.map(({text}) => text).join('\n')).includes('問２・問４'));
   assert.match(reply(game.magic.written.slice(0, -3)), /途中で切れてる/);
+});
+
+test('筆記の答えの手がかりは決めた場所にだけあり、ほかの場所には出てこない', () => {
+  const text = lines => lines.filter(line => !line.choices).map(([, line]) => line).filter(line => typeof line === 'string').join('\n');
+  const voices = number => game.jobsite.voices.filter(({question}) => question === number).map(({title, text}) => title + text);
+  const chat = [game.opening, ...game.promptReplies, game.jobsiteIntro, game.writtenHelp].map(text);
+  // 番号や言葉、話題への返事も含めた、同期の台詞のすべて。
+  const allChat = [...chat, ...[...smallTalk, ...topics, ...questionHints].map(([, , line]) => line)].join('\n');
+  const home = homepage(false);
+  const site = game.jobsite.voices.map(({title, text}) => title + text).join('\n');
+  const places = {home, chat: allChat, site};
+  // [手がかりの言葉, 書いてよい場所]
+  for (const [clue, owner] of [
+    [/お返事いただければ|ご自分のお考え/, 'home'],
+    [/出口のドアが壁|会社に泊まる|会社から(は)?出られない|慌てなくていい/, 'site'],
+    [/４番の選択肢|絶対これ|給料を減らし/, 'chat'],
+    [/いきなり現場|魔法でなんとか|現場に行く|呪文で.*退治/, 'site']
+  ]) for (const [place, contents] of Object.entries(places)) assert.equal(clue.test(contents), place === owner, clue + ' / ' + place);
+  // 問２と問４は、手がかりを2件に分けてある。片方の投稿に両方は書かない。
+  for (const [number, first, second] of [[2, /出口/, /慌てなくていい/], [4, /現場/, /魔法でなんとか/]]) {
+    const [a, b] = voices(number);
+    assert.ok(first.test(a) && !second.test(a), a);
+    assert.ok(second.test(b) && !first.test(b), b);
+  }
 });
 
 test('魔法は３つで、どれにも効果説明がある。魔法文字を訳す魔法はない', () => {
@@ -256,14 +285,13 @@ test('スタートメニューから使う演出は３つの魔法すべてに�
   const {changeAt, duration, lockPop, lockBlast, revealDuration} = game.spells.unlock;
   assert.ok(lockPop > 0 && lockBlast > 0 && changeAt + lockPop + lockBlast <= duration);
   assert.ok(revealDuration > 0);
-  for (const key of ['brand', 'heading', 'empty', 'unknown', 'noEffect']) assert.ok(game.startMenu[key], key);
+  for (const key of ['heading', 'unknown', 'noEffect']) assert.ok(game.startMenu[key], key);
 });
 
 test('魔法を使った瞬間は Unity 版と同じく、魔法陣と画面枠を出し、魔法の種類と名前を見せてから魔法ごとの演出に移る', () => {
   const {fadeIn, titleDuration, veilFadeOut, circleFadeOut} = game.spellCastIntro;
   for (const ms of [fadeIn, veilFadeOut, circleFadeOut]) assert.ok(ms >= 0);
   assert.ok(titleDuration > fadeIn);
-  assert.equal(game.spells.rescue.type, '脱出魔法');
   const css = read('spell-cast.css');
   const images = [...css.matchAll(/url\("([^"]+)"\)/g)].map(([, path]) => path);
   assert.deepEqual(images.sort(), ['assets/magic/circle.webp', 'assets/magic/frame.webp']);
@@ -324,7 +352,7 @@ test('友達4人と100パターンの会話。各パターンの先頭の語に�
 test('筆記と実技の魔法文章を区別して、同期が全文を読む。読むのに魔法は使わない', () => {
   const reply = chatReplies(game.magic.written.replaceAll(' ', '\n'));
   assert.ok(reply.every(line => line.choices || messageSpell(line[1]) === undefined));
-  assert.equal(reply[3][1], '“トイレに行ったら、キッチンでコーヒーを取って、着替えて、目覚まし時計をセットして、駐車場へ。どの順番？”');
+  assert.equal(reply[3][1], '“トイレを出たら、ガスを止めて、服を取って着替えて、目覚まし時計をかけて、車に乗る。どの順番？”');
   for (const [device, text] of [['wheel', 'ホイールで拡大縮小'], ['pinch', 'ピンチで拡大縮小']]) {
     const [spell] = game.magic.zoom[device];
     const replies = chatReplies('これ読める？ ' + spell);
@@ -355,13 +383,15 @@ test('問５の会話は２回の返信を待ち、答え（道順や選ぶ順�
   assert.ok(!script.at(-1).choices);
   // 答えに近い内容はヒントで出す。
   const hints = game.hints.stages.jobsite2.join('\n');
-  assert.match(hints, /問題の中には、間取り図があります/);
-  assert.match(hints, /トイレから駐車場までの道を辿/);
+  assert.match(hints, /問題の中には、間取り図がある/);
+  assert.match(hints, /トイレから駐車場まで.*道を辿/);
+  // 問題文の意味は、同期が読んでくれた文と同じものを出す。
+  assert.ok(hints.includes('「' + script.find(line => line[1]?.startsWith('“'))[1].slice(1, -1) + '」'));
 });
 
 const solutions = [
   {A:[0,0], C:[2,0], G:[0,2], E:[2,2]},
-  {A:[0,0], B:[2,0], C:[5,0], D:[1,2], E:[3,2], F:[6,2], G:[1,4], H:[7,4]},
+  {A:[0,0], B:[2,0], C:[5,0], D:[7,1], E:[3,1], F:[6,3], G:[1,3], H:[2,2]},
   {A:[0,0], B:[4,0], C:[7,0], G:[0,3], H:[7,3], D:[0,6], E:[4,9], F:[7,6]}
 ];
 const {levels, solved, connected, fits, snapPosition, releasePosition, settings} = floorplans;
@@ -396,14 +426,46 @@ test('落とした位置が少しずれても、許容範囲内なら置ける�
   assert.equal(snapPosition(level, placed, 'C', 2 - settings.snapRadius - 0.05, 0), null);
   assert.equal(snapPosition(level, placed, 'C', 0, 0), null);
 });
-test('実技1・2は枠に収まってもドアが合わなければ不合格', () => {
+test('実技1は枠に収まってもドアが合わなければ不合格', () => {
   const first = new Map(Object.entries(solutions[0]));
   first.set('C', [0,0]).set('A', [2,0]);
   assert.ok(!solved(levels[0], first));
-  const second = new Map(Object.entries(solutions[1]));
-  second.set('B', [3,2]).set('E', [2,0]);
-  assert.ok(!connected(levels[1], second));
-  assert.ok(!solved(levels[1], second));
+  assert.ok(!connected(levels[0], first));
+});
+test('家具を置く壁の指定は、扉の無い2マス続きの壁を指している', () => {
+  const walls = levels.flatMap(level => Object.values(level.plans)).filter(plan => plan.furnitureWall);
+  assert.deepEqual(Array.from(walls, plan => plan.name), ['居間', '寝室', '子ども室']);
+  for (const {name, edges, furnitureWall: {x, y, side}} of walls) {
+    const next = side === 'N' || side === 'S' ? [x+1, y] : [x, y+1];
+    for (const [cellX, cellY] of [[x, y], next]) {
+      assert.ok(edges.some(edge => edge.x === cellX && edge.y === cellY && edge.side === side && edge.type === 'wall'), name);
+    }
+  }
+});
+// 扉を見ずに、全パーツが枠に収まる並べ方をすべて挙げる。空いている左上のマスから順に、そこを埋めるパーツを試す。
+function arrangements(level) {
+  const cells = Array.from(level.occupied, cell => cell.split(',').map(Number)).sort(([ax, ay], [bx, by]) => ay - by || ax - bx);
+  const found = [];
+  (function fill(placed) {
+    const taken = new Set([...placed].flatMap(([id, [left, top]]) => Array.from(level.plans[id].cells, ([x, y]) => [left+x, top+y].join())));
+    const empty = cells.find(cell => !taken.has(cell.join()));
+    if (!empty) return found.push(Object.fromEntries(placed));
+    for (const [id, plan] of Object.entries(level.plans)) {
+      if (placed.has(id)) continue;
+      for (const [x, y] of plan.cells) {
+        const position = [empty[0]-x, empty[1]-y];
+        if (fits(level, placed, id, ...position)) fill(new Map(placed).set(id, position));
+      }
+    }
+  })(new Map());
+  return found;
+}
+test('実技2は8枚とも違う形で、扉を見なくても枠に収まる並べ方が1通りしかない', () => {
+  const shapes = Object.values(levels[1].plans).map(plan => Array.from(plan.cells, cell => cell.join()).sort().join(' '));
+  assert.equal(new Set(shapes).size, 8);
+  assert.deepEqual(arrangements(levels[1]), [solutions[1]]);
+  // 数え方の確かめ。実技1は同じ正方形が4枚なので、並べ方は 4! 通り。
+  assert.equal(arrangements(levels[0]).length, 24);
 });
 test('実技3だけ黒い中庭よりパーツが多く、外枠に全パーツが収まる', () => {
   // 等倍では白が盤面の外まで続き、少し縮小し続けてから外枠が見える。
@@ -414,7 +476,7 @@ test('実技3だけ黒い中庭よりパーツが多く、外枠に全パーツ�
   assert.equal(levels[2].allCells.size, 121);
 });
 
-test('進行度は全11段階。筆記は初回送信・URLの案内・口コミの鍵を開けたかで進み、実技の各問もそれぞれ順番どおりの番号に対応する', () => {
+test('進行度は全11段階。筆記は初回送信・URLの案内・魔法就職の鍵を開けたかで進み、実技の各問もそれぞれ順番どおりの番号に対応する', () => {
   const {stages} = game.progress;
   const at = id => stages.findIndex(stage => stage.id === id);
   assert.equal(stages.length, 11);
@@ -450,11 +512,15 @@ test('進行度は全11段階。筆記は初回送信・URLの案内・口コミ
   for (const {id, spells = []} of stages.slice(0, at('hired'))) assert.ok(!spells.includes('expand'), id);
 });
 
-test('問２の問題文を送るとタスケール、実技の最終問題の右下の魔法文字を送るとトビダースの名前が返事に出る', () => {
+test('最初から使える魔法はタスケーテだけで、同期の台詞に出てきても覚えるボタンにはならない', () => {
+  assert.deepEqual([...state.learnedSpells], ['rescue']);
+  const line = game.promptReplies[1].map(([, text]) => text).find(text => text.includes(game.spells.rescue.name));
+  assert.ok(line);
+  assert.equal(messageSpell(line), undefined);
+});
+
+test('実技の最終問題の右下の魔法文字を送るとトビダースの名前が返事に出る', () => {
   const teaches = (lines, id) => lines.some(([sender, text]) => sender in game.group.members && messageSpell(text) === id);
-  // タスケールは筆記の問２への返事でだけ覚える。クリア画面で覚え直す救済はない。
-  assert.ok(teaches(game.promptReplies[1], 'rescue'));
-  assert.equal(game.consultReplies, undefined);
   const replies = chatReplies('これ読める？\n' + game.magic.expand[0].replaceAll(' ', '\n'));
   assert.ok(teaches(replies, 'expand'));
   assert.ok(replies[0][1].includes(game.magic.expand[1]));
@@ -484,6 +550,10 @@ test('ヒントは進行度の全段階にあり、2段以上で最後が答え�
       assert.ok(!steps.some(text => text.includes(nickname) || text.includes(magicName)), id + '：' + nickname);
     }
   }
+  // マドリンがしゃべっている体なので、ため口でそろえる。ただし「」の中（ボタンや同期の台詞の引用）は除く。
+  for (const [id, steps] of Object.entries(hints.stages)) {
+    for (const text of steps) assert.doesNotMatch(text.replace(/「[^」]*」/g, ''), /です|ます|ません|ました|ましょう|ください/, id);
+  }
   const answer = hints.stages.jobsite2.at(-1);
   const digit = n => '０１２３４５６７８９'[n];
   game.questions.slice(0, -1).forEach(([, options, correct], i) => {
@@ -494,20 +564,34 @@ test('ヒントは進行度の全段階にあり、2段以上で最後が答え�
 
 test('社長の電話は台詞が2〜3行ずつあり、フェードアウトと着信の振動の時間が決まっている', () => {
   const {call} = game;
-  for (const line of [...call.questions, call.farewell]) {
+  for (const line of [...call.questions.map(({text}) => text), call.farewell]) {
     const rows = line.split('\n').length;
     assert.ok(rows >= 2 && rows <= 3, line);
   }
-  assert.ok(call.choices.length > 0);
-  for (const value of [call.fadeOut, call.darkBeforeRing, call.goodbye, call.ring.shake, call.ring.pause, call.ring.distance])
+  for (const {text, choices} of call.questions) assert.ok(choices.length >= 2 && new Set(choices).size === choices.length, text);
+  const {shake, pause, angle, swings} = call.ring;
+  for (const value of [call.fadeOut, call.darkBeforeRing, call.goodbye, call.hangUpFade, shake, pause, angle, swings])
     assert.ok(Number.isFinite(value) && value > 0);
 });
 
 test('クリア画面は物語・Xへの投稿・Switch 2版の案内を1枚に並べ、隠しの後日談はXへの投稿だけでストアの案内はない', () => {
   const ending = endingPage();
   const after = afterStoryPage();
-  for (const line of game.ending.story) assert.ok(ending.includes(line), line);
-  for (const line of game.afterStory.story) assert.ok(after.includes(line), line);
+  // 物語には、文（文字列）と挿絵（{image, alt}）が混ざる。
+  const texts = lines => lines.filter(line => typeof line === 'string');
+  const pictures = lines => lines.filter(line => typeof line !== 'string');
+  for (const line of texts(game.ending.story)) assert.ok(ending.includes(line), line);
+  for (const line of texts(game.afterStory.story)) assert.ok(after.includes(line), line);
+  const {afterwordPicture, story, promotion} = game.ending;
+  const endingPictures = [...pictures(story), afterwordPicture, promotion.questionPicture, ...pictures(promotion.paragraphs)];
+  for (const [page, list] of [[ending, endingPictures], [after, pictures(game.afterStory.story)]]) {
+    assert.ok(list.length > 0);
+    assert.equal(page.match(/<img /g).length, list.length);
+    for (const {image, alt} of list) {
+      assert.ok(page.includes(`src="${image}"`), image);
+      assert.ok(alt, image + ' の代替テキスト');
+    }
+  }
   const shareTexts = html => [...html.matchAll(/href="(https:\/\/twitter\.com\/intent\/tweet[^"]+)"/g)]
     .map(([, href]) => new URL(href.replaceAll('&amp;', '&')).searchParams);
   const [endingShare] = shareTexts(ending);

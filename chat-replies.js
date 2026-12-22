@@ -26,19 +26,20 @@ const smallTalk = [
   ['誰かいる|いる','ソラ','いるよー！ ずっと画面見てる。']
 ];
 
+// 問１〜５の番号や言葉を送ったときの返事。問３のほかは、手がかりのある場所を案内するだけで、答えになることは言わない（content.js の冒頭）。
 // 同義語は | で区切る。長い語句を優先する。
 const questionHints = [
-  ['心構え|自立心|素直さ','ユイ','ホームページの社長のご挨拶、読んでみた？ どんな人が欲しいか、遠回しに書いてあったよ。'],
-  ['退勤間際|後輩|残業','レン','ここ、仕事が終わっても会社から出られないんだろ？ なら急ぐこともないよな。'],
+  ['心構え|自立心|素直さ','ユイ','ホームページの「社長ご挨拶」、読んでみた？ 社長の言葉を見てくるのが一番早いよ。'],
+  ['退勤間際|後輩|残業','レン','それは先輩の投稿を読み比べるやつだな。サイトが分からなければ、問２の問題文をそのまま送ってくれ。'],
   ['風邪|体調不良|欠勤','ソラ','先輩は休む代わりに、自分から給料を減らしてくださいって言ったらしいよ。'],
-  ['事故物件|好条件|現場','ミオ','オバケが出たらまず現場に行くんだって。魔法を使えばなんとかなるよ。'],
+  ['事故物件|好条件|現場','ミオ','その話、先輩の非公開の投稿にあるらしいよ。問４の問題文をそのまま送ってみて。'],
   ['魔法文字|魔法文章|読めない|翻訳|解読|文字化け','ミオ','魔法の文章は全文をコピーして送って。記号の並びで意味が変わるよ。'],
 ];
 const topics = [
   ['マドリカ不動産|マドリカ|どんな会社|何の会社','ユイ','オバケの出る町で、オバケの出ない物件を紹介してる不動産屋さんだよ。'],
   ['会社案内|企業理念|社風','レン','「従業員の人生そのもの」だっけ。入社すると家の鍵まで預けそうだな。'],
   ['社長|経営者','ミオ','マドリカ社長、採用した人には自分で電話するんだって。'],
-  ['仕事内容|どんな仕事|業務内容','ソラ','間取り図を片手に内見して、オバケがいたら退治してから貸すんだって！'],
+  ['仕事内容|どんな仕事|業務内容','ソラ','間取り図を片手に、町じゅうの空き家を回るんだって。靴がすぐ減りそう！'],
   ['給料|給与|年収','レン','求人票の手当の欄に「魔力」って書いてあった。現金でもらえるのかな。'],
   ['試験|採用|受験','ユイ','Web試験の次は実技だって。筆記の方は問題番号を送ってくれれば手伝えるよ。'],
   ['不合格|落ちた|ダメだった','レン','まだいける。もう1回受けてみて。'],
@@ -156,8 +157,8 @@ function chatReplies(message) {
   return [reply ?? ['ソラ', 'ん？ 試験のことなら問題番号か、わからない言葉を送ってみて。']];
 }
 
-// 魔法就職のURLは、game.jobsiteIntroQuestions（問２〜４）の問題文を初めて送ったときに一度だけ、返事のあとに案内する。
-// 問１は会社案内の社長挨拶へ誘導するだけで、URLは出さない。
+// 魔法就職のURLは、game.jobsiteIntroQuestions（問２と問４）の問題文を初めて送ったときに一度だけ、返事のあとに案内する。
+// 問１は会社案内の社長挨拶へ誘導し、問３は会話だけで分かるので、URLは出さない。
 function promptReplies(question) {
   const replies = game.promptReplies[question];
   if (state.jobsiteIntroduced || !game.jobsiteIntroQuestions.includes(question + 1)) return replies;
@@ -165,20 +166,21 @@ function promptReplies(question) {
   return [...replies, ...game.jobsiteIntro];
 }
 
-// 魔法就職の口コミを貼り付けたときの案内。口コミではなければ何も返さない。
+// 魔法就職のページの文を貼り付けたときの案内。ページの文ではなければ何も返さない。
+// 投稿ならどの問の参考になるかを、非公開のお知らせなら鍵の開け方を、進み具合に合わせて教える。
 function jobsiteReplies(text) {
-  const {voices, locked, help} = game.jobsite;
-  const matches = voices.filter(({title, lead, rest}) => [lead, title, rest].some(part => hasPart(text, part)));
-  if (!matches.length && !hasPart(text, locked)) return;
-
-  if (!state.learnedSpells.has('unlock')) return [['ミオ', help.unlock]];
-  if (!state.jobsiteUnlocked) return [['ミオ', help.cast]];
-  if (!matches.length) return [['ミオ', 'もう鍵は開いてるよ。魔法就職で続きを読んでみて。']];
-  const questions = matches.map(({question}) => '問' + fullWidthDigit(question)).join('・');
-  return [['ミオ', '魔法就職の記事だね。筆記の' + questions + 'の参考になりそうだよ。']];
+  const {voices, help} = game.jobsite;
+  const matches = voices.filter(voice => [voice.title, voice.text].some(part => hasPart(text, part)));
+  if (matches.length) {
+    const questions = [...new Set(matches.map(({question}) => '問' + fullWidthDigit(question)))].join('・');
+    return [['ミオ', help.voice.replace('{questions}', questions)]];
+  }
+  if (!hasPart(text, lockedNotice())) return;
+  const step = state.jobsiteUnlocked ? 'opened' : state.learnedSpells.has('unlock') ? 'cast' : 'unlock';
+  return [['ミオ', help[step]]];
 }
 
-// 台詞に出てくる魔法の id。なければ undefined。
+// 台詞に出てくる、これから覚える魔法の id。なければ undefined。最初から使える魔法（fromStart）は覚える必要がないので含めない。
 function messageSpell(text) {
-  return Object.keys(game.spells).find(id => text.includes(game.spells[id].name));
+  return Object.keys(game.spells).find(id => !game.spells[id].fromStart && text.includes(game.spells[id].name));
 }

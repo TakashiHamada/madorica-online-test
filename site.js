@@ -49,7 +49,7 @@ function practicalButton() {
   const label = isTabOpen('practical') ? '実技試験に戻る' : '実技試験に進む';
   return `<button type="button" class="primary" data-action="practical">${label}　→</button>`;
 }
-// Web試験に合格した直後の中間ページ。実技試験へ進むほか、問題を見直して同期に送れる（タスケールの取り逃しの救済）。
+// Web試験に合格した直後の中間ページ。実技試験へ進むほか、問題と自分の回答を見直せる。
 function passedPage() {
   return resultPage('WEB EXAM', 'おめでとうございます。', 'Web試験合格です。次は実技試験に進みます。',
     `<div class="result-actions">${practicalButton()}<button type="button" class="plain" data-action="review">問題を見直す</button></div>

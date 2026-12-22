@@ -27,13 +27,7 @@
   --cast-blast-hot:#fffbe8;     /* 爆発の中心 */
   --cast-blast-fire:#ff9a3c;    /* 爆発の炎 */
   --cast-shard:#8f9c9a;         /* 飛び散る錠前のかけら */
-  --window-leap:.55s;           /* トビダースでウィンドウが広がる速さ */
 }
-
-/* ---- 魔法で変わるOSの要素 ---- */
-/* トビダース：枠を飛び出したブラウザ（メッセージアプリは広げない）。広がる動きは魔法の間（.leaping）だけ付ける。 */
-#browser.popped-out{inset:0 auto auto 0;width:100%;height:var(--screen-height);border-radius:0}
-.window.leaping{transition-property:left,top,width,height;transition-duration:var(--window-leap);transition-timing-function:cubic-bezier(.3,1.35,.5,1)}
 
 /* ---- 演出の層。画面全体を覆うが、操作は下に通す。 ---- */
 .spell-cast{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
@@ -154,15 +148,9 @@
   100%{opacity:0;transform:rotate(var(--angle)) translateY(calc(var(--reach) * -1)) rotate(var(--spin))}
 }
 
-/* トビダース：ウィンドウの縁が光り、四隅の矢じりが外へ飛ぶ。 */
-.cast-frame{
-  position:absolute;border:3px solid var(--cast-gold);border-radius:6px;
-  box-shadow:0 0 18px var(--cast-gold),inset 0 0 18px #ffdc9366;
-  animation:cast-frame-out 700ms calc(var(--cast-change) - 200ms + var(--frame-delay)) ease-out both;
-}
-@keyframes cast-frame-out{0%{opacity:0;transform:scale(1)}20%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+/* トビダース：間取り図の四隅で、矢じりが外へ少し動いて消える。 */
 .cast-corner{
-  width:38px;height:38px;border:0 solid var(--cast-gold);filter:drop-shadow(0 0 6px var(--cast-gold));
+  width:30px;height:30px;border:0 solid var(--cast-gold);filter:drop-shadow(0 0 6px var(--cast-gold));
   animation:cast-corner-charge var(--cast-change) ease-in both,cast-corner-shoot 520ms var(--cast-change) ease-out forwards;
 }
 .cast-corner[data-corner="tl"]{border-width:6px 0 0 6px}
@@ -171,13 +159,11 @@
 .cast-corner[data-corner="br"]{border-width:0 6px 6px 0}
 @keyframes cast-corner-charge{
   0%{opacity:0;transform:translate(calc(var(--ox) * -40px),calc(var(--oy) * -40px))}
-  60%{opacity:1;transform:none}
-  80%{transform:translate(calc(var(--ox) * -6px),calc(var(--oy) * -6px)) scale(.9)}
-  100%{opacity:1;transform:none}
+  60%,100%{opacity:1;transform:translate(calc(var(--ox) * -20px),calc(var(--oy) * -20px))}
 }
-@keyframes cast-corner-shoot{to{opacity:0;transform:translate(calc(var(--ox) * 110px),calc(var(--oy) * 110px)) scale(1.4)}}
+@keyframes cast-corner-shoot{to{opacity:0;transform:none}}
 
-/* タスケール：画面の下からハートが集まり、大きなハートが弾ける */
+/* タスケーテ：画面の下からハートが集まり、大きなハートが弾ける */
 .cast-heart{
   filter:drop-shadow(0 0 6px #ffc2c9);
   animation:cast-heart var(--heart-rise) var(--heart-delay) ease-in-out both;
@@ -206,6 +192,5 @@
 @media (prefers-reduced-motion:reduce){
   .spell-cast .cast-piece,.cast-circle{display:none}
   .cast-veil,.cast-border,.cast-title{animation:cast-quick var(--cast-quick) ease-out both}
-  .window.leaping{transition:none}
 }
 @keyframes cast-quick{0%,100%{opacity:0}20%,70%{opacity:1}}

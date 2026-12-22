@@ -69,7 +69,7 @@
 .plan-ghost.placeable { filter:drop-shadow(0 0 2px var(--plan-placeable)) drop-shadow(0 0 2px var(--plan-placeable)) }
 
 /* 最終問題のとき、ブラウザの下端の左（.zoom-hint：拡大縮小のしかた）と右（.frame-status）に出す魔法文字。
-   右は、トビダースを覚えるまでは同期に送る魔法文字、覚えた後はズーム率。実技試験のタブを見ていない間は出さない。 */
+   右は、トビダースを使うまでは同期に送る魔法文字、使った後はズーム率。実技試験のタブを見ていない間は出さない。 */
 #browser:not([data-active-tab="practical"]) :is(.zoom-hint, .frame-status) { display:none }
 #browser[data-active-tab="practical"] .status:has(.zoom-hint:not([hidden])) .connection { display:none }
 .zoom-hint .magic, .frame-status .magic { display:block; font-size:14px }
@@ -77,11 +77,11 @@
 
 @media (max-width:760px), (pointer:coarse) and (max-height:540px) {
   .puzzle { padding-bottom:74px }
-  .puzzle-heading { padding:5px 8px; gap:4px; grid-template-columns:1fr minmax(0,max-content) 1fr }
-  .puzzle-heading strong { font-size:12px; text-align:center; white-space:nowrap }
-  .puzzle-heading strong span { display:block }
-  .puzzle-rules { font-size:clamp(11px,3.2vw,13px) }
-  .puzzle-actions { flex-direction:column; gap:4px }
+  /* 課題文が1行に収まるよう、問の番号とボタンの下に、横幅いっぱいで置く。 */
+  .puzzle-heading { padding:5px 8px; gap:4px; grid-template-columns:1fr auto }
+  .puzzle-heading strong { font-size:12px; white-space:nowrap }
+  .puzzle-rules { grid-area:2 / 1 / auto / -1; font-size:clamp(11px,3.2vw,13px) }
+  .puzzle-actions { gap:4px }
   .puzzle-heading button { padding:4px 6px; font-size:12px }
   #browser[data-active-tab="practical"] .status:has(.zoom-hint:not([hidden]), .frame-status:not([hidden])) {
     /* 右端はメッセージを開く丸ボタン（右14px・幅54px）を避ける。 */
@@ -107,7 +107,10 @@
 @media (max-width:760px) and (orientation:landscape), (pointer:coarse) and (max-height:540px) and (orientation:landscape) {
   .puzzle { padding:0 75px 0 0; min-height:260px }
   .puzzle header { padding:4px 8px }
-  .puzzle-actions { flex-direction:row }
+  .puzzle-heading { grid-template-columns:auto 1fr auto }
+  .puzzle-heading strong { text-align:center }
+  .puzzle-heading strong span { display:block }
+  .puzzle-rules { grid-area:auto }
   .puzzle:has(.framed) .plan-tray { margin-bottom:54px }
   .puzzle-layout { grid-template-columns:30% 1fr; grid-template-rows:minmax(0,1fr) }
   .plan-space { grid-column:2 }

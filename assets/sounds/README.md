@@ -6,8 +6,8 @@ Unity 版（`madorica-moa` の `Assets/Sounds`）の wav を mp3 にしたもの
 | --- | --- | --- | --- |
 | magic_cast.mp3 | SE/Command/command_success.wav | 魔法コマンド成功（魔法陣が出る） | 魔法を使う（スタートメニュー） |
 | door_unlock.mp3 | SE/Desk/鍵ドア開け.wav | 扉の鍵を開ける | カギアケールで錠前が変わる |
-| command_repeat.mp3 | SE/Command/command_repeat.wav | 鏡のリングをひねって魔法が効いた | トビダースでウィンドウが飛び出す |
-| view_change.mp3 | SE/Stage/必殺見え方変化2.wav | タスケールで脱出したときの見え方の変化 | タスケールで案内役を呼ぶ、クリア画面から隠しの後日談へ進む |
+| command_repeat.mp3 | SE/Command/command_repeat.wav | 鏡のリングをひねって魔法が効いた | トビダースで間取り図を拡大・縮小できるようになる |
+| view_change.mp3 | SE/Stage/必殺見え方変化2.wav | タスケールで脱出したときの見え方の変化 | タスケーテで案内役を呼ぶ、クリア画面から隠しの後日談へ進む |
 | ui_ok.mp3 | SE/UI/se_OK_madorika_1_short.wav | 決定 | 魔法を覚える、筆記の合格（実技へ）、実技の次の問へ進む、電話に応答する、タスクバーの音量のつまみを離す |
 | ui_cursor_move.mp3 | SE/UI/se_カーソル移動音3.wav | カーソル移動 | 筆記の選択肢を選ぶ、スタートメニューの開閉 |
 | ui_cancel.mp3 | SE/UI/se_キャンセル音3.wav | キャンセル | ダイアログを閉じる、実技の「全部戻す」 |
@@ -29,4 +29,4 @@ ffmpeg -i 元の音源.wav -codec:a libmp3lame -q:a 4 出力.mp3
 
 ## 使っていない音源
 
-時計・時間切れ・おばけの声（3・5）・カーソル移動音4、曲は 15秒版・プロモーション・居酒屋（琴あり／なし）・雑踏。Web 版には制限時間やマドリンが出てこないため使っていません。
+時計・時間切れ・おばけの声（3・5）・カーソル移動音4、曲は 15秒版・プロモーション・居酒屋（琴あり／なし）・雑踏。Web 版には制限時間がなく、ヒントに登場するマドリンに音声は付けていません。

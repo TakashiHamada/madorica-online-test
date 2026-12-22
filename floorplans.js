@@ -37,6 +37,8 @@ const floorplans = (() => {
   };
   // 3問の間取り。map は1文字＝1マスで、同じ文字のマスが1枚のパーツ。空白は家の外、. は中庭。
   // doors（部屋どうしの扉）と entrance（玄関の出入口）は [列, 行, 方角] で、そのマスからその方角へ開口する。
+  // furnitureWalls は、部屋の最初の家具を沿わせる壁。書いていない部屋は、空いている壁へ自動で置く。
+  // [列, 行, 方角] のマスから右（東西の壁なら下）へ2マスぶんの壁に置く。最後に 'mirror' を足すと左右を裏返す（ベッドの枕の向きなど）。
   const designs = [
     {
       map: [
@@ -49,15 +51,17 @@ const floorplans = (() => {
       entrance: [0,3,'S']
     },
     {
+      // 8枚とも違う形で、扉を見なくても、枠に全部収まる並べ方は1通りしかない（game.test.js で数えて確かめる）。
       map: [
-        'AAABBBCC ',
         'AABBBCCC ',
-        ' DDDEEEFF',
-        ' DDEEEFFF',
-        ' GG    HH',
-        ' GG    HH'
+        'AAABECCD ',
+        ' AHEEECDD',
+        ' GHHHEFFD',
+        ' GG    FF',
+        ' GG    FF'
       ],
-      doors: [[2,0,'E'], [5,0,'E'], [1,1,'S'], [3,2,'E'], [5,3,'E'], [1,3,'S'], [8,3,'S']],
+      doors: [[1,0,'E'], [4,0,'E'], [3,1,'S'], [6,2,'E'], [5,3,'E'], [1,2,'S'], [1,3,'E']],
+      furnitureWalls: {A: [0,0,'W'], C: [6,0,'N','mirror'], F: [7,5,'S']},
       entrance: [1,5,'S']
     },
     {
@@ -88,7 +92,7 @@ const floorplans = (() => {
 
   // 1問ぶんのデータ。plans はパーツごとの大きさ・マス・辺（座標はパーツの左上から）、
   // occupied は部屋のマス、courtyard は中庭のマス、outside は家の外かどうか。
-  function build({map, doors, entrance}) {
+  function build({map, doors, entrance, furnitureWalls = {}}) {
     const markAt = (x, y) => map[y]?.[x]?.trim();
     const cellsOf = mark => map.flatMap((line, y) => Array.from(line, (_, x) => [x, y]).filter(([x]) => line[x] === mark));
     const hasDoor = (x, y, side) => doors.some(door => door.join() === [x, y, side].join());
@@ -112,8 +116,9 @@ const floorplans = (() => {
           if (markAt(x+dx, y+dy) !== id) edges.push({x: x-left, y: y-top, side, type: edgeType(x, y, side)});
         }
       }
+      const [wallX, wallY, side, mirror] = furnitureWalls[id] ?? [];
       plans[id] = {
-        name, furniture, width: Math.max(...xs) - left + 1, height: Math.max(...ys) - top + 1,
+        name, furniture, furnitureWall: side && {x: wallX-left, y: wallY-top, side, mirrored: mirror === 'mirror'}, width: Math.max(...xs) - left + 1, height: Math.max(...ys) - top + 1,
         cells: cells.map(([x, y]) => [x-left, y-top]), edges
       };
     }

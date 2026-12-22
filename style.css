@@ -30,9 +30,12 @@ i[data-icon],.tab img{
 i[data-icon] canvas{width:100%;height:100%;image-rendering:pixelated}
 button canvas{pointer-events:none}
 /* ボタン。マドリカ不動産のサイトの中では、site.css が赤と白のボタンに変える。 */
-.primary{background:#f2b5be;border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:10px 23px;font-weight:bold;border-radius:3px;font-size:14px}
-.primary:hover{background:#f5c5cd}
-.primary:active{transform:translate(2px,2px);box-shadow:none}
+/* 解答と送信は同じ平らな角形。色は各アプリで指定する。 */
+.primary{
+  background:var(--primary-bg);border:1px solid var(--primary-dark);border-radius:0;box-shadow:none;
+  color:white;font-weight:600;font-size:14px;
+}
+.primary:enabled:is(:hover,:active){background:var(--primary-dark)}
 .plain{border:1px solid #9d94a1;background:#f6f0e7;padding:7px 12px}
 /* 魔法文字。押すと全体が選ばれ、そのままコピーできる。 */
 .magic{
@@ -84,7 +87,6 @@ body{
 .titlebar span{display:flex;align-items:center;gap:9px}
 /* 題名の横の縞模様 */
 .titlebar:after{content:'';flex:1;height:10px;margin-left:16px;background:repeating-linear-gradient(#38334260 0 1px,transparent 1px 3px)}
-.window:not(.front) .titlebar{background:#dad4e1}
 
 /* ---- ブラウザの枠 ---- */
 #browser{

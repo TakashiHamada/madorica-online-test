@@ -1,11 +1,11 @@
 // スタートメニュー（start-menu.js）から魔法を使ったときの演出と、魔法で変わるOSの動き。
 // どの魔法も、まず Unity 版の魔法成功演出と同じく、画面を暗転させて周囲に魔法陣を回し、中央に魔法の種類と名前を出す。
 // 名前が消えると魔法ごとの演出が始まり、その途中でOSの要素が変わる。
-//   カギアケール：魔法就職のページで使うと、鍵が飛んでいってアドレスバーの錠前がその場で爆発して消え、口コミの鍵が開く。
+//   カギアケール：魔法就職のページで使うと、鍵が飛んでいってアドレスバーの錠前がその場で爆発して消え、非公開の投稿が現れる。
 //                 鍵が開くのは一度だけ。ほかのページや、鍵を開けたあとに使っても何も起きない
-//   トビダース　：ブラウザが枠を飛び出して画面いっぱいに広がる。メッセージアプリは広げない。
-//                 すでに広がっているときに使っても何も起きない
-//   タスケール　：ハートが集まって案内役（ヒント）を呼ぶ。クリア画面で使ったときだけ、隠しの後日談へ進む
+//   トビダース　：実技の最終問題で使うと、間取り図を拡大・縮小できるようになる。ウィンドウの大きさは変わらない。
+//                 ほかの画面や、一度使ったあとに使っても何も起きない
+//   タスケーテ　：ハートが集まって案内役（ヒント）を呼ぶ。クリア画面で使ったときだけ、隠しの後日談へ進む
 // 文言と時間は content.js の game.spellCastIntro と game.spells、音は sound-settings.js、色と大きさは spell-cast.css、
 // 部品の数と散らばり方は下の particles、魔法陣と画面枠の画像は assets/magic。
 const castSpell = (() => {
@@ -56,7 +56,7 @@ const castSpell = (() => {
     osbar.parentElement.append(layer);
     return layer;
   }
-  // 魔法ごとの演出の部品を1つ、point を中心に置く（.cast-frame だけは左上）。styles は CSS の変数やプロパティ。
+  // 魔法ごとの演出の部品を1つ、point を中心に置く。styles は CSS の変数やプロパティ。
   function addPart(layer, className, point, {icon, styles = {}} = {}) {
     const part = create(icon ? 'i' : 'span', {className: 'cast-piece ' + className});
     if (icon) part.dataset.icon = icon;
@@ -111,43 +111,26 @@ const castSpell = (() => {
       }
       return () => {
         unlockJobsite();
-        return '魔法就職の鍵が開き、口コミの続きが読めるようになりました';
+        return '魔法就職の鍵が開き、非公開だった投稿が読めるようになりました';
       };
     },
 
     expand(layer) {
-      const frame = $('#browser');
-      if (frame.classList.contains('popped-out')) return null;
-      // 広げるのはブラウザだけ。メッセージアプリが手前にあるときは、ブラウザを手前に出してから広げる。
+      // 実技の最終問題を開いていて、まだ使っていないときだけ効く。ウィンドウの大きさは変えない。
+      const board = state.tab === 'practical' && practicalPuzzle.boardToZoom();
+      if (!board) return null;
+      // スマホなどでメッセージが手前にあるときは、間取り図が見えるようブラウザを手前に出す。
       if (state.front !== 'browser') bringForward('browser');
-      // ウィンドウの縁が光り、四隅の矢じりが外へ飛ぶ。通話画面の裏に隠れているときは、画面の中ほどに出す。
-      const rect = centerOf(frame) ? frame.getBoundingClientRect()
-        : new DOMRect(innerWidth * .2, innerHeight * .2, innerWidth * .6, innerHeight * .5);
-      for (const delay of [0, 160]) {
-        addPart(layer, 'cast-frame', {x: rect.left, y: rect.top},
-          {styles: {width: rect.width + 'px', height: rect.height + 'px', '--frame-delay': delay + 'ms'}});
-      }
+      // 間取り図の四隅で、矢じりが外へ動く。
+      const rect = board.getBoundingClientRect();
       for (const [corner, x, y] of [['tl', 0, 0], ['tr', 1, 0], ['bl', 0, 1], ['br', 1, 1]]) {
         const mark = addPart(layer, 'cast-corner', {x: rect.left + rect.width * x, y: rect.top + rect.height * y},
           {styles: {'--ox': x ? 1 : -1, '--oy': y ? 1 : -1}});
         mark.dataset.corner = corner;
       }
-      // 飛び出す前に、ウィンドウが力をためて跳ねる。CSSの登場アニメーションを再生し直さないよう、ここで動かす。
-      if (!reducedMotion.matches) {
-        frame.animate([
-          {transform: 'none'},
-          {transform: 'translateY(6px) scale(.985)', offset: .45},
-          {transform: 'translateY(-14px) scale(1.02)', offset: .85},
-          {transform: 'none'}
-        ], {duration: game.spells.expand.changeAt, easing: 'ease-in-out'});
-      }
       return () => {
-        // 広がったら元には戻さない。大きさの変化は魔法の間（leaping）だけ動かす。
-        // 普段から動かすと、画面の大きさを変えたときに遅れて追いかけてしまう。
-        frame.classList.add('leaping', 'popped-out');
-        const leap = parseFloat(getComputedStyle(frame).transitionDuration) * 1000 || 0;
-        setTimeout(() => frame.classList.remove('leaping'), leap + 50);
-        return 'ブラウザが枠を飛び出しました';
+        practicalPuzzle.enableZoom();
+        return '間取り図を拡大・縮小できるようになりました';
       };
     },
 
@@ -192,12 +175,12 @@ const castSpell = (() => {
   // ---- 魔法を使う ----
   let casting = false;
   // 名前を出している間（titleDuration）は何も変えず、名前が消えてから魔法ごとの演出を置く。
-  // 狙う位置（錠前・ブラウザ・ヒントのボタンなど）はその時点の画面で決める。
+  // 狙う位置（錠前・間取り図・ヒントのボタンなど）はその時点の画面で決める。
   // 「視差効果を減らす」設定（quick）のときは、名前だけを短く出してすぐに変化させる。
   function cast(id) {
     if (casting) return;
     casting = true;
-    // 演出中に同期の返信などで進行度が変わっても、次の段階にタスケールを持ち越さない。
+    // 演出中に同期の返信などで進行度が変わっても、次の段階にタスケーテを持ち越さない。
     const castStage = hintWindow.stage;
     const rescueExpired = () => id === 'rescue' && hintWindow.stage !== castStage;
     const {changeAt, duration} = game.spells[id];

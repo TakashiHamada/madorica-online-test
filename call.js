@@ -1,7 +1,7 @@
 // 採用後の社長の電話と、そのあとのクリア画面・隠しの後日談。画面いっぱいのダイアログ #call の中で進む。
 // 電話は字幕だけで進行する。台詞と時間は content.js の game.call、クリア画面と後日談のページは ending.js。
 // #call の data-scene は今の場面（phone：電話、ending：クリア画面、after-story：隠しの後日談、空：暗転中）。
-// タスケール（spell-cast.js）は、これを見てクリア画面かどうかを判断する。
+// タスケーテ（spell-cast.js）は、これを見てクリア画面かどうかを判断する。
 const call = $('#call');
 // 場面の中身を描くところ。#call の中のOSバーや魔法の演出を消さないよう、描き直すのはこの中だけにする。
 const callScreen = call.querySelector('.call-screen');
@@ -47,13 +47,29 @@ function startCall() {
 }
 // 質問を順に出す。どれに答えても次へ進み、最後のあいさつのあと電話が切れて、クリア画面へ移る。
 function askQuestion(index) {
-  const {questions, choices, farewell, goodbye} = game.call;
+  const {questions, farewell, goodbye} = game.call;
   if (index < questions.length) {
-    showPhone('通話中', questions[index], choices, () => askQuestion(index + 1));
+    const {text, choices} = questions[index];
+    showPhone('通話中', text, shuffleChoices(choices), () => askQuestion(index + 1));
     return;
   }
   showPhone('通話中', farewell, []);
-  setTimeout(() => blackout(showEnding), goodbye);
+  setTimeout(hangUp, goodbye);
+}
+// 選択肢をでたらめに並べ替える。
+function shuffleChoices(choices) {
+  const shuffled = [...choices];
+  for (let last = shuffled.length - 1; last > 0; last--) {
+    const picked = Math.floor(Math.random() * (last + 1));
+    [shuffled[last], shuffled[picked]] = [shuffled[picked], shuffled[last]];
+  }
+  return shuffled;
+}
+// 電話の画面をゆっくり消して真っ黒にしてから、クリア画面へ移る。
+function hangUp() {
+  const {hangUpFade} = game.call;
+  callScreen.querySelector('.phonebody').animate({opacity: [1, 0]}, {duration: hangUpFade, fill: 'forwards'});
+  setTimeout(() => blackout(showEnding), hangUpFade);
 }
 function showPhone(status, text, answers, next) {
   showScene('phone', `<section class="phonebody">
@@ -69,14 +85,15 @@ function showPhone(status, text, answers, next) {
     };
   });
 }
-// 着信中は、電話の画面が少し震えて間を置く、を応答するまで繰り返す。
+// 着信中は、電話の画面が左右に細かく傾いてブルブル震え、間を置く、を応答するまで繰り返す。
 let ringTimer = null;
 function startRinging() {
   if (reducedMotion.matches) return;
   const phoneBody = callScreen.querySelector('.phonebody');
-  const {shake, pause, distance} = game.call.ring;
-  // CSS の登場アニメーション（transform）とぶつからないよう、translate で揺らす。
-  const frames = [0, -1, 1, -1, 1, -1, 1, 0].map(side => ({translate: side * distance + 'px 0'}));
+  const {shake, pause, angle, swings} = game.call.ring;
+  // CSS の登場アニメーション（transform）とぶつからないよう、rotate で揺らす。まっすぐな向きから始めて、まっすぐに戻す。
+  const tilts = Array.from({length: swings}, (_, swing) => swing % 2 ? angle : -angle);
+  const frames = [0, ...tilts, 0].map(tilt => ({rotate: tilt + 'deg'}));
   ringTimer = setInterval(() => phoneBody.animate(frames, {duration: shake}), shake + pause);
 }
 function stopRinging() {
@@ -92,17 +109,11 @@ function showStoryPage(scene, html) {
 }
 // クリア画面。ここで一旦ゲームはおしまいで、Switch 2版の案内につなぐ。
 function showEnding() {
-  // デバッグ中（?debug）は、電話から進んできた場合も含め、クリア画面に着いた時点でタスケールを覚えた状態にして、
-  // 隠しの後日談をすぐ試せるようにする。新しく覚えたときは、スタートボタンを光らせて知らせる。
-  if (debugMode && !state.learnedSpells.has('rescue')) {
-    state.learnedSpells.add('rescue');
-    startMenu.markNew();
-  }
   showProgress(stageIndex('ending'));
   playMusic('endingMusic');
   showStoryPage('ending', endingPage());
 }
-// クリア画面でタスケールを使ったとき（spell-cast.js）。暗転して隠しの後日談を出す。
+// クリア画面でタスケーテを使ったとき（spell-cast.js）。暗転して隠しの後日談を出す。
 // 魔法を続けて使っても一度だけ進むよう、クリア画面を出しているときだけ受け付ける。
 function showAfterStory() {
   if (call.dataset.scene !== 'ending') return;

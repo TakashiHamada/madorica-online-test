@@ -6,6 +6,7 @@
   --hint-accent:#3f6f8c;       /* 「ヒント 1」などの見出し */
   --hint-answer:#ab3956;       /* 「答え」の見出し */
   --hint-width:300px;
+  --hint-madorin-size:96px;    /* 透過余白を含む原画の表示幅 */
   /* 本文の高さ。ヒント1段がこの高さを占め、次の段はスクロールしないと見えない。 */
   --hint-body-height:min(230px,36dvh);
   --hint-text-size:13.5px;
@@ -42,8 +43,13 @@
 }
 .hint-close:active{box-shadow:inset 1px 1px var(--bevel-dark)}
 
-/* 案内役と、いまの場面の名前を書いた吹き出し。 */
+/* マドリンと、いまの場面の名前を書いた吹き出し。 */
 .hint-guide{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#e6f1f7;border-bottom:1px solid var(--line)}
+/* 原画の透明な余白だけを詰める。1emを画像の一辺とし、サイズ変更時も同じ比率を保つ。 */
+.hint-madorin{
+  flex:none;font-size:var(--hint-madorin-size);width:1em;height:1em;
+  margin:-.26em -.21em -.18em -.12em;pointer-events:none;
+}
 .hint-balloon{
   position:relative;flex:1;min-width:0;margin:0;padding:4px 10px;
   background:var(--balloon);border:1px solid var(--ink);border-radius:8px;line-height:1.45;
@@ -56,7 +62,7 @@
 .hint-balloon small{display:block;font-size:10px;color:#77717b}
 .hint-balloon strong{display:block;font-size:13px}
 
-/* 本文。1段ずつ本文の高さいっぱいに置き、下端に「もっとヒントが欲しい人は〜」を出す。 */
+/* 本文。1段ずつ本文の高さいっぱいに置き、下端に続きがあることを知らせる一言を出す。 */
 .hint-body{
   height:var(--hint-body-height);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
   padding:0 14px;

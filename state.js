@@ -15,12 +15,14 @@ const state = {
 
   // ---- 実技試験 ----
   practicalStep: 0,      // 今の問（0始まり）
+  zoomUnlocked: false,   // 最終問題でトビダースを使い、間取り図を拡大・縮小できるか。覚えただけではできない
 
   // ---- 魔法と魔法就職 ----
-  learnedSpells: new Set(),  // 覚えた魔法（content.js の game.spells の id）。再受験しても忘れない
+  // 使える魔法（content.js の game.spells の id）。fromStart の魔法は最初から入っている。覚えた魔法は再受験しても忘れない
+  learnedSpells: new Set(Object.keys(game.spells).filter(id => game.spells[id].fromStart)),
   jobsiteIntroduced: false,  // 魔法就職のURLを案内する会話を始めたか。案内は一度だけなので覚えておく
   jobsiteShared: false,      // その会話が進み、URLがメッセージに出たか。ここで進行度が進む
-  jobsiteUnlocked: false,    // カギアケールで口コミの鍵を開けたか。覚えただけでは開かない
+  jobsiteUnlocked: false,    // カギアケールで非公開の投稿の鍵を開けたか。覚えただけでは開かない
 
   // ---- デスクトップ ----
   front: 'browser',      // 手前のウィンドウ（browser / chat）
@@ -56,7 +58,7 @@ function progressIndex(phase, { practicalStep = 0, attempts = 0, jobsiteShared =
   switch (phase) {
     case 'home':
       return stageIndex('home');
-    // 筆記（不合格画面を含む）は、初回の送信の前後、魔法就職のURLを教わったか、口コミの鍵を開けたかで進む。
+    // 筆記（不合格画面を含む）は、初回の送信の前後、魔法就職のURLを教わったか、魔法就職の鍵を開けたかで進む。
     // 鍵は魔法就職のページを開いて使うと開くので、鍵だけ開いてURLを知らない状態はない。
     case 'written':
     case 'failed':

@@ -11,6 +11,8 @@
   --line-dark: #a7aa9b;  /* 区切りの強い罫線・入力欄の枠 */
   --red: #a7372c;        /* サイト名・主要ボタン・ヘッダー下線 */
   --red-dark: #8a2b22;   /* 主要ボタンの枠と押したとき */
+  --primary-bg: var(--red);
+  --primary-dark: var(--red-dark);
   --row-hover: #ecebe2;  /* 行に重ねたときの薄い背景 */
   --tray: #ebeae2;       /* 実技のパーツ置き場 */
   --mincho: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif;
@@ -51,12 +53,9 @@
 }
 
 /* 主要ボタンは赤、そのほかは白地に罫線。角丸と影は付けない */
-#viewport .primary, #viewport .plain { border-radius: 0; box-shadow: none }
+#viewport .plain { border-radius: 0; box-shadow: none }
 /* 余白と文字の大きさはページ本文のボタンだけ。実技の見出しのボタンは practical-puzzle.css の大きさのまま */
 :is(.inner, .result) :is(.primary, .plain) { padding: 9px 22px; font-size: var(--text-small); line-height: 1.5 }
-#viewport .primary { background: var(--red); border: 1px solid var(--red-dark); color: #fff; font-weight: 600 }
-#viewport .primary:hover { background: var(--red-dark) }
-#viewport .primary:active { transform: none; background: var(--red-dark) }
 #viewport .plain { background: var(--white); border: 1px solid var(--line-dark); color: var(--ink) }
 #viewport .plain:hover { background: var(--row-hover) }
 #viewport :is(button, input):focus-visible { outline: 2px solid var(--red); outline-offset: 2px }

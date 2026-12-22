@@ -13,6 +13,9 @@
   --gold: #ffe18a;
   --slogan-size: 4.15cqw;
   --portrait-size: 174px;
+  --portrait-eye-brush: .92;
+  --portrait-face-brush: .3;
+  --portrait-brim-angle: -13deg;
   --serif: "Hiragino Mincho ProN", "YuMincho", "Yu Mincho", "MS PMincho", "Noto Serif CJK JP", serif;
   container-type: inline-size;
   width: min(100%, var(--page-width));
@@ -86,7 +89,7 @@
 
 .home nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid #54091e;
 }
 .home nav a, .home [data-action="start"] {
@@ -114,7 +117,7 @@
 .home nav a:hover, .home [data-action="start"]:hover { color: #ffff96; filter: brightness(1.14) }
 .home nav a:active, .home [data-action="start"]:active { border-style: inset; background: var(--wine) }
 
-/* 右に社長挨拶と会社概要、左に募集職種と待遇。 */
+/* 右に社長挨拶と会社概要、左に募集職種・募集要項・受験案内。 */
 .company-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side-width);
@@ -179,21 +182,40 @@
 .company-side h2 { margin: -1px -15px 0; font-size: 1.125rem; letter-spacing: .05em }
 .company-side table { font-size: .875rem; background: white }
 .company-side figure { margin: 16px 0; text-align: center }
-.company-side img {
-  display: block;
+.company-portrait {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: min(100%, var(--portrait-size));
-  aspect-ratio: 1;
-  object-fit: cover;
   margin: 0 auto 6px;
   border: 3px double #967354;
   padding: 3px;
   background: white;
 }
+.company-portrait img {
+  grid-area: 1 / 1;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+/* 写真中央の半分に筆跡を重ね、つばの傾きに沿って目元を濃くする。 */
+.company-portrait::after {
+  content: "";
+  grid-area: 1 / 1;
+  place-self: center;
+  width: 50%;
+  aspect-ratio: 1;
+  transform: rotate(var(--portrait-brim-angle));
+  background: url("assets/company/brush.svg") center / cover;
+  mask-image:
+    radial-gradient(ellipse 49% 20% at 50% 48%, rgb(0 0 0 / var(--portrait-eye-brush)) 54%, transparent),
+    radial-gradient(ellipse 39% 34% at 48% 59%, rgb(0 0 0 / var(--portrait-face-brush)) 58%, transparent);
+  pointer-events: none;
+}
 .company-side figcaption { font: .875rem/1.55 var(--serif) }
 .company-side figcaption b { font-size: 1.0625rem }
 #company-message p { font-family: var(--serif); line-height: 1.85 }
 
-#company-exam { margin: 0 var(--gutter); text-align: center }
+#company-exam { text-align: center }
 .home [data-action="start"] {
   margin: 1em auto 1.5em;
   padding: .65em 1.4em;

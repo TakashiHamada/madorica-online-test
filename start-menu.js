@@ -3,15 +3,11 @@
 const startMenu = (() => {
   const button = $('#start-button');
   const menu = $('#start-menu');
-  const empty = menu.querySelector('.start-empty');
-  menu.querySelector('.start-band').textContent = game.startMenu.brand;
   menu.querySelector('h2').textContent = game.startMenu.heading;
-  empty.textContent = game.startMenu.empty;
 
   const {dismiss} = osbarPopup(button, menu, open => {
     if (!open) return;
     menu.querySelector('.start-spells').replaceChildren(...Object.keys(game.spells).map(menuItem));
-    empty.hidden = state.learnedSpells.size > 0;
     button.classList.remove('has-new');
     menu.querySelector('.start-spell:enabled')?.focus();
   }, {closesOutside: true});

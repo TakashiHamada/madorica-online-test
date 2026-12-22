@@ -33,7 +33,7 @@ const planPieces = (() => {
   // ---- 家具 ----
   // 家具は、壁のままの辺に面した隣り合う2マス（以下「帯」）の中に、壁に沿わせて置く。
   // 帯の中の座標は、壁の中心線が y=0 で、壁に沿って x=0..2、部屋の奥へ y が増える。
-  // 帯は北・南・西・東の順に探す。
+  // 帯は北・南・西・東の順に探す。置く壁の指定（plan.furnitureWall）があれば、その帯を先頭にする。
   function wallBands(plan) {
     const hasCell = (x, y) => plan.cells.some(([a, b]) => a === x && b === y);
     const isWall = (x, y, side) => plan.edges.some(edge => edge.x === x && edge.y === y && edge.side === side && edge.type === 'wall');
@@ -46,7 +46,11 @@ const planPieces = (() => {
           N: `translate(${x} ${y})`, S: `translate(${x+2} ${y+1}) rotate(180)`,
           W: `translate(${x} ${y+2}) rotate(-90)`, E: `translate(${x+1} ${y}) rotate(90)`
         }[side];
-        bands.push({cells: [[x, y], [nextX, nextY]], transform});
+        const wall = plan.furnitureWall;
+        const chosen = wall && wall.x === x && wall.y === y && wall.side === side;
+        const band = {cells: [[x, y], [nextX, nextY]], transform: chosen && wall.mirrored ? transform + ' translate(2 0) scale(-1 1)' : transform};
+        if (chosen) bands.unshift(band);
+        else bands.push(band);
       }
     }
     return bands;

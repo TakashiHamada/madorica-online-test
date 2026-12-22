@@ -1,5 +1,5 @@
 // クリア画面と隠しの後日談のページ。どちらも #call（通話ダイアログ）の中に、下へスクロールして読む1枚のページとして出す（call.js）。
-// 形は三栖田えれ(β)（elevator-crash-map）のクリア画面に合わせ、演出は付けずに文章だけで見せる。
+// 形は三栖田えれ(β)（elevator-crash-map）のクリア画面に合わせ、演出は付けずに文章と挿絵だけで見せる。
 // 文章は content.js の game.ending / game.afterStory、見た目は ending.css。
 
 // 属性値に入れる文字列（URL）の & と " を逃がす。
@@ -15,10 +15,13 @@ function shareUrl(text, siteUrl = game.siteUrl || new URL('./', location.href).h
 function shareButton({label, text}) {
   return `<a class="share-button" href="${attributeText(shareUrl(text))}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">𝕏</span> ${label} <span aria-hidden="true">↗</span></a>`;
 }
-const storyParagraphs = lines => lines.map(text => `<p>${text}</p>`).join('');
+// 挿絵。読み込む前から場所を空けておき、読んでいる途中で文章がずれないように、縦横の大きさも書く。
+const storyPicture = ({image, alt}) => `<img class="ending-picture" src="${image}" alt="${attributeText(alt)}" width="1280" height="720">`;
+// 物語や紹介文を並べる。文字列は段落、{image, alt} は挿絵になる。
+const storyParagraphs = lines => lines.map(line => typeof line === 'string' ? `<p>${line}</p>` : storyPicture(line)).join('');
 
 function endingPage() {
-  const {congratulations, heading, story, afterword, share, promotion, fiction} = game.ending;
+  const {congratulations, heading, story, afterwordPicture, afterword, share, promotion, fiction} = game.ending;
   return `<article class="ending" tabindex="-1" aria-labelledby="ending-title">
     <header class="ending-opening">
       <p class="ending-label">${congratulations}</p>
@@ -26,11 +29,13 @@ function endingPage() {
     </header>
     <div class="ending-story">${storyParagraphs(story)}</div>
     <section class="ending-close">
+      ${storyPicture(afterwordPicture)}
       <p class="ending-afterword">${afterword}</p>
       ${shareButton(share)}
     </section>
     <section class="ending-promotion" aria-labelledby="promotion-title">
       <p class="ending-question">${promotion.question}</p>
+      ${storyPicture(promotion.questionPicture)}
       <h2 id="promotion-title">${promotion.heading}</h2>
       ${storyParagraphs(promotion.paragraphs)}
       <div class="game-wordmark"><small>${promotion.genre}</small><strong>${promotion.title}</strong><span>${promotion.platform}</span></div>

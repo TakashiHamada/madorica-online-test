@@ -12,8 +12,6 @@ function learnSpell(id, entry) {
   entry.append(notice);
   notice.scrollIntoView({block: 'nearest'});
   startMenu.markNew();
-  // トビダースは覚えた時点で、実技の最終問題の盤面に効く。
-  if (id === 'expand') practicalPuzzle.expandLearned();
   showSpellDialog(id);
 }
 function showSpellDialog(id) {

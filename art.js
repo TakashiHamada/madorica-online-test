@@ -104,7 +104,7 @@ const iconArt = (() => {
       for (const x of [8,10,12]) rect(x,9,1,1,navy);
     }
   }
-  function house(large, helper = false) {
+  function house(large) {
     if (large) {
       bevel(4,13,24,17,white,white,gray);
       rect(21,3,5,10,black); rect(22,4,3,8,maroon); rect(22,4,1,6,red);
@@ -112,14 +112,8 @@ const iconArt = (() => {
       poly([[1,15],[16,2],[31,15],[29,16],[16,5],[3,16]],red);
       line(3,14,15,3,white); line(16,4,29,15,maroon);
       poly([[6,17],[16,8],[26,17]],white);
-      if (helper) {
-        rect(10,16,2,4,black); rect(20,16,2,4,black);
-        rect(7,21,3,1,red); rect(22,21,3,1,red);
-        line(12,22,14,24,black); line(14,24,17,24,black); line(17,24,19,22,black);
-      } else {
-        bevel(13,17,8,13,maroon,red,black); rect(18,23,1,2,yellow);
-        rect(6,18,6,7,black); rect(7,19,4,5,cyan); rect(7,19,1,5,white);
-      }
+      bevel(13,17,8,13,maroon,red,black); rect(18,23,1,2,yellow);
+      rect(6,18,6,7,black); rect(7,19,4,5,cyan); rect(7,19,1,5,white);
     } else {
       rect(2,7,12,8,black); rect(3,8,10,6,white); rect(12,8,1,6,silver);
       rect(11,2,2,4,maroon);
@@ -238,7 +232,6 @@ const iconArt = (() => {
     browser: () => browser(true),
     chat: () => chat(true),
     house: () => house(true),
-    helper: () => house(true, true),
     hat: () => hat(true),
     lock: () => lock(true),
     'lock-open': () => lock(true, true),
@@ -271,7 +264,7 @@ const iconArt = (() => {
         corner([[4,4],[6,4],[13,11],[12,12]],white);
       }
     },
-    // タスケール：赤いハートに救護の十字。
+    // タスケーテ：赤いハートに救護の十字。
     rescue() {
       poly([[1,8],[6,3],[12,3],[16,7],[20,3],[26,3],[31,8],[31,15],[16,30],[1,15]],black);
       poly([[2,8],[6,4],[12,4],[16,8],[20,4],[26,4],[30,8],[30,15],[16,29],[2,15]],maroon);

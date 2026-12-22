@@ -1,7 +1,7 @@
 // 実技試験の間取りパズル（3問）。トレイに並んだ部屋のパーツを、盤面へドラッグして並べる。
 // 間取りと合否の判定・調整値は floorplans.js、パーツの絵は plan-pieces.js、見た目は practical-puzzle.css。
 // 最終問題だけは真ん中に黒い中庭があり、そのまわりの白いところが本当の枠になっている。
-// トビダースを覚えるとホイールとピンチで拡大縮小でき、縮小すると枠の外側の黒が見えて、白いところに置けるようになる。
+// トビダースを使うとホイールとピンチで拡大縮小でき、縮小すると枠の外側の黒が見えて、白いところに置けるようになる。
 const practicalPuzzle = (() => {
   const {levels, settings, snapPosition, releasePosition, solved} = floorplans;
   // 画面の部品。root は実技のページで、パズルを出していない間は null。
@@ -68,10 +68,10 @@ const practicalPuzzle = (() => {
     label.style.translate = shift + 'px';
   }
 
-  // ---- 拡大縮小（最終問題でトビダースを覚えてから） ----
-  // 覚えた時点で効く。使うボタンや−／＋は出さず、ホイールとピンチだけで拡大縮小する。
+  // ---- 拡大縮小（最終問題でトビダースを使ってから） ----
+  // 一度使えば、不合格で再挑戦しても効いたまま。−／＋のボタンは出さず、ホイールとピンチだけで拡大縮小する。
   function updateZoomEnabled() {
-    zoomEnabled = hasCourtyard() && state.learnedSpells.has('expand');
+    zoomEnabled = hasCourtyard() && state.zoomUnlocked;
     updateFrameStatus();
     updateZoomHint();
   }
@@ -85,7 +85,7 @@ const practicalPuzzle = (() => {
   }
   // ブラウザの下端に出す魔法文字。コピーして同期に送れるよう、押すと全体が選ばれる。
   const magicText = text => `<span class="magic">${text}</span>`;
-  // 右下の欄。トビダースを覚えるまでは同期に送る魔法文字、覚えた後はズーム率を出す。
+  // 右下の欄。トビダースを使うまでは同期に送る魔法文字、使った後はズーム率を出す。
   function updateFrameStatus() {
     const status = $('.frame-status');
     status.hidden = !root || !hasCourtyard();
@@ -295,7 +295,7 @@ const practicalPuzzle = (() => {
     root.innerHTML = `<section class="puzzle">
       <header class="puzzle-heading" data-assemble>
         <strong>実技試験 <span>${step+1} / ${levels.length}</span></strong>
-        <div class="puzzle-rules">枠内に収めること<br>間取りがちゃんと繋がるようにすること</div>
+        <div class="puzzle-rules">すべての部屋を枠内に収め、間取りを正しく繋げなさい。</div>
         <div class="puzzle-actions">
           <button class="plain puzzle-reset">全部戻す</button><button class="primary puzzle-submit">解答する</button>
         </div>
@@ -361,9 +361,13 @@ const practicalPuzzle = (() => {
     $('.zoom-hint').hidden = true;
     updateFrameStatus();
   }
-  // 最終問題を開いている間にトビダースを覚えたとき（spell-learned.js）。
-  function expandLearned() {
+  // トビダース（spell-cast.js）が効く盤面。最終問題を開いていないか、もう使っていれば null。
+  function boardToZoom() {
+    return root && hasCourtyard() && !zoomEnabled ? board : null;
+  }
+  function enableZoom() {
+    state.zoomUnlocked = true;
     if (root) updateZoomEnabled();
   }
-  return {mount, unmount, expandLearned};
+  return {mount, unmount, boardToZoom, enableZoom};
 })();

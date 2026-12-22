@@ -25,7 +25,7 @@ function startAt(index) {
   const {id, spells = []} = game.progress.stages[index];
   const reached = stage => index >= stageIndex(stage);
   spells.forEach(spell => state.learnedSpells.add(spell));
-  // 口コミの続きを読む段階からは、魔法就職の鍵も開けた状態で始める。
+  // 非公開の口コミを読む段階からは、魔法就職の鍵も開けた状態で始める。
   state.jobsiteUnlocked = reached('jobsite2');
   if (reached('consult')) {
     state.attempts = 1;

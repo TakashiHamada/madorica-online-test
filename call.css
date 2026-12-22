@@ -2,7 +2,8 @@
 /* 暗転中はダイアログの黒背景だけを残す。下端はOSバーの分を空ける（OSバーは通話中この中へ移る）。 */
 #call{
   width:100%;height:var(--screen-height);max-width:none;max-height:none;margin:0;
-  color:#fffaf0;background:#09090f;border:none;box-shadow:none;overflow:auto;
+  color:#fffaf0;background:#09090f;border:none;box-shadow:none;
+  overflow:hidden auto; /* 着信で電話の画面が傾いたとき、はみ出した角で横スクロールが出ないようにする */
 }
 #call[open]{display:grid;place-items:center}
 /* 場面の中身を入れる箱。並びは #call がそのまま受け持つ。 */

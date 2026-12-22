@@ -8,7 +8,7 @@ const company = {
   visitor: '00186306',
   jobs: [
     ['house', '魔法不動産営業', '空き家を訪ね、持ち主の方に買取りをご提案。お留守の際は、まず家のお話を伺います。'],
-    ['ghost', 'オバケ退治士', '現場で間取り図を広げ、オバケの隠れ場所を特定。正しい呪文で、一室ずつ退治します。'],
+    ['ghost', 'オバケ退治士', 'オバケの出る物件を専門に担当。退治の記録は、間取り図に一室ずつ書き残していただきます。'],
     ['search', '間取り測量士', '建物の内と外から寸法を測り、図面にはない「もうひと部屋」を探し出します。'],
     ['paper', '呪文設計技師', '日当たり、風通し、階段の行き先。住まいの悩みに合わせ、物件ごとに呪文を組み立てます。']
   ]
@@ -31,8 +31,6 @@ function homepage(reviewingHome) {
       <h1>この街に、<br>あなたの魔法を。</h1>
     </div>
     <nav aria-label="マドリカ不動産 目次" data-assemble="side">
-      <a href="#company-profile">会社案内</a>
-      <a href="#company-message">社長挨拶</a>
       <a href="#company-jobs">募集職種</a>
       <a href="#company-terms">募集要項</a>
       <a href="#company-exam">受験案内</a>
@@ -56,23 +54,30 @@ function homepage(reviewingHome) {
               <tr><th scope="row">勤務地</th><td>本社（三栖田駅北口）および各支店。配属先は入社後に間取り図でお知らせします。</td></tr>
               <tr><th scope="row">初任給</th><td><strong>月給 80万円</strong>（別途、残業手当を全額支給）<br>この高収入を使う時間がつくれるかどうかは、あなた次第です。</td></tr>
               <tr><th scope="row">勤務時間</th><td>午前9時より、業務終了まで。<br>終業の鐘は、全社員の業務が終わり次第鳴ります。</td></tr>
-              <tr><th scope="row">福利厚生</th><td>三食付き。社内に大浴場・仮眠室・理髪室を完備。ご自宅に戻ることなく、明日の朝をお迎えいただけます。</td></tr>
+              <tr><th scope="row">福利厚生</th><td>三食付き。社内に大浴場・仮眠室・理髪室を完備しています。</td></tr>
             </tbody>
           </table>
         </section>
+        <section id="company-exam" tabindex="-1" data-assemble="late">
+          <h2>受験案内<small lang="en">WEB EXAM</small></h2>
+          <p>全職種共通のWeb試験（選択式・全${game.questions.length}問）と実技試験（全${floorplans.levels.length}問）で選考します。<br>制限時間はありません。</p>
+          <button type="button" data-action="start">${icon('exam')}${reviewingHome ? '試験に戻る' : 'Web試験を受ける'}　→</button>
+        </section>
       </div>
       <div class="company-side">
-        <section id="company-message" tabindex="-1" data-assemble="late">
+        <section id="company-message" data-assemble="late">
           <h2>社長ご挨拶<small lang="en">MESSAGE</small></h2>
           <figure>
-            <img src="${images.president}" alt="赤い魔女帽のつばで目元を隠し、にやりと笑うマドリカ社長">
-            <figcaption>代表取締役社長　<b>マドリカ</b></figcaption>
+            <div class="company-portrait">
+              <img src="${images.president}" alt="赤い魔女帽のつばで目元を隠し、にやりと笑うマドリカ社長">
+            </div>
+            <figcaption>代表取締役社長　<b>マド・リカ</b></figcaption>
           </figure>
-          <p>はじめまして。<br>……で、よろしかったかしら。</p>
-          <p>難しいことは、何ひとつお考えにならなくてよろしいの。わたくしが何をお願いしても、にっこり「はい」とお返事をくださる。そういう方と、ずっと一緒に働きたいのです。<br>ご自分のお考えは、どうぞご自宅に置いていらしてね。</p>
-          <p>それでは、また明日の朝に。</p>
+          <p>弊社の方針はとてもシンプルです。</p>
+          <p>難しいことは、何ひとつお考えにならなくてよろしいのです。にっこり「はい」とお返事いただければそれが正解なのです。それはお客様、一緒に働いてくださる方みんな同じです。<br>ご自分のお考えは、どうぞご自宅に置いていらしてください。</p>
+          <p>かがやく明日への希望は弊社がご用意しております。</p>
         </section>
-        <section id="company-profile" tabindex="-1" data-assemble="late">
+        <section data-assemble="late">
           <h2>会社案内<small lang="en">PROFILE</small></h2>
           <p>マドリカ不動産は、長く買い手のつかなかった住宅や商業ビルを自社で買い取り、魔法と建築の技術で再生する総合不動産会社です。</p>
           <table aria-label="会社概要"><tbody>
@@ -86,11 +91,6 @@ function homepage(reviewingHome) {
         </section>
       </div>
     </div>
-    <section id="company-exam" tabindex="-1" data-assemble="late">
-      <h2>受験案内<small lang="en">WEB EXAM</small></h2>
-      <p>全職種共通のWeb試験（選択式・全${game.questions.length}問）と実技試験（全${floorplans.levels.length}問）で選考します。<br>制限時間はありません。</p>
-      <button type="button" data-action="start">${icon('exam')}${reviewingHome ? '試験に戻る' : 'Web試験を受ける'}　→</button>
-    </section>
     <footer data-assemble="late">
       <a href="#company-top">▲ ページの先頭へ</a>
       <small lang="en">Copyright &copy; MADORICA REAL ESTATE CO., LTD. All Rights Reserved.</small>

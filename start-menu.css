@@ -2,9 +2,6 @@
    色と大きさはここの変数で調整する。 */
 :root{
   --start-menu-width:310px;
-  --start-band-top:#8a64ad;     /* メニュー左の縦帯（上） */
-  --start-band-bottom:#4b3470;  /* メニュー左の縦帯（下） */
-  --start-band-text:#fff8cf;
   --start-highlight:#624687;    /* 選んでいる魔法の行 */
   --start-new:#c98a1c;          /* 新しい魔法を覚えたときのスタートボタンの光 */
 }
@@ -43,12 +40,6 @@
   animation:start-open .14s ease-out;transform-origin:left bottom;
 }
 @keyframes start-open{from{opacity:0;transform:translateY(10px) scaleY(.9)}}
-/* 左の縦帯 */
-.start-band{
-  flex:none;margin:3px 0 3px 3px;padding:10px 6px;writing-mode:vertical-rl;rotate:180deg;
-  background:linear-gradient(var(--start-band-bottom),var(--start-band-top));color:var(--start-band-text);
-  font:bold 15px var(--mono);letter-spacing:.25em;
-}
 .start-main{flex:1;min-width:0;padding:8px 6px}
 .start-main h2{
   margin:0 6px 6px;padding-bottom:5px;border-bottom:1px solid var(--bevel-dark);
@@ -66,7 +57,6 @@
 .start-spell:enabled:hover small,.start-spell:enabled:focus-visible small{color:#eadff6}
 .start-spell:disabled{color:#9c95a3}
 .start-spell:disabled i{opacity:.45}
-.start-empty{margin:6px 6px 2px;font-size:12px;line-height:1.7;color:#625c68}
 
 /* スマホでは、タスクバーが細くなる分ボタンも小さくする。 */
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
