@@ -57,9 +57,13 @@ const practicalPuzzle = (() => {
     label.style.removeProperty('translate');
     const svg = slot.querySelector('.plan-piece svg');
     if (!svg) return;
-    const box = label.getBoundingClientRect();
+    const box = label.getBoundingClientRect(), frame = svg.getBoundingClientRect();
+    // 床と壁は避ける相手に数えない。機種の文字の高さによって部屋名が床の下端に少し触れただけで、部屋の幅いっぱいにずれてしまう。
+    const margin = settings.wallThickness * parseFloat(getComputedStyle(tray).getPropertyValue('--unit'));
+    const sticksOut = rect => rect.left < frame.left - margin || rect.right > frame.right + margin
+      || rect.top < frame.top - margin || rect.bottom > frame.bottom + margin;
     const hits = Array.from(svg.querySelectorAll('path, rect'), shape => shape.getBoundingClientRect())
-      .filter(rect => rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top);
+      .filter(rect => sticksOut(rect) && rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top);
     if (!hits.length) return;
     const left = Math.min(...hits.map(rect => rect.left)), right = Math.max(...hits.map(rect => rect.right));
     const shift = (left + right) / 2 < (box.left + box.right) / 2

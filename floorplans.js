@@ -15,8 +15,8 @@ const floorplans = (() => {
     framedViewCells: 9, revealFill: .96,
     // 盤面の枠のまわりに空けるマス数と、1マスの大きさの上限（px）。
     boardMargin: 1.4, maxCell: 70,
-    // トレイの1マスの大きさの上限と、パーツのまわりに空ける幅・スマホで部屋名に空ける高さ（px）。
-    trayMaxCell: 42, trayTileInset: 16, mobileLabelSpace: 32,
+    // トレイの1マスの大きさの上限と、パーツのまわりに空ける幅・スマホで部屋名と枠の余白に空ける高さ（px）。
+    trayMaxCell: 42, trayTileInset: 16, mobileLabelSpace: 36,
     // トレイの部屋名を、パーツからはみ出た図（外へ開く玄関の扉など）から横にずらすときに空ける間隔（px）。
     trayLabelGap: 4,
     // パーツの見た目（1マス＝1）。壁厚・扉の開口幅・玄関の両開き戸の開口幅。
