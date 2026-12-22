@@ -2,7 +2,6 @@
 .jobsite{min-height:100%;background:#f6f3fb;overflow-wrap:anywhere}
 .js-mast{display:flex;align-items:center;justify-content:space-between;gap:12px;height:63px;padding:0 5%;background:#5b4a7d;color:#fff9ef}
 .js-brand{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:900;letter-spacing:.04em}
-.js-brand i{width:30px;height:30px}
 .js-mast small{font-size:11px;opacity:.85}
 .js-body{display:grid;gap:22px;padding:22px 5% 30px}
 .js-company h1{margin:0 0 16px;font-size:24px}

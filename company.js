@@ -65,7 +65,7 @@ function homepage(reviewingHome) {
         <section id="company-message" tabindex="-1" data-assemble="late">
           <h2>社長ご挨拶<small lang="en">MESSAGE</small></h2>
           <figure>
-            <img src="${images.president}" alt="深いつばの魔女帽をかぶり、微笑むマドリカ社長">
+            <img src="${images.president}" alt="赤い魔女帽のつばで目元を隠し、にやりと笑うマドリカ社長">
             <figcaption>代表取締役社長　<b>マドリカ</b></figcaption>
           </figure>
           <p>はじめまして。<br>……で、よろしかったかしら。</p>

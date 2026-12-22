@@ -20,9 +20,8 @@
   --cast-effect-gap:40px;       /* 名前と効果の間 */
   --cast-effect-color:#ffffffcc; /* 名前より少し控えめにする */
   --cast-title-shadow:none;     /* 文字の影。真っ暗な中に出すので Unity 版と同じく付けない（暗転を薄くするなら 0 0 18px #000000b3 など） */
-  --cast-key-size:76px;
-  --cast-heart-size:30px;
-  --cast-lock-size:26px;        /* 魔法就職で鍵が開くとき、アドレスバーの錠前に重ねて出す錠前 */
+  --cast-key-scale:2;           /* 飛んでいる鍵の倍率 */
+  --cast-big-heart-scale:3;    /* 弾けるハートの倍率 */
   --cast-lock-grow:2.6;         /* その錠前がその場で何倍まで大きくなってから消えるか */
   --cast-blast-size:120px;      /* 錠前が爆発したときの閃光 */
   --cast-blast-hot:#fffbe8;     /* 爆発の中心 */
@@ -105,7 +104,7 @@
 
 /* カギアケール：鍵が中央から錠前まで飛び、差し込んで回す。 */
 .cast-key{
-  width:var(--cast-key-size);height:var(--cast-key-size);--turn:90deg;
+  scale:var(--cast-key-scale);--turn:90deg;
   filter:drop-shadow(0 0 10px var(--cast-gold));
   animation:cast-key var(--cast-change) ease-in-out both,cast-out var(--cast-after) var(--cast-change) ease-in forwards;
 }
@@ -120,7 +119,7 @@
 
 /* カギアケール（魔法就職）：鍵を回した瞬間に、錠前がその場で大きくなって消え、同じ場所で爆発する。動かない。 */
 .cast-lock{
-  width:var(--cast-lock-size);height:var(--cast-lock-size);opacity:0;
+  opacity:0;
   filter:drop-shadow(0 0 6px var(--cast-gold));
   animation:cast-lock var(--lock-pop) var(--cast-change) ease-out both;
 }
@@ -180,7 +179,7 @@
 
 /* タスケール：画面の下からハートが集まり、大きなハートが弾ける */
 .cast-heart{
-  width:var(--cast-heart-size);height:var(--cast-heart-size);filter:drop-shadow(0 0 6px #ffc2c9);
+  filter:drop-shadow(0 0 6px #ffc2c9);
   animation:cast-heart var(--heart-rise) var(--heart-delay) ease-in-out both;
 }
 @keyframes cast-heart{
@@ -191,7 +190,7 @@
   100%{opacity:0;transform:translate(0,0) scale(.5) rotate(0deg)}
 }
 .cast-big-heart{
-  width:calc(var(--cast-heart-size) * 3);height:calc(var(--cast-heart-size) * 3);
+  scale:var(--cast-big-heart-scale);
   filter:drop-shadow(0 0 14px #ffc2c9);
   animation:cast-big-heart var(--cast-after) var(--cast-change) ease-out both;
 }

@@ -41,6 +41,42 @@ test('assets のファイルとアイコンの絵は、使っているものが�
     assert.ok(names.includes(name), name);
 });
 
+test('アイコンは16角か32角の整数マスに共通16色で描き、音量の4状態を区別する', () => {
+  const art = runInNewContext(read('art.js') + '\niconArt');
+  const colors = new Set();
+  function draw(name, large, level) {
+    const pixels = [];
+    function paint(x, y, width, height, color) {
+      assert.ok([x, y, width, height].every(Number.isInteger), name);
+      assert.ok(x >= 0 && y >= 0 && x + width <= canvas.width && y + height <= canvas.height, name);
+      for (let row = y; row < y + height; row++)
+        pixels.fill(color, row * canvas.width + x, row * canvas.width + x + width);
+    }
+    const canvas = {getContext() {
+      pixels.length = canvas.width * canvas.height;
+      return {
+        fillRect(x, y, w, h) {
+          colors.add(this.fillStyle);
+          paint(x, y, w, h, this.fillStyle);
+        },
+        clearRect(x, y, w, h) { paint(x, y, w, h, null); }
+      };
+    }};
+    art.draw(canvas, name, large, level);
+    assert.equal(canvas.width, canvas.height);
+    assert.ok([16, 32].includes(canvas.width) && pixels.some(Boolean), name);
+    return pixels;
+  }
+  for (const name of art.names) draw(name);
+  for (const name of ['browser', 'chat', 'lock', 'house', 'hat']) {
+    assert.equal(draw(name, false).length, 16 * 16);
+    assert.equal(draw(name, true).length, 32 * 32);
+  }
+  const states = ['muted', 'off', 'low', 'high'].map(level => draw('speaker', false, level).join());
+  assert.equal(new Set(states).size, 4);
+  assert.ok(colors.size <= 16);
+});
+
 // ---- 原稿と判定 ----
 test('会社案内の目次・仮画像と、初回受験と受験中のボタン', () => {
   const home = homepage(false);
@@ -175,7 +211,7 @@ test('魔法就職は最初から日本語で、鍵が開くまで続きは出�
   assert.match(initial, /魔法就職/);
   assert.match(initial, /aria-current="page">口コミ/);
   assert.equal(initial.match(/disabled/g).length, 3);
-  assert.equal(initial.split('🔒 ' + locked).length - 1, 4);
+  assert.equal(initial.split('<div class="locked"> ' + locked).length - 1, 4);
   for (const {title, lead, rest} of voices) {
     assert.ok(initial.includes(title) && initial.includes(lead));
     assert.ok(!initial.includes(rest));

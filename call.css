@@ -19,7 +19,6 @@
   background:linear-gradient(#3b384e,#181822);padding:28px 20px;border-radius:32px;
 }
 .avatar{display:grid;place-items:center;width:92px;height:92px;margin:30px 0 12px;background:#eee3d3;border-radius:50%}
-.avatar i{width:54px;height:54px}
 .phonebody h2{margin:0 0 20px;font-size:22px}
 /* 社長の台詞は2〜3行あるので、改行（\n）を活かして左揃えにする。 */
 .phonebody p{line-height:2;font-size:16px;margin:14px auto 26px;white-space:pre-line;text-align:left}

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
   <title>マドリカ不動産 | Web採用試験</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="assets/company/mark.svg">
   <!-- 共通の色と部品、デスクトップとブラウザの枠。ほかのCSSが上書きするので、必ず最初に読み込む -->
   <link rel="stylesheet" href="style.css">
   <!-- 画面下端のOSバーと、そのボタンから開く小窓 -->
@@ -65,7 +66,7 @@
   <!-- 画面下端のタスクバー。進行度（N / 全体）とヒント、デバッグ用の途中開始もここに出す。通話中は #call の中へ移す。 -->
   <header class="osbar" id="osbar">
     <!-- 左端のスタートボタン。覚えた魔法のメニューを開く（start-menu.js）。 -->
-    <button type="button" class="start-button" id="start-button" aria-controls="start-menu" aria-expanded="false" aria-haspopup="menu"><i data-icon="house"></i><span>MADORICA OS</span></button>
+    <button type="button" class="start-button" id="start-button" aria-controls="start-menu" aria-expanded="false" aria-haspopup="menu"><i data-icon="wand" aria-hidden="true"></i><span>魔法を使う</span></button>
     <nav class="start-menu" id="start-menu" aria-labelledby="start-menu-heading" hidden>
       <div class="start-band" aria-hidden="true"></div>
       <div class="start-main">
@@ -80,23 +81,18 @@
       <button type="submit">ここから開始</button>
     </form>
     <span class="system">
-      <button type="button" class="hint-button" id="hint-button" aria-controls="hint-window" aria-expanded="false"><span class="hint-mark" aria-hidden="true">?</span>ヒント</button>
+      <button type="button" class="hint-button" id="hint-button" aria-controls="hint-window" aria-expanded="false" hidden><i data-icon="hint" aria-hidden="true"></i>ヒント</button>
       <span class="page-number" id="progress-number"></span>
       <!-- 右端の通知領域（Windows 95 の時計の入るくぼみ）。スピーカーを押すと音量ウィンドウが開く（volume-control.js）。 -->
       <span class="tray-area">
-        <button type="button" class="volume-button" id="volume-button" aria-controls="volume-window" aria-expanded="false" data-level="high">
-          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
-            <path class="speaker-body" d="M2 6h3l4-4v12l-4-4H2z"/>
-            <path class="speaker-wave speaker-wave-near" d="M11 6.5q1.2 1.5 0 3"/>
-            <path class="speaker-wave speaker-wave-far" d="M12.8 4.5q2.6 3.5 0 7"/>
-            <g class="speaker-mute"><circle cx="11" cy="11" r="4.2"/><path d="M8.2 13.8l5.6-5.6"/></g>
-          </svg>
+        <button type="button" class="volume-button" id="volume-button" aria-controls="volume-window" aria-expanded="false">
+          <i data-icon="speaker" aria-hidden="true"></i>
         </button>
       </span>
     </span>
     <!-- ヒントウィンドウ。OSバーと一緒に通話画面の中へも移るよう、OSバーの中に置く。 -->
     <aside class="hint-window" id="hint-window" aria-labelledby="hint-title" hidden>
-      <div class="titlebar"><span id="hint-title"><i data-icon="hint"></i>ヒント</span><button type="button" class="hint-close" aria-label="ヒントを閉じる">×</button></div>
+      <div class="titlebar"><span id="hint-title"><i data-icon="hint"></i>ヒント</span><button type="button" class="hint-close" aria-label="ヒントを閉じる"><i data-icon="close" aria-hidden="true"></i></button></div>
       <div class="hint-guide">
         <i data-icon="helper"></i>
         <p class="hint-balloon"><small>いまの場面</small><strong class="hint-stage"></strong></p>
@@ -119,24 +115,23 @@
       </div>
     </div>
   </header>
-  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
   <aside id="shortcuts" aria-label="デスクトップ">
-    <button data-front="browser"><i data-icon="browser"></i>ブラウザ</button>
-    <button data-front="chat" hidden><i data-icon="chat"></i>メッセージ</button>
+    <button data-front="browser"><i data-icon="browser" data-large></i>ブラウザ</button>
+    <button data-front="chat" hidden><i data-icon="chat" data-large></i>メッセージ</button>
   </aside>
   <main class="window front" id="browser" aria-label="ブラウザ">
     <header class="titlebar"><span><i data-icon="browser"></i>Madorica Browser</span></header>
     <div class="tabs" role="tablist" aria-label="タブ" hidden>
       <!-- タブは進行に合わせて増える（browser.js の revealTab）。Web試験と実技試験には、合格すると印が付く。 -->
-      <button class="tab" role="tab" data-tab="madorica" aria-controls="viewport" aria-selected="true"><i data-icon="house"></i><span>マドリカ不動産</span></button>
+      <button class="tab" role="tab" data-tab="madorica" aria-controls="viewport" aria-selected="true"><img src="assets/company/mark.svg" alt=""><span>マドリカ不動産</span></button>
       <button class="tab" role="tab" data-tab="written" aria-controls="viewport" aria-selected="false" hidden><i data-icon="exam"></i><span>Web試験</span></button>
       <button class="tab" role="tab" data-tab="jobsite" aria-controls="jobsite-view" aria-selected="false" hidden><i data-icon="hat"></i><span></span></button>
       <button class="tab" role="tab" data-tab="practical" aria-controls="viewport" aria-selected="false" hidden><i data-icon="plan"></i><span>実技試験</span></button>
     </div>
     <div class="toolbar">
       <!-- 画面の行き来はタブで行うため、←→は見た目だけ。 -->
-      <button id="back" aria-label="戻る" disabled>←</button>
-      <button id="forward" aria-label="進む" disabled>→</button>
+      <button id="back" aria-label="戻る" disabled><i data-icon="back" aria-hidden="true"></i></button>
+      <button id="forward" aria-label="進む" disabled><i data-icon="forward" aria-hidden="true"></i></button>
       <div class="address"><i data-icon="lock"></i><span id="url"></span></div>
     </div>
     <!-- マドリカ不動産のサイトの3つのタブは表示領域を共有し、中のページだけを切り替える。 -->
@@ -162,8 +157,8 @@
       <button class="primary" disabled>送信</button>
     </form>
   </aside>
-  <button id="open-chat" aria-controls="chat" aria-label="メッセージを開く" hidden><i data-icon="chat"></i><span class="unread"></span></button>
-  <button id="close-chat" hidden>×　閉じる</button>
+  <button id="open-chat" aria-controls="chat" aria-label="メッセージを開く" hidden><i data-icon="chat" data-large></i><span class="unread"></span></button>
+  <button id="close-chat" hidden><span><i data-icon="close" aria-hidden="true"></i> 閉じる</span></button>
   <dialog id="spell-learned" aria-labelledby="spell-title" aria-describedby="spell-description spell-guide">
     <div class="spell-details">
       <strong>魔法を覚えました</strong>

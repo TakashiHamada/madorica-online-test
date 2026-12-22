@@ -14,9 +14,8 @@
   position:relative;display:flex;align-items:center;gap:7px;flex:none;
   height:var(--osbar-button-height);padding:0 10px 0 5px;
   background:var(--button-face);border:1px solid var(--ink);border-radius:2px;box-shadow:var(--bevel-raised);
-  font:bold 13px/1 var(--mono);letter-spacing:.4px;white-space:nowrap;
+  font:bold 13px/1 var(--sans);letter-spacing:.4px;white-space:nowrap;
 }
-.start-button i{width:20px;height:20px}
 .start-button:hover{background:var(--button-face-hover)}
 /* 押している間と、メニューを開いている間はへこませる。 */
 .start-button:active,.start-button[aria-expanded="true"]{
@@ -61,7 +60,6 @@
   display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;
   background:none;border:0;border-radius:2px;text-align:left;
 }
-.start-spell i{width:32px;height:32px}
 .start-spell b{display:block;font:bold 15px var(--symbol-font);letter-spacing:.08em}
 .start-spell small{display:block;font-size:11.5px;line-height:1.5;color:#625c68}
 .start-spell:enabled:hover,.start-spell:enabled:focus-visible{background:var(--start-highlight);color:#fff;outline:none}
@@ -74,6 +72,5 @@
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
   .start-button{font-size:11px;gap:5px;padding:0 7px 0 4px}
   .start-button:active,.start-button[aria-expanded="true"]{padding:1px 6px 0 5px}
-  .start-button i{width:16px;height:16px}
 }
 @media(prefers-reduced-motion:reduce){.start-menu{animation:none}}

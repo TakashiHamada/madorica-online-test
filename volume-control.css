@@ -2,10 +2,6 @@
    Windows 95 のタスクバー右端の「くぼみ」と、音量コントロールの小窓を模している。
    立体の面と縁は osbar.css の変数を使う。色と大きさはここの変数で調整する。 */
 :root{
-  --volume-icon-size:18px;         /* スピーカーの絵の大きさ */
-  --volume-speaker:#3f3a46;        /* スピーカー本体の色 */
-  --volume-wave:#3f3a46;           /* 音の波の色 */
-  --volume-mute:#d0312d;           /* ミュートのときの赤い禁止マーク */
   --volume-window-width:86px;      /* 音量ウィンドウの幅 */
   --volume-slider-height:110px;    /* つまみが動く溝の長さ */
   --volume-groove:#fffcf6;         /* 溝の中の色 */
@@ -24,25 +20,13 @@
 
 /* スピーカー。普段は平らで、押している間と開いている間だけへこむ。 */
 .volume-button{
-  display:grid;place-items:center;width:calc(var(--volume-icon-size) + 6px);height:calc(var(--volume-icon-size) + 4px);padding:0;
+  display:grid;place-items:center;padding:1px 3px;
   background:none;border:1px solid transparent;border-radius:1px;
 }
 .volume-button:hover{background:var(--button-face-hover)}
 .volume-button:active,.volume-button[aria-expanded="true"]{
   background:var(--button-face-pressed);box-shadow:var(--bevel-pressed-thin);
 }
-.volume-button svg{width:var(--volume-icon-size);height:var(--volume-icon-size);overflow:visible}
-.speaker-body{fill:var(--volume-speaker)}
-.speaker-wave{fill:none;stroke:var(--volume-wave);stroke-width:1.5;stroke-linecap:square}
-.speaker-mute{display:none}
-.speaker-mute circle{fill:none;stroke:var(--volume-mute);stroke-width:1.6}
-.speaker-mute path{stroke:var(--volume-mute);stroke-width:1.6}
-/* 音量に合わせて波の本数を変える。ミュートは波を消して赤い禁止マークを重ねる。 */
-.volume-button[data-level="low"] .speaker-wave-far,
-.volume-button[data-level="off"] .speaker-wave,
-.volume-button[data-level="muted"] .speaker-wave{display:none}
-.volume-button[data-level="muted"] .speaker-mute{display:inline}
-
 /* 音量ウィンドウ。タスクバーのすぐ上の右端に出す。OSバーの中にあるので、OSバーの文字の設定を戻しておく。 */
 .volume-window{
   position:fixed;right:6px;bottom:calc(var(--taskbar-height) + 2px);z-index:3;
@@ -113,9 +97,9 @@
 .volume-notice-actions button:hover{background:var(--button-face-hover)}
 .volume-notice-actions button:active{box-shadow:var(--bevel-pressed)}
 
-/* スマホでは、タスクバーが細くなる分スピーカーも小さくする。 */
+/* スマホでは、スピーカーの位置に吹き出しの先を合わせる。 */
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
-  :root{--volume-icon-size:15px;--volume-notice-arrow:26px}
+  :root{--volume-notice-arrow:26px}
   .tray-area{padding:0 2px}
 }
 @media(prefers-reduced-motion:reduce){.volume-window,.volume-notice{animation:none}}

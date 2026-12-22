@@ -3,6 +3,7 @@
    画面下端のOSバーは osbar.css、電話の画面は call.css。
    スマホ向けの配置に切り替える条件（@media (max-width:760px), …）は、どのCSSでも同じものを使い、dom.js の mobile とも揃える。 */
 :root{
+  --icon-dot:1px; /* 全アイコン共通の1ドット。整数のpxで指定する。 */
   --ink:#363240;
   --paper:#fffaf0;
   --line:#b6abb2;
@@ -21,9 +22,12 @@ button:disabled{cursor:default}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #74639a;outline-offset:2px}
 
 /* ---- 共通の部品 ---- */
-/* ドット絵のアイコン。art.js が <i data-icon="名前"> の中に canvas を描く。 */
-i[data-icon]{display:inline-flex;width:24px;height:24px;vertical-align:middle;flex-shrink:0}
-canvas{width:100%;height:100%;image-rendering:pixelated}
+/* art.js が原画の一辺のドット数を渡す。タブの社章も16ドットの枠に収める。 */
+i[data-icon],.tab img{
+  --icon-size:calc(var(--icon-cells, 16) * var(--icon-dot));
+  display:inline-flex;width:var(--icon-size);height:var(--icon-size);vertical-align:middle;flex:none;
+}
+i[data-icon] canvas{width:100%;height:100%;image-rendering:pixelated}
 button canvas{pointer-events:none}
 /* ボタン。マドリカ不動産のサイトの中では、site.css が赤と白のボタンに変える。 */
 .primary{background:#f2b5be;border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:10px 23px;font-weight:bold;border-radius:3px;font-size:14px}
@@ -48,9 +52,8 @@ dialog::backdrop{background:#38304377}
 /* ---- デスクトップ ---- */
 body{
   margin:0; overflow:hidden; position:relative; height:100dvh; isolation:isolate;
-  background-color:#dcd8ec;
-  background-image:linear-gradient(#bfbacf55 1px,transparent 1px),linear-gradient(90deg,#bfbacf55 1px,transparent 1px);
-  background-size:24px 24px;
+  /* チャットを開いても左端の天文塔が残るよう、壁紙は左に揃える。 */
+  background:#296cb1 url("assets/desktop/campus.webp") left center / cover no-repeat;
   /* ウィンドウの大きさ。ブラウザは左のアイコン列とチャットの見える分を除いた幅いっぱいに広げる。 */
   --window-gap:12px;           /* OSバー・画面の端とウィンドウの間 */
   --shortcuts-width:96px;      /* 左のアイコン列の幅 */
@@ -63,13 +66,11 @@ body{
   --browser-left:max(var(--shortcuts-width),
     calc((100vw - var(--browser-width) - var(--chat-width) * (1 - var(--chat-overlap))) / 2));
 }
-.cloud{position:fixed;z-index:-1;background:#f3eff8;opacity:.85;clip-path:polygon(0 70%,10% 70%,10% 48%,25% 48%,25% 23%,39% 23%,39% 0,59% 0,59% 20%,72% 20%,72% 47%,87% 47%,87% 66%,100% 66%,100% 100%,0 100%);width:132px;height:44px}
-.c1{left:13%;top:11%}
-.c2{right:2%;top:20%;width:170px;height:50px}
-.c3{left:2%;bottom:18%}
 #shortcuts{position:absolute;left:6px;top:calc(var(--window-gap) + 4px);display:grid;gap:20px}
-#shortcuts button{border:0;background:none;display:grid;justify-items:center;gap:6px;font-size:11px;font-weight:bold;padding:6px}
-#shortcuts i{width:36px;height:36px}
+#shortcuts button{
+  border:0;background:none;display:grid;justify-items:center;gap:6px;font-size:11px;font-weight:bold;padding:6px;
+  color:white;text-shadow:0 1px 2px #142443,0 0 4px #142443;
+}
 #shortcuts button:hover{background:#fff5}
 
 /* ---- ウィンドウの枠 ---- */
@@ -81,7 +82,6 @@ body{
 .window.front{z-index:2;box-shadow:5px 5px 0 var(--window-shadow),10px 16px 28px #42364a26}
 .titlebar{flex:none;height:35px;display:flex;align-items:center;justify-content:space-between;background:#eeb3c1;padding:0 12px;border-bottom:2px solid var(--ink);font:bold 14px var(--mono)}
 .titlebar span{display:flex;align-items:center;gap:9px}
-.titlebar i{width:19px;height:19px}
 /* 題名の横の縞模様 */
 .titlebar:after{content:'';flex:1;height:10px;margin-left:16px;background:repeating-linear-gradient(#38334260 0 1px,transparent 1px 3px)}
 .window:not(.front) .titlebar{background:#dad4e1}
@@ -98,7 +98,6 @@ body{
   color:#625c68;font-size:12px;font-weight:bold;
 }
 .tab[aria-selected="true"]{background:#eeeae4;border-bottom-color:#eeeae4;color:var(--ink)}
-.tab i{width:16px;height:16px}
 .tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 合格した試験のタブには印を付ける（site.js の renderWritten・renderPractical）。 */
 .tab[data-passed]::after{
@@ -106,10 +105,9 @@ body{
   background:#4f7a5c;color:#fff;font-size:10px;line-height:16px;letter-spacing:.05em;
 }
 .toolbar{flex:none;display:flex;gap:9px;align-items:center;height:43px;padding:6px 12px;border-bottom:1px solid var(--line);background:#eeeae4}
-.toolbar button{background:transparent;border:0;font:bold 19px var(--mono);padding:1px 3px}
-.toolbar button:disabled{opacity:.35}
+.toolbar button{display:grid;place-items:center;background:transparent;border:0;padding:1px 3px}
+.toolbar button:disabled{filter:drop-shadow(1px 1px white)}
 .address{background:#fffcf6;border:1px solid #aaa4ab;border-radius:4px;height:26px;display:flex;align-items:center;gap:7px;flex:1;padding:0 9px;color:#625c68;font:12px var(--mono);overflow:hidden}
-.address i{width:13px;height:13px}
 /* 錠前は、鍵の開いていない魔法就職のページでだけ出す（browser.js の updateAddress）。 */
 .address:not(.has-lock) i{display:none}
 .viewport{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;background:var(--paper)}
@@ -118,7 +116,8 @@ body{
 
 /* スマホでは、デスクトップとウィンドウの枠をなくし、ブラウザを画面いっぱいに出す。 */
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){
-  .cloud,#shortcuts,#browser .titlebar,.status{display:none}
+  body{background-image:none}
+  #shortcuts,#browser .titlebar,.status{display:none}
   #browser{inset:0 0 auto;width:100%;height:var(--screen-height);border:0;border-radius:0;animation:none}
   .tabs{padding:4px 8px 0}
   .tab{padding:4px 10px;font-size:11px}

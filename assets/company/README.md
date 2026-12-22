@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | city.webp | 本社のある街 | 横3対縦1。左の約4割に白い見出しが重なります。 |
 | president.webp | 社長近影 | 正方形。表示幅は `company.css` の `--portrait-size` で調整できます。 |
-| mark.svg | 社章 | 横76対縦60の透過画像。社名は別に表示します。 |
+| mark.svg | 社章 | 赤い家と渦巻きの正方形の透過SVG。影や白い縁は付けず、社名は別に表示します。 |
 
 ## 内蔵画像生成ツールに渡したプロンプト
 
@@ -21,4 +21,16 @@ Use case: photorealistic-natural
 
 ### president.webp
 
-Use case: illustration-story. Asset type: square cropped official head and shoulders portrait of a fictional enigmatic adult female CEO of a magical real estate empire. Original detailed 1990s Japanese PC-98 adventure game pixel art, elegant vintage anime, distinct visible small square pixels, subtle dithering, limited palette. Straight-on, beautiful mature woman with long wavy ink-black plum hair, small gold drop earrings, formal wine red tailored jacket and cream high collar with an oval ruby brooch. The broad brim of her elegant dark plum witch hat casts a deep dark shadow that entirely conceals both eyes, leaving her pale lower face and faint knowing closed-lip smile in the light. Confident, refined, benevolent yet eerie. Behind her a bright blue sky seen through a high-rise office window with vertical frames and beige curtains. Balanced tightly framed bust with big face centered, cropped top of hat, shoulders at base. Square 1:1 full bleed illustration, no letters, no frame no text.
+#### 初稿
+
+Use case: photorealistic-natural
+1998年頃の日本の不動産会社の「社長ご挨拶」に載る、架空のマドリカ社長の実写のようなカラー近影を一枚。正方形、写真だけを全面に。参考画像からは、華やかな赤い帽子と黒いスーツ、真珠を堂々と着こなす女性経営者の雰囲気だけを借りる。顔立ちはオリジナルの60代の日本人女性。彼女は実は魔法使い。
+最重要なのは瞳が全く見えないことと、ニヤリと笑う口元。やや顎を引き、正面に向けた顔の両目を、前に低く傾けた深紅のフェルト帽の幅広いつばそのもので完全に覆い隠す。つばの手前の縁が鼻筋の途中を斜めに横切り、目も眉も物理的に見えない。つばの下から鼻先、両頬、口元、顎は明るく鮮明に見える。深い紅を引いた唇の片端をきゅっと吊り上げ、秘密を知っているように狡猾にほくそ笑む。気品と少しぞくっとする怪しさ。年相応の頬の質感、ほうれい線と笑いじわ。
+帽子は上質な婦人帽と魔女のとんがり帽を融合した特注品。深紅のクラウンは先細りで先端が横にくいっと折れ曲がり、えんじのリボンに金の三日月と小さな星のブローチ。艶のある焦茶の巻き髪、真珠のイヤリングとネックレス、黒の仕立てのよいジャケット。肩を少し斜めにしたタイトな胸上の肖像。174pxの小さな表示でも笑みが読めるよう顔を中央に大きく写し、つばの左右は画面外に切れてよい。手は画角外。
+背後は明るい社長室の窓越しに淡い初夏の青空と日本の地方港湾都市の街並みが柔らかくぼける。柔らかな窓の自然光と控えめな補助光。プロの写真家が中判フィルムで撮影した企業案内の写真、自然な発色と微かな粒状感。本物の肌と生地の質感。イラスト、CG、過度な美肌加工、仮装風、魔法の光、黒い目隠し帯、文字、社章、ロゴ、枠、透かし、UIは一切なし。
+
+#### 初稿の画像を使った仕上げ
+
+Use case: precise-object-edit
+前のマドリカ社長の正方形の実写風ポートレートを編集。赤い魔女帽のつばで両目も眉も完全に隠したまま、顔立ちと髪の印象をはっきり変える。50代前半の日本人の、息を呑むほど美しくミステリアスな女性社長。往年の日本のサスペンス映画の主演女優のような、凛とした気品と妖艶な華がある架空の美女。すっきりとした卵形の小顔、しなやかな顎のライン、すっと通った鼻筋、端正な鼻先、華やかな頬骨。艶のある深い赤の口紅を引いた美しい唇は、閉じたまま片方の口角だけを上げてニヤリと笑う。美しさの奥に何か企んでいそうな怪しさ。頬に柔らかな光、笑みで生まれる繊細な陰影、50代らしい自然な肌のきめと目立ちすぎない細い笑いじわ。艶やかな黒髪をゆるやかな大きなウェーブで肩へ流す。
+元画像のつばが鼻筋まで下がった位置を厳守し、目元は一切見せない。金の三日月と星のついた深紅の魔女帽、真珠の耳飾りとネックレス、黒のジャケット、窓越しにぼけた明るい港町、正方形の胸上の構図と自然なフィルム写真の質感は維持。顔と髪以外は変えない。過度な肌補正、CG、イラスト、文字、ロゴ、枠なし。

@@ -155,7 +155,7 @@ const castSpell = (() => {
       const {changeAt, duration} = game.spells.rescue;
       // クリア画面（call.js の showEnding）で使うと、隠しの後日談へ進む。ハートは画面の中央に集まる。
       const toAfterStory = call.open && call.dataset.scene === 'ending';
-      const to = toAfterStory ? screenCenter() : centerOf($('#hint-button')) ?? screenCenter();
+      const to = toAfterStory ? screenCenter() : centerOf(hintWindow.revealButton()) ?? screenCenter();
       // 画面の下からハートが集まってくる。
       for (let i = 0; i < particles.hearts; i++) {
         const delay = random(0, changeAt * .4);
@@ -197,6 +197,9 @@ const castSpell = (() => {
   function cast(id) {
     if (casting) return;
     casting = true;
+    // 演出中に同期の返信などで進行度が変わっても、次の段階にタスケールを持ち越さない。
+    const castStage = hintWindow.stage;
+    const rescueExpired = () => id === 'rescue' && hintWindow.stage !== castStage;
     const {changeAt, duration} = game.spells[id];
     const {titleDuration, circleFadeOut, quickDuration} = game.spellCastIntro;
     const quick = reducedMotion.matches;
@@ -204,7 +207,7 @@ const castSpell = (() => {
     // 唱える音は Unity 版で魔法コマンドが成功し、魔法陣と魔法の名前が出るときの音。
     playSound('spellCast');
     setTimeout(() => {
-      const change = effects[id](layer);
+      const change = rescueExpired() ? null : effects[id](layer);
       // 何も起きないときは、魔法ごとの演出の時間を待たずに、名前が消えたところで魔法陣を消す。
       const effectLength = change ? duration : 0;
       layer.style.setProperty('--cast-circle-out-at', titleDuration + effectLength + 'ms');
@@ -218,6 +221,7 @@ const castSpell = (() => {
       }
       drawIcons(layer);
       setTimeout(() => {
+        if (rescueExpired()) return;
         log.textContent = change();
         // 唱える音は変化の後も鳴り続けることがあるので、変化の音はその上に重ねる。
         playSound(soundSettings.spellChangeSounds[id], {holdsQuiet: false});

@@ -16,10 +16,10 @@ function jobsitePage({reveal = false} = {}) {
       <b>${category}　${author}</b>
       <h2>${title}</h2>
       <p>${!unlocked ? lead : reveal ? `${lead}<span class="voice-rest">${rest}</span>` : lead + rest}</p>
-      ${unlocked ? '' : `<div class="locked">🔒 ${site.locked}</div>`}
+      ${unlocked ? '' : `<div class="locked">${icon('lock')} ${site.locked}</div>`}
     </article>`).join('');
   return `<div class="jobsite" style="--reveal-duration:${game.spells.unlock.revealDuration}ms">
-    <header class="js-mast" data-assemble="header"><div class="js-brand">${icon('hat')}${site.name}</div><small>${site.tagline}</small></header>
+    <header class="js-mast" data-assemble="header"><div class="js-brand">${icon('hat', true)}${site.name}</div><small>${site.tagline}</small></header>
     <div class="js-body">
       <section class="js-company" data-assemble>
         <h1>${site.company}</h1>

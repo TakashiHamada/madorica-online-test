@@ -57,7 +57,7 @@ function askQuestion(index) {
 }
 function showPhone(status, text, answers, next) {
   showScene('phone', `<section class="phonebody">
-    <small class="micro">${status}</small><div class="avatar">${icon('house')}</div>
+    <small class="micro">${status}</small><div class="avatar">${icon('house', true)}</div>
     <h2>${game.call.name}</h2><p>${text}</p>
     <div class="responses">${answers.map(answer => `<button>${answer}</button>`).join('')}</div>
   </section>`);

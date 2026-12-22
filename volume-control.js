@@ -7,6 +7,7 @@
 (() => {
   const storageKey = 'madorica-volume';
   const button = $('#volume-button');
+  const speaker = button.querySelector('[data-icon="speaker"]');
   const panel = $('#volume-window');
   const slider = panel.querySelector('.volume-slider');
   const muteBox = panel.querySelector('.volume-mute');
@@ -31,7 +32,11 @@
     slider.setAttribute('aria-valuetext', percent + '%');
     muteBox.checked = muted;
     // スピーカーの絵：ミュートは赤い禁止マーク、音量0は波なし、半分未満は波1本、それ以上は波2本。
-    button.dataset.level = muted ? 'muted' : volume === 0 ? 'off' : volume < 0.5 ? 'low' : 'high';
+    const level = muted ? 'muted' : volume === 0 ? 'off' : volume < 0.5 ? 'low' : 'high';
+    if (speaker.dataset.level !== level) {
+      speaker.dataset.level = level;
+      if (speaker.firstChild) drawIcon(speaker); // 初回は app.js の drawIcons で描く。
+    }
     const label = muted ? '音量：ミュート中' : '音量：' + percent + '%';
     button.setAttribute('aria-label', label);
     button.title = label;

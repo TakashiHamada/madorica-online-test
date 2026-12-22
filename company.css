@@ -49,7 +49,7 @@
   letter-spacing: -.055em;
   white-space: nowrap;
 }
-.company-logo img { width: 1.78em }
+.company-logo img { width: 1.55em; aspect-ratio: 1 }
 .company-logo small {
   display: block;
   margin-top: .35em;

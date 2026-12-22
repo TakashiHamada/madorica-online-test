@@ -62,7 +62,6 @@
     border:2px solid var(--ink);border-radius:28px;box-shadow:2px 3px var(--ink);
   }
   #open-chat{right:14px;width:54px;height:54px;background:#d3efc9}
-  #open-chat i{width:32px;height:32px}
   #open-chat .unread{position:absolute;top:-4px;right:-3px}
   #close-chat{left:14px;height:46px;padding:0 18px;background:var(--paper);font-weight:bold}
   /* メッセージを開くボタンが出ている間は、ページの終わりがボタンに隠れないように空ける。 */

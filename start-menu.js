@@ -23,6 +23,7 @@ const startMenu = (() => {
     const learned = state.learnedSpells.has(id);
     const mark = create('i');
     mark.dataset.icon = learned ? id : 'lock';
+    mark.dataset.large = '';
     drawIcon(mark);
     const text = create('span', {}, create('b', {textContent: learned ? name : game.startMenu.unknown}));
     if (learned) text.append(create('small', {textContent: summary}));
