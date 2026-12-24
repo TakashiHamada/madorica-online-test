@@ -524,7 +524,7 @@ test('落とした位置が少しずれても、許容範囲内なら置ける�
   assert.equal(snapPosition(level, placed, 'C', 0, 0), null);
 });
 test('置けないときは、ほかのパーツと重なるマスと枠の外のマスだけが、ぶつかっているマスになる', () => {
-  // 実技2で書斎を1マス下に置くと、子ども室の正しい場所が2マスふさがる。
+  // 実技2で書斎を1マス下に置くと、子ども部屋の正しい場所が2マスふさがる。
   const placed = new Map(Object.entries(solutions[1]));
   placed.delete('F');
   assert.equal(blockedCells(levels[1], placed, 'F', 6, 3).length, 0);
@@ -543,7 +543,7 @@ test('実技1は枠に収まってもドアが合わなければ不合格', () =
 });
 test('家具を置く壁の指定は、扉の無い2マス続きの壁を指している', () => {
   const walls = levels.flatMap(level => Object.values(level.plans)).filter(plan => plan.furnitureWall);
-  assert.deepEqual(Array.from(walls, plan => plan.name), ['居間', '寝室', '子ども室']);
+  assert.deepEqual(Array.from(walls, plan => plan.name), ['居間', '寝室', '子ども部屋']);
   for (const {name, edges, furnitureWall: {x, y, side}} of walls) {
     const next = side === 'N' || side === 'S' ? [x+1, y] : [x, y+1];
     for (const [cellX, cellY] of [[x, y], next]) {

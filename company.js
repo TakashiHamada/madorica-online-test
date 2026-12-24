@@ -57,7 +57,7 @@ function homepage(reviewingHome) {
             <tbody>
               <tr><th scope="row">応募資格</th><td>魔法学校卒業見込みの方。専攻・得意呪文は問いません。</td></tr>
               <tr><th scope="row">勤務地</th><td>本社（三栖田駅北口）および各支店。配属先は入社後に間取り図でお知らせします。</td></tr>
-              <tr><th scope="row">初任給</th><td><strong>月給 80万円</strong>（別途、残業手当を全額支給）<br>この高収入を使う時間がつくれるかどうかは、あなた次第です。</td></tr>
+              <tr><th scope="row">初任給</th><td><strong>月給 80万円</strong>（別途、残業手当を全額支給）<br>この高収入を生かす時間がつくれるかどうかは、あなた次第です。</td></tr>
               <tr><th scope="row">勤務時間</th><td>フレックスタイム制（コアタイム9:00〜17:00）。<br>終業の鐘は、全社員の業務が終わり次第鳴ります。</td></tr>
               <tr><th scope="row">福利厚生</th><td>三食付き。社内に大浴場・仮眠室・理髪室を完備しています。</td></tr>
             </tbody>

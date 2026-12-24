@@ -69,7 +69,7 @@ const planPieces = (() => {
       return figure;
     }).join('');
   }
-  // 食堂のテーブルと、向かい合う2脚ずつの椅子（Madoris の2つ並び椅子）。
+  // ダイニングのテーブルと、向かい合う2脚ずつの椅子（Madoris の2つ並び椅子）。
   function diningTable() {
     const chairs = [.6, 1.2].map(x => planParts.chair(x, .08, .2, .18) +
       `<g transform="rotate(180 ${x+.1} .83)">${planParts.chair(x, .74, .2, .18)}</g>`).join('');

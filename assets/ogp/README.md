@@ -4,7 +4,7 @@
 
 | ファイル | 元の絵 | 出すページ |
 | --- | --- | --- |
-| key-visual.jpg | madorica-mmoa_key-visual_jp | ゲームのトップページ（`index.html`） |
+| key-visual.jpg | madorica-mmoa_key-visual_jp のロゴの下に「Web採用試験」の赤い札を足したもの | ゲームのトップページ（`index.html`） |
 | joined.jpg | Instruction_01_02 | クリア画面からの投稿（`share/joined.html`） |
 | after-story.jpg | Instruction_03_03_EscapeRoute | 隠しの後日談からの投稿（`share/after-story.html`） |
 
