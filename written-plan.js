@@ -30,7 +30,6 @@ const planY = cells => writtenPlanStyle.top + cells * writtenPlanStyle.cell;
 // 文字は家具・扉の弧・壁から少し離して置く。部屋名、下の小さな表記、中心X、部屋名のY（どちらもマス単位）
 const planRooms = [
   ['キッチン', null, 2, 1.25],
-  ['ダイニング', null, 2, 2.55],
   ['LDK', '(約17帖)', 1, 5.4],
   ['リビング', null, 2, 9.65],
   ['クローゼット', null, 6, .78],
