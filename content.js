@@ -364,7 +364,8 @@ const game = {
       roles: [
         {role: '謎制作', name: 'okuta, Takashi Hamada'},
         {role: 'Web実装', name: 'Takashi Hamada'},
-        {role: 'グラフィック', name: 'RAM, OpenAI'}
+        {role: 'グラフィック', name: 'RAM, OpenAI'},
+        {role: 'サウンド', name: '増子津可燦'}
       ]
     }
   },
