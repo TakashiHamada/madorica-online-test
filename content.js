@@ -336,6 +336,11 @@ const game = {
       page: 'share/joined.html',
       text: '【入社報告】マドリカ不動産の採用試験に合格し、入社しました。\n終業の鐘は、まだ一度も鳴っていません。\n\n#WebARG #マドリカ不動産 #NintendoSwitch2\n\n※このゲームは「みんなで探せ！マドリカ不動産の出口」の番外編WebARGです。'
     },
+    portal: {
+      label: 'WebARGポータルでクリア認証する',
+      url: 'https://sim3.net/portal/clear/#34bb7639f8ce4c36b5991ca8d3b2e13f',
+      description: 'WebARGポータルは、ARG作品を探したり、クリアを記録したりできるサイトです。'
+    },
     // Switch 2版の案内。紹介文はストアの紹介文（madorica-moa の store-text）から。
     promotion: {
       question: '同窓会に、1人だけ来ない友人がいる。',

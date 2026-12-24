@@ -23,13 +23,20 @@ const storyPicture = ({image, alt}) => `<img class="ending-picture" src="${image
 const storyParagraphs = lines => lines.map(line => typeof line === 'string' ? `<p>${line}</p>` : storyPicture(line)).join('');
 
 function endingPage() {
-  const {congratulations, heading, story, afterwordPicture, afterword, share, promotion, fiction, credits} = game.ending;
+  const {congratulations, heading, story, afterwordPicture, afterword, share, portal, promotion, fiction, credits} = game.ending;
   return `<article class="ending" tabindex="-1" aria-labelledby="ending-title">
     <header class="ending-opening">
       <p class="ending-label">${congratulations}</p>
       <h1 id="ending-title">${heading}</h1>
     </header>
-    <div class="ending-story">${storyParagraphs(story)}<div class="ending-share">${shareButton(share)}</div></div>
+    <div class="ending-story">
+      ${storyParagraphs(story)}
+      <div class="ending-share">
+        ${shareButton(share)}
+        <a class="portal-button" href="${attributeText(portal.url)}" target="_blank" rel="noopener noreferrer" aria-describedby="portal-description">${portal.label} <span aria-hidden="true">↗</span></a>
+        <p id="portal-description">${portal.description}</p>
+      </div>
+    </div>
     <section class="ending-close">
       ${storyPicture(afterwordPicture)}
       <p class="ending-afterword">${afterword}</p>

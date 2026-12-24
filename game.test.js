@@ -741,7 +741,12 @@ test('クリア画面は物語・Xへの投稿・Switch 2版の案内を1枚に�
   }
   // クリア画面のXへの投稿は、物語の最後の文と結びの間に置く。
   const shareAt = ending.indexOf('share-button');
-  assert.ok(shareAt > ending.indexOf(game.ending.story.at(-1)) && shareAt < ending.indexOf('ending-close'));
+  const {portal} = game.ending;
+  const portalAt = ending.indexOf(`href="${portal.url}"`);
+  assert.ok(shareAt > ending.indexOf(game.ending.story.at(-1)) && shareAt < portalAt);
+  assert.ok(portalAt < ending.indexOf(portal.description) && ending.indexOf(portal.description) < ending.indexOf('ending-close'));
+  assert.ok(ending.includes(portal.label));
+  assert.ok(!after.includes(portal.url) && !after.includes(portal.description));
   // キービジュアルは、ストアのボタンの下に置く。
   assert.ok(ending.indexOf(promotion.keyVisual.image) > ending.indexOf('store-button'));
   // 「最初から遊ぶ」は、どちらのページでも一番下に1つだけ置く。
